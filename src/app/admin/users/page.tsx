@@ -15,6 +15,7 @@ import { Uid } from "@/components/Uid";
 import { sameNameAccounts } from "@/lib/nameKey";
 import { Avatar } from "@/components/Avatar";
 import { photoUrls } from "@/lib/photos";
+import { HelpLine } from "@/components/HelpLine";
 
 export default async function UsersPage({ searchParams }: { searchParams: Promise<{ sort?: string }> }) {
   const sortByName = (await searchParams).sort === "name";
@@ -89,10 +90,8 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
       <TopBar access={access} />
       <main>
         <h1>Users and roles</h1>
-        <p className="muted small">
-          New staff join with the invite link below. They get no access until you approve them and set their staff level.
-          Owner, Finance and HR roles must use an authenticator app.
-        </p>
+        <HelpLine more={<>They get no access until you approve them and set their staff level.
+          Owner, Finance and HR roles must use an authenticator app.</>}>New staff join with the invite link below.</HelpLine>
 
         <section className="card">
           <h2>Join requests{waiting.length > 0 && <span className="nav-badge inline">{waiting.length}</span>}</h2>

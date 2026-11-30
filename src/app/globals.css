@@ -720,7 +720,8 @@ table.sheet .names li { font-weight: 600; color: var(--ink); line-height: 1.3; }
 table.sheet .muted-col .names li { font-weight: 500; color: var(--muted); }
 table.sheet .names li.draft { color: var(--ink-2); font-style: italic; }
 table.sheet .names li.draft::after { content: " •"; color: var(--gold); font-style: normal; }
-table.sheet .names li.me { text-decoration: underline; text-decoration-color: var(--gold); text-underline-offset: 3px; }
+/* UX-04 (Nov 30): "is-me", not "me" (that class is the sidebar account block and pushed your own name out of line). */
+table.sheet .names li.is-me { text-decoration: underline; text-decoration-color: var(--gold); text-underline-offset: 3px; font-weight: 700; }
 table.sheet .names .hrs { display: block; font-size: 0.7rem; color: var(--muted); font-weight: 500; font-style: normal; }
 table.sheet .leave-tag { margin-left: 5px; font-size: 0.66rem; font-weight: 800; color: var(--bad); background: var(--bad-bg); border-radius: 6px; padding: 1px 5px; font-style: normal; }
 table.sheet .none { color: #d6cabd; }
@@ -3097,3 +3098,100 @@ a.button:active, .button:active { transform: translateY(1px); }
   .control-bar .day-nav, .periods .day-nav { justify-content: flex-start; flex-wrap: nowrap; }
   .control-bar .day-nav input[type="date"], .periods .day-nav input[type="date"] { flex: 1; min-width: 0; }
 }
+
+/* ── UX audit (CHRIS approved UX-01 to UX-16, option A, Nov 30 2026). Layout and wording only. ── */
+/* UX-01: earlier Service log days with nothing waiting fold to one header line; tap to open. */
+details.log-day > summary.log-day-sum { list-style: none; margin: 0; color: var(--ink); font-weight: inherit; cursor: default; }
+details.log-day > summary.log-day-sum::-webkit-details-marker { display: none; }
+details.log-day:not(.log-fold) > summary.log-day-sum { pointer-events: none; }
+details.log-fold > summary.log-day-sum { cursor: pointer; }
+details.log-fold:not([open]) { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; box-shadow: var(--shadow-sm); }
+details.log-fold:not([open]) .log-day-head { margin: 0; padding: 0; }
+details.log-fold:not([open]):hover { border-color: var(--gold-line); }
+.log-day-open { display: block; margin: 2px 4px 0; color: var(--brown); font-weight: 600; }
+details.log-fold:not([open]) .log-day-open { margin: 4px 0 0; }
+details.log-fold[open] .log-day-open { margin-bottom: 8px; }
+.log-day-open .if-open, details.log-fold[open] .log-day-open .if-closed { display: none; }
+details.log-fold[open] .log-day-open .if-open { display: inline; }
+details.log-fold:not([open]) + details.log-fold:not([open]) { margin-top: 10px; }
+
+/* UX-02: PC keeps a gutter for the chat faces so they sit beside the page, not on it. Phone: chat button in the top strip. */
+@media (min-width: 901px) and (max-width: 1560px) {
+  body:has(.dock-heads) .sidebar ~ main { padding-right: 96px; }
+}
+.chat-slot { display: none; }
+@media (max-width: 900px) {
+  .chat-slot { display: inline-flex; flex: none; }
+  .chat-slot:empty { display: none; }
+  .chat-slot .dock-bubble { position: relative; right: auto; bottom: auto; width: 38px; height: 38px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); box-shadow: none; }
+  .chat-slot .dock-bubble:hover { background: var(--gold-soft); border-color: var(--gold-line); }
+  .chat-slot .dock-bubble svg { width: 20px; height: 20px; }
+  .chat-slot .dock-bubble .dock-count { top: -5px; right: -6px; min-width: 19px; height: 19px; font-size: 11px; border-width: 0; }
+  body:has(.notify-required) .chat-slot .dock-bubble { bottom: auto; }
+  .online-strip .bell { margin-left: 0; }
+}
+
+/* UX-03: hub tabs wrap onto a second line on phones, so no page is hidden off the edge. */
+@media (max-width: 900px) {
+  .hub-tabs { flex-wrap: wrap; overflow: visible; row-gap: 6px; }
+}
+
+/* UX-05: "More" on a booking card opens the other statuses. */
+.status-pick button.status-more { background: transparent; border-style: dashed; color: var(--brown); }
+
+/* UX-06: one help line under the title; the rest opens with "How this works". */
+.help-line { margin: 0 0 20px; }
+main > h1 + .help-line { margin-top: 0; }
+.help-line p { margin: 0; }
+.help-line .help-more { margin-top: 6px; }
+button.help-toggle { display: inline; min-height: 0; padding: 0; border: 0; background: none; box-shadow: none; color: var(--brown); font: inherit; font-weight: 600; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; }
+button.help-toggle:hover { background: none; color: var(--brown-dark); }
+
+/* UX-07: on a staff Home, other branches fold to their band; tap to open. */
+details.glance-branch { display: block; }
+details.glance-branch > * + * { margin-top: 8px; }
+details.glance-branch > summary.hb-branch { list-style: none; cursor: pointer; font-weight: inherit; }
+details.glance-branch > summary.hb-branch::-webkit-details-marker { display: none; }
+details.glance-branch:not([open]) { padding-bottom: 0; }
+details.glance-branch:not([open]) > summary.hb-branch { margin-bottom: 0; }
+details.glance-branch[open] .hb-fold-mark { display: inline-block; transform: rotate(180deg); }
+.hb-fold-open { display: inline-block; }
+
+/* UX-08: booking counts as chips; zero counts are left out. */
+.hb-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.hb-chip { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 999px; background: var(--gold-soft); border: 1px solid var(--gold-line); color: var(--ink-2); font-weight: 600; text-decoration: none; }
+.hb-chip.arr-bad { background: var(--bad-bg); border-color: var(--bad); color: var(--bad); }
+a.hb-chip:hover { border-color: var(--gold); }
+
+/* UX-10: the "What sells" legend drops under the donut when the card is narrow, so the page never runs sideways. */
+.donut { flex-wrap: wrap; }
+.donut ul { flex: 1 1 240px; }
+
+/* UX-11: daily sales on a phone, one branch at a time (the branch picker shows on phones only). */
+.grid-branch-pick { display: none; }
+@media (max-width: 900px) {
+  .grid-branch-pick { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 0 0 10px; }
+  .grid-branch-pick button { min-height: 44px; padding: 8px; border-radius: 12px; background: var(--surface); color: var(--ink); border: 1px solid var(--line); box-shadow: none; font-weight: 600; }
+  .grid-branch-pick button.on { background: var(--gold-soft); border: 2px solid var(--gold); color: var(--brown-dark); }
+  .month-grid table.tracker { width: 100%; min-width: 0; }
+  .month-grid table.tracker input { width: 100%; min-width: 0; }
+  /* One branch fits the width: headers wrap, the date and money columns stay snug. */
+  .month-grid table.tracker { table-layout: fixed; }
+  .month-grid table.tracker thead th { white-space: normal; }
+  .month-grid table.tracker thead th:first-child { width: 30%; }
+  .month-grid table.tracker th[scope="row"] { padding-left: 8px; padding-right: 6px; white-space: normal; }
+  .month-grid table.tracker td { overflow-wrap: anywhere; }
+  .month-grid table.tracker td.cell-input { padding: 3px 4px; }
+  .month-grid table.tracker td.cell-input input { min-width: 0; }
+  .month-grid table.tracker .cell-pend { white-space: normal; }
+}
+
+/* UX-13: Sign out at the bottom of the phone More menu. */
+.more-signout { margin: 4px 0 0; padding-top: 4px; border-top: 1px solid var(--line); }
+.more-signout button { width: 100%; display: flex; align-items: center; gap: 10px; padding: 10px 12px; min-height: 0; border: 0; border-radius: 10px; background: none; box-shadow: none; color: var(--ink); font-weight: 600; justify-content: flex-start; }
+.more-signout button svg { color: var(--muted); }
+.more-signout button:hover { background: var(--gold-soft); }
+
+/* UX-14: the client's number is a real tap target. */
+a.call-chip { display: inline-flex; align-items: center; min-height: 36px; padding: 0 12px; margin: 4px 4px 0 0; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink); font-size: 0.85rem; font-weight: 600; text-decoration: none; vertical-align: middle; }
+a.call-chip:hover { border-color: var(--gold); background: var(--gold-soft); }

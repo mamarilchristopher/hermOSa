@@ -6,6 +6,7 @@ import { Uid } from "@/components/Uid";
 import { openPayroll, deleteHoliday, addThirteenth, decideCola, openPayslip } from "./actions";
 import { ColaForm, FinalizeForm, HolidayForm, PayRateForm, RulesForm, type PaySetting } from "./Forms";
 import { peso, periodLabel, manilaToday, shortDate, ROLE_TEXT, type CommissionItem } from "@/lib/payroll";
+import { HelpLine } from "@/components/HelpLine";
 
 type Run = { id: string; period_start: string; period_end: string; state: "DRAFT" | "FINAL"; computed_at: string | null; finalized_at: string | null };
 type Slip = { id: string; employee_id: string; slip_no: string; gross_cents: number; deductions_cents: number; net_cents: number;
@@ -66,11 +67,9 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
       <TopBar access={access} />
       <main>
         <h1>Payroll</h1>
-        <p className="muted small">
-          Twice a month: the 1st to the 15th, and the 16th to the month&apos;s end. Pay is worked out from the schedule, time clock, leave,
+        <HelpLine more={<>Pay is worked out from the schedule, time clock, leave,
           irregular days and signed-off commissions. Check each payslip, add overtime, cash advances or loans, then finalize to send payslips to staff.
-          Have your accountant check the first one.
-        </p>
+          Have your accountant check the first one.</>}>Twice a month: the 1st to the 15th, and the 16th to the month&apos;s end.</HelpLine>
         {runsErr && <div className="notice info">{runsErr.code === "42P01" ? "The owner needs to run update-0046 in Supabase first." : "Could not load. Try again."}</div>}
 
         <div className="card pay-tools">

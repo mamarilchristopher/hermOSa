@@ -330,7 +330,7 @@ export function BranchWeek({ dates, today, people, shifts, branches, me }: { dat
       {list.sort(byName).map((s) => {
         const odd = !s.off && s.start && (s.start !== "10:00" || s.end !== "19:00");
         return (
-          <li key={s.employee_id} className={`${s.state === "DRAFT" ? "draft" : ""} ${s.employee_id === me ? "me" : ""}`} title={s.note ?? undefined}>
+          <li key={s.employee_id} className={`${s.state === "DRAFT" ? "draft" : ""} ${s.employee_id === me ? "is-me" : ""}`} title={s.note ?? undefined}>
             {short[s.employee_id] ?? "?"}
             {leave && s.leave && <span className="leave-tag">{LEAVE_TEXT[s.leave]}</span>}
             {odd && <span className="hrs">{timeLabel(s.start)}–{timeLabel(s.end)}</span>}

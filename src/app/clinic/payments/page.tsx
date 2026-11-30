@@ -13,6 +13,7 @@ import { centsToPhp } from "@/lib/csv";
 import { RemoveProof } from "./RemoveProof";
 import { ConfirmPayment, FocusFolder } from "./ConfirmPayment";
 import { IconCard, IconSearch } from "@/components/Icons";
+import { HelpLine } from "@/components/HelpLine";
 
 type Proof = { id: string; path: string; thumb: string | null; by: string | null; by_short?: string | null; at: string };
 type Check = { state: "PENDING" | "RECEIVED" | "NOT_RECEIVED"; note: string | null; by: string | null; at: string | null };
@@ -62,10 +63,9 @@ export default async function PaymentProofs({ searchParams }: { searchParams: Pr
       <TopBar access={access} />
       <main>
         <h1>Proof of payment</h1>
-        <p className="muted small">
-          Payment screenshots and receipts attached to service log entries, by service date, then client name. Tap a proof to open it.
-          {mgmt ? "" : " You see the entries you logged, did, assisted on or attached a proof to."}
-        </p>
+        <HelpLine more={<>Tap a proof to open it.{mgmt ? "" : " You see the entries you logged, did, assisted on or attached a proof to."}</>}>
+          Payment screenshots and receipts attached to service log entries, by service date, then client name.
+        </HelpLine>
         {/* v0.98.1: branch tabs + month nav in one bar (the Service log pattern); search under it. */}
         <ControlBar>
           <Tabs tabs={[{ href: monthLink(month, null), label: "All branches", on: !branch }, ...clinics.map((b) => ({ href: monthLink(month, b.id), label: b.name, on: branch === b.id }))]} />

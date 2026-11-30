@@ -6,6 +6,7 @@ import { manilaToday } from "@/lib/dates";
 import { FollowUpForm } from "../Forms";
 import { LiveBookings } from "../LiveBookings";
 import { IconConfetti } from "@/components/Icons";
+import { HelpLine } from "@/components/HelpLine";
 
 type Booking = {
   id: string; client_name: string; contact: string | null; platform: string; services: string; appointment_date: string;
@@ -57,7 +58,7 @@ export default async function FollowUpsPage() {
       <TopBar access={access} />
       <main>
         <h1 className="title-row">Sales follow-ups <LiveBookings /></h1>
-        <p className="muted small">Every client marked Unresponsive or Did not arrive on <Link href="/bookings">Bookings</Link>. Call or message them, then log what happened. Rebooked clients go back on Bookings on their new date. Each follow-up is counted.</p>
+        <HelpLine more={<>Rebooked clients go back on Bookings on their new date. Each follow-up is counted.</>}>Every client marked Unresponsive or Did not arrive on <Link href="/bookings">Bookings</Link>. Call or message them, then log what happened.</HelpLine>
         {(error || logErr) && <div className="notice info">{(logErr ?? error)?.code === "42P01" ? "The owner needs to run update-0081 in Supabase first." : "Could not load. Try again."}</div>}
 
         <div className="fu-stats">

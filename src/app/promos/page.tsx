@@ -5,6 +5,7 @@ import { manilaToday } from "@/lib/dates";
 import { upcomingSeasons } from "@/lib/promoRules";
 import { PromoBuilder, type SavedPromo } from "./PromoBuilder";
 import { loadIdeas } from "./ideas";
+import { HelpLine } from "@/components/HelpLine";
 
 const serif = Playfair_Display({ subsets: ["latin"], weight: ["600", "700"], display: "swap" });
 
@@ -42,7 +43,7 @@ export default async function PromosPage({ searchParams }: { searchParams: Promi
       <TopBar access={access} />
       <main className="promos">
         <h1>Promos</h1>
-        <p className="muted small">Ideas are worked out from the last 8 weeks of the Service log, slow services and the coming season. Open one, change the sessions with + and −, and the price, captions and post images update as you go. Approving adds the promo to the Service log with its per-session commission; each client who buys it gets a recommended schedule, and the promo&apos;s page tracks their sessions and the running profit.</p>
+        <HelpLine more={<>Open one, change the sessions with + and −, and the price, captions and post images update as you go. Approving adds the promo to the Service log with its per-session commission; each client who buys it gets a recommended schedule, and the promo&apos;s page tracks their sessions and the running profit.</>}>Ideas are worked out from the last 8 weeks of the Service log, slow services and the coming season.</HelpLine>
         <PromoBuilder services={services} ideas={ideas} seasons={seasons} today={today} saved={(promos.data ?? []) as SavedPromo[]} serif={serif.style.fontFamily} serifClass={serif.className} pkgs={pkgs} clients={clientCount} initialIdea={idea} me={access.user_id} allRoom={allRoom?.id ?? null} metaOn={metaOn} />
       </main>
     </>

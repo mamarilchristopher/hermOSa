@@ -38,10 +38,14 @@ const toCome = (l: HomeBooking[]) => l.filter((r) => r.status === "BOOKED" || r.
 const first = (n?: string) => (n ?? "").replace(/^ma\.?\s+/i, "").split(" ")[0];
 
 /** CHRIS Nov 26: the live Bookings board sits on Home right after Today so far. It updates by itself (update-0081). */
-export function HomeBookings({ rows, branches, who, toFollow, sold = {}, markable = [], loggable = [] }: {
+export function HomeBookings({ rows, branches: allBranches, who, toFollow, sold = {}, markable = [], loggable = [], mine }: {
   rows: HomeBooking[]; branches: { id: string; name: string; code?: string }[]; who: Record<string, string>; toFollow: number;
   sold?: Record<string, string>; markable?: string[]; loggable?: string[];
+  /** UX-07 (Nov 30): the staff member's own branch. It goes first and open; the other branches fold to one line. */
+  mine?: string | null;
 }) {
+  const own = mine && allBranches.some((b) => b.id === mine) ? mine : null;
+  const branches = own ? [...allBranches.filter((b) => b.id === own), ...allBranches.filter((b) => b.id !== own)] : allBranches;
   const n = (s: string) => rows.filter((r) => r.status === s).length;
   const waiting = toCome(rows);
   const unlogged = rows.filter((r) => (r.status === "ARRIVED" || r.status === "DONE") && !sold[r.id]).length;
@@ -51,21 +55,43 @@ export function HomeBookings({ rows, branches, who, toFollow, sold = {}, markabl
         <h2 className="title-row">Bookings today <LiveBookings /></h2>
         <Link className="small" href="/bookings">Bookings →</Link>
       </div>
-      <p className="small muted" style={{ margin: "0 0 10px" }}>
-        {rows.length} booked · {waiting} still to come · {n("ARRIVING")} arriving · <span className={unlogged ? "arr-bad" : ""}>{unlogged} arrived, sale not logged</span> · {Object.keys(sold).filter((id) => rows.some((r) => r.id === id)).length} sale logged · {n("NO_SHOW")} did not arrive · {n("UNRESPONSIVE")} unresponsive · {n("CANCELLED")} cancelled
-        {toFollow > 0 && <> · <Link href="/bookings/followups">{toFollow} to follow up</Link></>}
+      {/* UX-08 (Nov 30): one chip per count that isn't zero ("booked" always shows); "arrived, sale not logged" stays red. */}
+      <p className="hb-chips small" style={{ margin: "0 0 10px" }}>
+        {([
+          [rows.length, "booked", "", true],
+          [waiting, "still to come", ""],
+          [n("ARRIVING"), "arriving", ""],
+          [unlogged, "arrived, sale not logged", "arr-bad"],
+          [Object.keys(sold).filter((id) => rows.some((r) => r.id === id)).length, "sale logged", ""],
+          [n("NO_SHOW"), "did not arrive", ""],
+          [n("UNRESPONSIVE"), "unresponsive", ""],
+          [n("CANCELLED"), "cancelled", ""],
+        ] as [number, string, string, boolean?][]).filter(([c, , , always]) => always || c > 0).map(([c, label, cls]) => (
+          <span key={label} className={`hb-chip${cls ? ` ${cls}` : ""}`}>{c} {label}</span>
+        ))}
+        {toFollow > 0 && <Link className="hb-chip" href="/bookings/followups">{toFollow} to follow up</Link>}
       </p>
       {rows.length === 0 ? <p className="muted" style={{ margin: 0 }}>No bookings for today yet.</p> : (
         <div className="glance-branches home-bookings">
           {branches.map((b) => {
             const list = rows.filter((r) => r.branch_id === b.id);
+            const folded = own !== null && b.id !== own;
+            const Box = folded ? "details" : "div";
             return (
-              <div key={b.id} className="glance-branch">
+              <Box key={b.id} className={`glance-branch${folded ? " hb-fold" : ""}`}>
                 {/* CHRIS Nov 26 (v0.82.1): a bold band per branch so each list is easy to tell apart. */}
-                <Link className="hb-branch" href={`/bookings?b=${b.code ?? ""}`}>
-                  <span className="hb-branch-name">{b.name}</span>
-                  <span className="hb-branch-count">{list.length} {list.length === 1 ? "booking" : "bookings"}</span>
-                </Link>
+                {folded ? (
+                  <summary className="hb-branch">
+                    <span className="hb-branch-name">{b.name}</span>
+                    <span className="hb-branch-count">{list.length} {list.length === 1 ? "booking" : "bookings"} <span className="hb-fold-mark" aria-hidden>▾</span></span>
+                  </summary>
+                ) : (
+                  <Link className="hb-branch" href={`/bookings?b=${b.code ?? ""}`}>
+                    <span className="hb-branch-name">{b.name}</span>
+                    <span className="hb-branch-count">{list.length} {list.length === 1 ? "booking" : "bookings"}</span>
+                  </Link>
+                )}
+                {folded && <Link className="small hb-fold-open" href={`/bookings?b=${b.code ?? ""}`}>Open {b.name} on Bookings ›</Link>}
                 {list.length > 0 && <span className="small muted hb-branch-sum">{toCome(list)} to come · {list.filter((r) => (r.status === "ARRIVED" || r.status === "DONE") && !sold[r.id]).length} arrived, sale not logged · {list.filter((r) => sold[r.id]).length} sale logged</span>}
                 {list.length === 0 ? <span className="small muted">No bookings</span> : list.map((r) => {
                   // v0.106.6 (CHRIS Nov 28): receiving runs from here. Each booking shows its next step.
@@ -91,7 +117,7 @@ export function HomeBookings({ rows, branches, who, toFollow, sold = {}, markabl
                     </div>
                   );
                 })}
-              </div>
+              </Box>
             );
           })}
         </div>

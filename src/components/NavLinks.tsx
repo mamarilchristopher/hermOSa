@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { IconCalendar, IconChart, IconClipboard, IconCoins, IconHome, IconIdCard, IconPen, IconPeople, IconUpload, IconUsers, IconWeek, IconClock, IconMore, IconSettings, IconChat, IconBriefcase } from "./Icons";
+import { IconCalendar, IconChart, IconClipboard, IconCoins, IconHome, IconIdCard, IconPen, IconPeople, IconUpload, IconUsers, IconWeek, IconClock, IconMore, IconSettings, IconChat, IconBriefcase, IconLogout } from "./Icons";
 
 const ICONS = { chart: IconChart, calendar: IconCalendar, upload: IconUpload, users: IconUsers, clipboard: IconClipboard, people: IconPeople, coins: IconCoins, home: IconHome, idcard: IconIdCard, pen: IconPen, week: IconWeek, clock: IconClock, settings: IconSettings, chat: IconChat, briefcase: IconBriefcase };
 
@@ -57,21 +57,26 @@ export function NavLinks({ hubs, variant }: { hubs: Hub[]; variant: "side" | "ta
 
   if (variant === "side") return <nav className="side-nav" aria-label="Main">{hubs.map((h) => link(h, false))}</nav>;
 
-  const fitsAll = hubs.length <= PHONE_SLOTS;
+  // UX-13 (Nov 30): Sign out lives at the bottom of More on phones (it used to sit in the top bar beside everyday
+  // buttons), so there is always a More button.
+  const fitsAll = hubs.length < PHONE_SLOTS;
   const shown = fitsAll ? hubs : hubs.slice(0, PHONE_SLOTS - 1);
   const hidden = fitsAll ? [] : hubs.slice(PHONE_SLOTS - 1);
   const moreOn = hidden.some((h) => h.key === active);
   const moreBadge = hidden.reduce((n, h) => n + badgeOf(h), 0);
   return (
     <>
-      {more && hidden.length > 0 && (
+      {more && (
         <div className="more-sheet" role="menu">
           {hidden.map((h) => link(h, false))}
+          <form action="/auth/signout" method="post" className="more-signout">
+            <button type="submit" role="menuitem"><IconLogout />Sign out</button>
+          </form>
         </div>
       )}
       <nav className="tab-nav" aria-label="Main">
         {shown.map((h) => link(h, true))}
-        {hidden.length > 0 && (
+        {(
           <button type="button" className={`tab-more${moreOn || more ? " active" : ""}`} aria-expanded={more} onClick={() => setMore((v) => !v)}>
             <IconMore />
             <span>More</span>

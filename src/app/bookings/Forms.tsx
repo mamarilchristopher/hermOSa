@@ -52,13 +52,32 @@ export function AddBookingForm({ branches, today, min, max, services }: { branch
   );
 }
 
+/** UX-05: the next steps shown first on a booking card, by its current status (the rest are under "More"). */
+const NEXT_STEPS: Record<string, string[]> = {
+  BOOKED: ["CONFIRMED", "ARRIVING", "ARRIVED"],
+  CONFIRMED: ["ARRIVING", "ARRIVED"],
+  ARRIVING: ["ARRIVED", "NO_SHOW"],
+  ARRIVED: [],
+  DONE: [],
+  NO_SHOW: ["RESCHED"],
+  UNRESPONSIVE: ["CONFIRMED", "RESCHED"],
+  RESCHEDULED: ["CONFIRMED", "ARRIVING"],
+  CANCELLED: [],
+};
+
 export function StatusForm({ id, status, booker, today }: { id: string; status: string; booker: boolean; today: string }) {
   const [s, action, pending] = useActionState(setStatus, undefined);
   const [resched, setResched] = useState(false);
   const [cancel, setCancel] = useState(false);
-  const btn = (v: string, label: string) => (
+  // UX-05 (CHRIS Nov 30): show the likely next steps for this status first; every other status sits under "More".
+  const [more, setMore] = useState(false);
+  const next = NEXT_STEPS[status] ?? NEXT_STEPS.BOOKED;
+  const shows = (v: string) => more || resched || cancel || status === v || next.includes(v);
+  const btn = (v: string, label: string) => shows(v) && (
     <button key={v} className={status === v ? "on" : ""} onClick={pick(v)} disabled={pending}>{STATUS_ICON[v]}{label}</button>
   );
+  const hidden = ["CONFIRMED", "ARRIVING", "ARRIVED", "NO_SHOW", "UNRESPONSIVE", "RESCHED", "CANCELLED"]
+    .filter((v) => (v !== "CONFIRMED" && v !== "CANCELLED") || booker).some((v) => !shows(v));
   return (
     <form action={action} className="booking-actions">
       <input type="hidden" name="id" value={id} />
@@ -69,10 +88,11 @@ export function StatusForm({ id, status, booker, today }: { id: string; status: 
         {/* v0.106.6 (CHRIS Nov 28): Done comes only from logging (or linking) the sale, never a tap. */}
         {btn("NO_SHOW", "Did not arrive")}
         {btn("UNRESPONSIVE", "Unresponsive")}
-        <button type="button" className={resched ? "on" : ""} onClick={() => { setResched(!resched); setCancel(false); }}><IconWeek />Re-sched…</button>
+        {shows("RESCHED") && <button type="button" className={resched ? "on" : ""} onClick={() => { setResched(!resched); setCancel(false); }}><IconWeek />Re-sched…</button>}
         {/* CHRIS Nov 27 (update-0094): Cancelled always asks for the client's reason. */}
-        {booker && <button type="button" className={status === "CANCELLED" || cancel ? "on" : ""} disabled={pending || status === "CANCELLED"}
+        {booker && shows("CANCELLED") && <button type="button" className={status === "CANCELLED" || cancel ? "on" : ""} disabled={pending || status === "CANCELLED"}
           onClick={() => { setCancel(!cancel); setResched(false); }}><IconX />Cancelled…</button>}
+        {hidden && <button type="button" className="status-more" aria-expanded={false} onClick={() => setMore(true)}>More ▾</button>}
       </div>
       {cancel && (
         <div className="booking-resched">

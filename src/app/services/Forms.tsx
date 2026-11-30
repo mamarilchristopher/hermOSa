@@ -704,12 +704,13 @@ export function DecideButtons({ id }: { id: string }) {
 
 /** Owners and the GM (update-0060): approve the ticked entries, or every waiting entry of the day, in one go. */
 // v0.100.6 (CHRIS Nov 28): "Approve all" leaves out entries that look logged twice; check those one by one.
-export function BatchApprove({ ids, held = 0 }: { ids: string[]; held?: number }) {
+// UX-09 (Nov 30): say which days the count covers (the Sign-off card above counts only the chosen day).
+export function BatchApprove({ ids, held = 0, scope }: { ids: string[]; held?: number; scope?: string }) {
   const [state, action, pending] = useActionState(approveMany, undefined);
   return (
     <form id="batch-approve" action={action} className="batch-approve">
       {ids.map((id) => <input key={id} type="hidden" name="all" value={id} />)}
-      <span className="small muted">{ids.length + held} waiting. Tick entries below, or approve them all.{held > 0 && <> <b className="warn-text">{held} look{held === 1 ? "s" : ""} logged twice</b> and {held === 1 ? "is" : "are"} left out of Approve all.</>}</span>
+      <span className="small muted">{ids.length + held} waiting{scope ? ` ${scope}` : ""}. Tick entries below, or approve them all.{held > 0 && <> <b className="warn-text">{held} look{held === 1 ? "s" : ""} logged twice</b> and {held === 1 ? "is" : "are"} left out of Approve all.</>}</span>
       <button type="submit" className="secondary small" disabled={pending} onClick={pick("selected")}><IconCheck />Approve ticked</button>
       {ids.length > 0 && <button type="submit" className="small" disabled={pending} onClick={(e) => { if (!confirm(`Approve all ${ids.length} waiting entries${held ? ` (not the ${held} that look logged twice)` : ""}?`)) { e.preventDefault(); return; } pick("all")(e); }}><IconCheck />Approve all {ids.length}</button>}
       {state?.ok && <span className="small" style={{ color: "var(--good)" }}>{state.ok}</span>}

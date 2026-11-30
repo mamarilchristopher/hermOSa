@@ -31,7 +31,7 @@ export async function TopBar({ access, viewing }: { access: Access; viewing?: { 
   const viewAs = access.grants.some((g) => (g.role === "OWNER" || g.role === "MANAGER") && g.branch_id === null);
   const gm = !owner && can(access, ["MANAGER"], null);
   const detailsApprover = owner || gm;
-  const [{ data: overdueData }, { count: detailsWaiting }, { count: unreadNotices }, { data: viewPeople }, { count: joinsWaiting }, { data: meRow }, { count: photosWaiting }, { count: leaveWaiting }, { data: chatUnread }] = await Promise.all([
+  const [{ data: overdueData }, { count: detailsWaiting }, { count: unreadNotices }, { data: viewPeople }, { count: joinsWaiting }, { data: meRow }, { count: photosWaiting }, { count: leaveWaiting }, { data: chatUnread }, { data: myJob }] = await Promise.all([
     approver ? supabase.rpc("overdue_commission_days") : Promise.resolve({ data: [] }),
     detailsApprover ? supabase.from("employee_detail_submissions").select("id", { count: "exact", head: true }).eq("state", "PENDING").neq("user_id", access.user_id) : Promise.resolve({ count: 0 }),
     supabase.from("notifications").select("id", { count: "exact", head: true }).is("read_at", null),
@@ -41,6 +41,8 @@ export async function TopBar({ access, viewing }: { access: Access; viewing?: { 
     detailsApprover ? supabase.from("profile_photos").select("id", { count: "exact", head: true }).eq("state", "PENDING").neq("user_id", owner ? "00000000-0000-0000-0000-000000000000" : access.user_id) : Promise.resolve({ count: 0 }),
     detailsApprover ? supabase.from("leave_requests").select("id", { count: "exact", head: true }).eq("state", "PENDING").neq("filed_by", owner ? "00000000-0000-0000-0000-000000000000" : access.user_id) : Promise.resolve({ count: 0 }),
     supabase.rpc("chat_unread"), // errors (before update-0049) mean no badge
+    // UX-15 (Nov 30): the person's own job title (e.g. "Senior CMA") instead of the system role name "Clinician".
+    supabase.from("employees").select("position").eq("app_user_id", access.user_id).limit(1).maybeSingle(),
   ]);
   // Timed in right now (last punch today is IN): phone notifications are required (CHRIS Nov 26, red reminder).
   const { data: lastPunch } = await supabase.from("time_punches").select("kind").eq("user_id", access.user_id).eq("work_date", manilaToday()).order("punched_at", { ascending: false }).limit(1).maybeSingle();
@@ -56,7 +58,8 @@ export async function TopBar({ access, viewing }: { access: Access; viewing?: { 
   const live = access.grants.filter((g) => can(access, [g.role], g.branch_id));
   const hubs: Hub[] = menuFor(live, { chat: typeof chatUnread === "number" ? chatUnread : 0, overdue: overdue.length, leave: leaveWaiting ?? 0,
     details: detailsWaiting ?? 0, photos: photosWaiting ?? 0, joins: joinsWaiting ?? 0 });
-  const role = [...new Set(access.grants.map((g) => ROLE_LABEL[g.role] ?? g.role))].join(", ") || "No role yet";
+  const jobTitle = ((myJob as { position?: string | null } | null)?.position ?? "").trim();
+  const role = jobTitle || [...new Set(access.grants.map((g) => ROLE_LABEL[g.role] ?? g.role))].join(", ") || "No role yet";
 
   return (
     <>
@@ -94,14 +97,13 @@ export async function TopBar({ access, viewing }: { access: Access; viewing?: { 
         </Link>
         <ThemeToggle />
         <a href="/me/photo" title={`${access.display_name} · ${role} · change your picture`}><Avatar name={access.display_name} url={myPhotoUrl} size={32} /></a>
-        <form action="/auth/signout" method="post">
-          <button className="icon-btn" type="submit" aria-label="Sign out"><IconLogout /></button>
-        </form>
+        {/* UX-13 (Nov 30): Sign out moved to the bottom of the More menu on phones. */}
       </header>
       <NavLinks hubs={hubs} variant="tabs" />
       <div className="online-strip">
         <OnlineNow show />
         {viewList.length > 0 && <ViewAsButton people={viewList} />}
+        <span id="chat-slot" className="chat-slot" />
         <NotifBell />
       </div>
       {overdue.length > 0 && (

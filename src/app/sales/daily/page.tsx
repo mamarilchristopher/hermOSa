@@ -10,6 +10,7 @@ import { MonthGrid, type GridCell } from "./MonthGrid";
 import { highlightKeys } from "@/lib/noticeLink";
 import { withApprovedSales } from "@/lib/approvedSales";
 import { SERVICE_LOG_FROM, type StatusDay } from "@/lib/homeGlance";
+import { HelpLine } from "@/components/HelpLine";
 
 type Status = {
   ok: boolean; error?: string; second_signoff: boolean;
@@ -67,7 +68,7 @@ export default async function DailySales({ searchParams }: { searchParams: Promi
       <TopBar access={access} />
       <main className="wide">
         <h1>Daily sales</h1>
-        <p className="muted small">From Nov 25 each day is the total of the branch&apos;s approved Service log entries, so every figure has entries behind it (sales signed off later still land on their service date). A typed total only counts on a day with no approved entries. Amounts are declared sales (cash and online).</p>
+        <HelpLine more={<>A typed total only counts on a day with no approved entries. Amounts are declared sales (cash and online).</>}>From Nov 25 each day is the total of the branch&apos;s approved Service log entries, so every figure has entries behind it (sales signed off later still land on their service date).</HelpLine>
 
         <div className="periods card">
           <div className="segmented">

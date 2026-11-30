@@ -12,6 +12,7 @@ import { ShareToggle } from "./ShareToggle";
 import { TaggedDownload } from "./TaggedDownload";
 import { DeleteFolder } from "./DeleteFolder";
 import { IconFolder, IconSearch } from "@/components/Icons";
+import { HelpLine } from "@/components/HelpLine";
 
 type Photo = { id: string; kind: "WAIVER" | "BEFORE" | "AFTER"; path: string; thumb: string | null };
 type Visit = { id: string; date: string; client: string; service: string | null; branch_id: string; branch: string | null; lead: string | null;
@@ -69,11 +70,9 @@ export async function PhotoFolders({ social, searchParams }: { social: boolean; 
       <TopBar access={access} />
       <main>
         <h1>{social ? "Social media" : "Client archive"}</h1>
-        <p className="muted small">
-          {social
-            ? "Before and after photos of clients who allowed sharing. Tap a photo to open the full-quality original. Waivers are never shown here."
-            : "Every client's waiver and before/after photos from the service log, by month and day. Each photo is tagged with the client, service, branch, date and staff; Download saves it with that tag at the bottom. Tap a photo to open the untagged full-quality original."}
-        </p>
+        {social
+          ? <HelpLine more="Tap a photo to open the full-quality original. Waivers are never shown here.">Before and after photos of clients who allowed sharing.</HelpLine>
+          : <HelpLine more="Each photo is tagged with the client, service, branch, date and staff; Download saves it with that tag at the bottom. Tap a photo to open the untagged full-quality original.">Every client&apos;s waiver and before/after photos from the service log, by month and day.</HelpLine>}
 
         {/* v0.98.1: branch tabs + month nav in one bar (the Service log pattern); search under it. */}
         <ControlBar>

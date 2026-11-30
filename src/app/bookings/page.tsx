@@ -9,6 +9,7 @@ import { LogSale, type LinkChoice } from "./Receive";
 import { nameScore } from "@/lib/arrivals";
 import { AddPanel, ControlBar, DayPicker, Stat, Stats, Tabs } from "@/components/Controls";
 import { IconWarning } from "@/components/Icons";
+import { HelpLine } from "@/components/HelpLine";
 
 type Booking = {
   id: string; booked_on: string; csr_employee_id: string | null; client_name: string; contact: string | null; platform: string; services: string;
@@ -126,7 +127,9 @@ export default async function BookingsPage({ searchParams }: { searchParams: Pro
       <TopBar access={access} />
       <main>
         <h1 className="title-row">Bookings <LiveBookings /></h1>
-        <p className="muted small">{booker ? "Log each booking here, from Facebook, calls, texts or walk-ins. Tap Arriving when the client says they're on the way; the branch marks Arrived, and every booking is closed out (Arrived or Did not arrive) by 7 PM." : "Run client receiving from here. Tap Arriving when the client is on the way and Arrived when they come in. After they pay, tap Log the sale on their booking (or their name) so the sale is tied to the booking. Add a new Service log entry only for walk-ins who aren't in Bookings. Close out everyone (Arrived or Did not arrive) by 7 PM."}</p>
+        {booker
+          ? <HelpLine more="Tap Arriving when the client says they're on the way; the branch marks Arrived, and every booking is closed out (Arrived or Did not arrive) by 7 PM.">Log each booking here, from Facebook, calls, texts or walk-ins.</HelpLine>
+          : <HelpLine more="Tap Arriving when the client is on the way and Arrived when they come in. After they pay, tap Log the sale on their booking (or their name) so the sale is tied to the booking. Add a new Service log entry only for walk-ins who aren't in Bookings. Close out everyone (Arrived or Did not arrive) by 7 PM.">Run client receiving from here: Arriving, then Arrived, then Log the sale.</HelpLine>}
         {error && <div className="notice info">{error.code === "42P01" ? "The owner needs to run update-0040 in Supabase first." : "Could not load. Try again."}</div>}
 
         {/* v0.98.1 (CHRIS Nov 27): the Service log pattern. Branch tabs and the day picker in one bar, counts as cards,
@@ -181,7 +184,8 @@ export default async function BookingsPage({ searchParams }: { searchParams: Pro
                     ? <Link className="booking-client" href={`/services?branch=${codeOf.get(r.branch_id) ?? ""}&booking=${r.id}#add`} title="Log the sale for this client"><strong>{r.waiver_name ?? r.client_name}</strong> ›</Link>
                     : <strong>{r.waiver_name ?? r.client_name}</strong>}{" "}
                   {r.waiver_name && <span className="small muted">(FB: {r.client_name}) </span>}
-                  {r.contact ? <a className="small" href={`tel:${r.contact.replace(/\s/g, "")}`}>{r.contact}</a> : <span className="small muted">no number</span>}{" "}
+                  {/* UX-14 (Nov 30): a real tap target, not a thin text link. */}
+                  {r.contact ? <a className="call-chip" href={`tel:${r.contact.replace(/\s/g, "")}`}>Call / text {r.contact}</a> : <span className="small muted">no number</span>}{" "}
                   {moved(r) ? <span className="pill REVERSED">Re-sched to {fmt(r.appointment_date)}</span> : <span className={`pill ${STATUS[r.status]?.[1] ?? ""}`}>{STATUS[r.status]?.[0] ?? r.status}</span>}
                 </p>
                 <p className="small" style={{ margin: "0 0 2px" }}>

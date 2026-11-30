@@ -25,6 +25,7 @@ import { branchShort } from "@/lib/schedule";
 import { doubleEntries } from "@/lib/doubleEntries";
 import type { PromoOptions } from "@/lib/promoTrack";
 import { IconCard, IconPackage, IconSearch } from "@/components/Icons";
+import OpenOnHash from "@/components/OpenOnHash";
 
 type Log = {
   id: string; service_date: string; amount_paid_cents: number; commission_type: string; performer_id: string; assistant_id: string | null;
@@ -239,7 +240,7 @@ export default async function ServiceLog({ searchParams }: { searchParams: Promi
         <div className="grid log-stats">
           <div className="card stat hero"><div className="label">{branch?.name ?? "All branches"} · {dayLabel}</div><div className="value">{centsToPhp(paid)}</div><div className="note">{(() => { const ok = list.filter((l) => l.state !== "REJECTED"); const unpaid = ok.filter((l) => l.visit_kind && l.visit_kind !== "PAID").length; return `${ok.length - unpaid} paid services${unpaid ? `, ${unpaid} unpaid visit${unpaid === 1 ? "" : "s"}` : ""}`; })()}</div></div>
           {approver && <div className="card stat"><div className="label">Commission</div><div className="value">{centsToPhp(commission)}</div><div className="note">5% of amount paid, lead 60 / assist 40</div></div>}
-          <div className="card stat"><div className="label">Sign-off</div><div className="value">{pendingCount === 0 ? (list.length ? "All signed" : "–") : `${pendingCount} waiting`}</div><div className="note">{approver ? "Approve entries below, one by one or together" : "Your manager signs these off"}</div></div>
+          <div className="card stat"><div className="label">Sign-off</div><div className="value">{pendingCount === 0 ? (list.length ? "All signed" : "–") : `${pendingCount} waiting ${date === today ? "today" : "this day"}`}</div><div className="note">{approver ? "Approve entries below, one by one or together" : "Your manager signs these off"}</div></div>
         </div>
 
         {Number(photoWaiting) > 0 && (
@@ -305,9 +306,9 @@ export default async function ServiceLog({ searchParams }: { searchParams: Promi
           <h2>Entries</h2>
           {staffChoices.length > 0 && <StaffFilter choices={staffChoices} value={staffPick} />}
         </div>
-        {approver && pendingAll > 1 && <BatchApprove ids={pendingMine.filter((l) => !doubles.has(l.id)).map((l) => l.id)} held={heldBack.length} />}
+        {approver && pendingAll > 1 && <BatchApprove ids={pendingMine.filter((l) => !doubles.has(l.id)).map((l) => l.id)} held={heldBack.length} scope={date === today ? `in the last ${days} days` : `in the ${days} days up to ${dayLabel}`} />}
         {groups.length === 0 && <p className="muted">Nothing logged in these {days} days.</p>}
-        {groups.map(([d, dayList]) => {
+        {groups.map(([d, dayList], gi) => {
           const cards = dayList.filter((l) => !isKid(l));
           const ok = cards.filter((l) => l.state !== "REJECTED");
           const waiting = cards.filter((l) => l.state === "PENDING").length;
@@ -316,13 +317,19 @@ export default async function ServiceLog({ searchParams }: { searchParams: Promi
           const sections: { id: string; name: string | null; list: Log[] }[] = branch ? [{ id: branch.id, name: null, list: cards }]
             : [...scope.map((b) => ({ id: b.id, name: b.name as string | null, list: cards.filter((l) => l.branch_id === b.id) })),
                { id: "other", name: "Other", list: cards.filter((l) => !order.has(l.branch_id ?? "")) }].filter((x) => x.list.length);
+          // UX-01 (CHRIS Nov 30, option A): the newest day stays open; an earlier day with nothing waiting folds to one
+          // header line (date, entries, total) and opens on tap. Every entry is still on the page, just folded.
+          const fold = gi > 0 && waiting === 0;
           return (
-            <section key={d} className="log-day">
+            <details key={d} className={`log-day${fold ? " log-fold" : ""}`} open={!fold}>
+              <summary className="log-day-sum">
               <h3 className="log-day-head">
                 <span>{d === today ? "Today" : d === addDays(today, -1) ? "Yesterday" : WEEKDAYS[weekday(d)]}, {new Date(`${d}T00:00:00Z`).toLocaleDateString("en-PH", { month: "short", day: "numeric", timeZone: "UTC" })}</span>
                 <span className="small muted">{ok.length} entr{ok.length === 1 ? "y" : "ies"} · {centsToPhp(dayCents)}{waiting ? ` · ${waiting} waiting` : ""}
                   {dayCheck.has(d) && <span className={`check-note ${dayCheck.get(d)!.status}`}> · {diffText(dayCheck.get(d)!)}</span>}</span>
               </h3>
+              {fold && <span className="log-day-open small"><span className="if-closed">Show entries ▾</span><span className="if-open">Hide entries ▴</span></span>}
+              </summary>
         {/* v0.99.1 (CHRIS Nov 27): one tidy card per entry. Who / what on the left, staff with their commission in the middle,
             amount and status on the right, every action as one row of buttons; the fix tools sit behind "Fix entry". */}
         {sections.map((sec) => {
@@ -421,7 +428,8 @@ export default async function ServiceLog({ searchParams }: { searchParams: Promi
                       {l.price_note && <div className="small muted">Price: {l.price_note}</div>}
                       {l.note && <div className="small muted">{l.note}</div>}
                       <div className="entry-by small muted">Entered by {who(l.created_by)} · {stamp(l.created_at)}</div>
-                      <div className={`entry-by small ${l.state === "PENDING" ? "entry-pending" : "muted"}`}>{decidedLine(l)}</div>
+                      {/* UX-12 (Nov 30): a waiting entry already shows its Waiting pill, so the line only shows once it's decided. */}
+                      {l.state !== "PENDING" && <div className="entry-by small muted">{decidedLine(l)}</div>}
                     </div>
                     <div className="entry-staff">
                       {staff.length === 0 && <span className="small muted">No staff</span>}
@@ -518,9 +526,10 @@ export default async function ServiceLog({ searchParams }: { searchParams: Promi
           </div>
           );
         })}
-            </section>
+            </details>
           );
         })}
+        <OpenOnHash />
         <p className="log-more">{days < 91 && <Link className="button secondary" href={`${link(date)}&days=${days + 7}`} scroll={false}>Show 7 more days</Link>}
           <span className="small muted"> Showing the {days} days up to {date === today ? "today" : dayLabel}.</span></p>
         {checks.length > 0 && <DeclaredCheck checks={checks} names={checkNames} current={branch?.id ?? ""} open={inCheckWindow(date)} day={inCheckWindow(date) ? date : CHECK_TO} link={link} />}

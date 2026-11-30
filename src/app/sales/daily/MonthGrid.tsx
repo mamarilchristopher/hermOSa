@@ -50,6 +50,10 @@ export function MonthGrid({ dates, branches, cells, today, changed = [], highlig
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string; failed?: string[] } | null>(null);
+  // UX-11 (CHRIS Nov 30): on a phone the grid shows one branch at a time (picked above it) with full-size cells.
+  // Only what's shown changes: every branch's cells are still on the page and save the same way. PC is unchanged.
+  const [onePick, setOnePick] = useState<string | null>(null);
+  const one = Math.max(0, branches.findIndex((b) => b.id === (onePick ?? branches.find((x) => x.can_enter)?.id ?? branches[0]?.id)));
 
   const key = (b: string, d: string) => `${b}|${d}`;
   const parsed = useMemo(() => {
@@ -144,6 +148,16 @@ export function MonthGrid({ dates, branches, cells, today, changed = [], highlig
         <ShareDay dates={dates} branches={branches} today={today}
           cellOf={(b, d) => { const c = cells[key(b, d)]; return c ? { cents: autoOf(c) ?? c[0], mark: autoOf(c) !== null ? null : c[1], staged: c[2] } : undefined; }} />
       </div>
+      {branches.length > 1 && (
+        <div className="grid-branch-pick" role="tablist" aria-label="Branch shown on a phone">
+          {branches.map((b, i) => (
+            <button key={b.id} type="button" role="tab" aria-selected={i === one} className={i === one ? "on" : ""} onClick={() => setOnePick(b.id)}>
+              {b.name.replace(/ \(.*\)$/, "")}{i === one ? " ✓" : ""}
+            </button>
+          ))}
+        </div>
+      )}
+      {branches.length > 1 && <style>{`@media (max-width: 900px) { .month-grid table.tracker tr > :nth-child(n+2):not(:nth-child(${one + 2})):not(:nth-child(${branches.length + 2})) { display: none; } .month-grid table.tracker thead th:nth-child(${branches.length + 2}) { width: 30%; } }`}</style>}
       <div className="table-wrap">
         <table className="tracker">
           <thead>

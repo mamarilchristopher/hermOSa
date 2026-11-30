@@ -1,6 +1,7 @@
 "use client";
 import { viewPhoto } from "./PhotoViewer";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/browser";
@@ -13,7 +14,8 @@ import { CHAT_READ_EVENT } from "@/lib/chatSounds";
  * Chat heads (v0.74, CHRIS Nov 26, "like on Facebook", Option A). On every page except Chat:
  * - PC: the 4 most recent chats float as faces in the bottom-right corner (unread count, green dot when online).
  *   Tap a face for a small chat window (up to 2 side by side); ⤢ opens the full Chat page.
- * - Phone: one gold chat bubble above the bottom menu; it opens a quick chats sheet, then the chat.
+ * - Phone: one chat button (unread count) in the top strip beside the bell (UX-02, Nov 30: it used to float over the
+ *   page above the bottom menu); it opens a quick chats sheet, then the chat.
  * Only the person's own chats are listed: the same chat_list / chat_messages rules as the Chat page (private chats).
  */
 type Room = {
@@ -37,6 +39,9 @@ export function ChatDock({ me }: { me: string }) {
   const path = usePathname();
   const router = useRouter();
   const [rooms, setRooms] = useState<Room[] | null>(null);
+  // UX-02: the phone chat button lives in the top strip (TopBar's #chat-slot), not floating over the page.
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
+  useEffect(() => { setSlot(document.getElementById("chat-slot")); }, [path]);
   const [faces, setFaces] = useState<Record<string, string>>({}); // storage path -> signed link
   const [online, setOnline] = useState<Set<string>>(new Set()); // profile photo paths of people online now
   const [open, setOpen] = useState<string[]>([]); // open chat windows, newest first
@@ -178,12 +183,16 @@ export function ChatDock({ me }: { me: string }) {
         ))}
         <button type="button" className="dock-head dock-all" title="All chats" aria-label="All chats" onClick={() => setSheet((s) => !s)}><IconChat /></button>
       </div>
-      {/* Phone: one bubble */}
-      {open.length === 0 && (
-        <button type="button" className="dock-bubble" aria-label={`Chats${unread ? `, ${unread} unread` : ""}`} onClick={() => setSheet((s) => !s)}>
-          <IconChat />{unread > 0 && <span className="dock-count">{unread > 99 ? "99+" : unread}</span>}
-        </button>
-      )}
+      {/* Phone: one chat button, in the top strip beside the bell when that strip is on the page */}
+      {(() => {
+        const btn = (
+          <button type="button" className="dock-bubble" aria-label={`Chats${unread ? `, ${unread} unread` : ""}`} onClick={() => setSheet((s) => !s)}>
+            <IconChat />{unread > 0 && <span className="dock-count">{unread > 99 ? "99+" : unread}</span>}
+          </button>
+        );
+        if (slot && slot.isConnected) return createPortal(btn, slot);
+        return open.length === 0 ? btn : null;
+      })()}
       {sheet && <><div className="dock-backdrop" aria-hidden onClick={() => setSheet(false)} />{list}</>}
       {/* Phone: tapping outside the open chat closes it. Hidden on PC. */}
       {open.length > 0 && <div className="dock-backdrop dock-win-backdrop" aria-hidden onClick={() => setOpen([])} />}

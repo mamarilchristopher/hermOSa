@@ -4,6 +4,7 @@ import { TopBar } from "@/components/TopBar";
 import { dayLabel } from "@/lib/homeGlance";
 import { monthLabel } from "@/lib/insights";
 import { IR_STATE, minutesText, type Ir } from "@/lib/incidents";
+import { HelpLine } from "@/components/HelpLine";
 
 export default async function Incidents() {
   const { supabase, access } = await requireAccess();
@@ -29,9 +30,9 @@ export default async function Incidents() {
       <TopBar access={access} />
       <main>
         <h1>Incident reports</h1>
-        <p className="muted small">{manager
-          ? <>Every late time-in first gets a Late NTE. Issue an IR from a person&apos;s page on <Link href="/nte">Late NTEs</Link>. The employee acknowledges it and responds online, then you close it with the action taken.</>
-          : "Incident reports issued to you. Open one to read it, acknowledge it and write your response."}</p>
+        {manager
+          ? <HelpLine more={<>Every late time-in first gets a Late NTE. The employee acknowledges it and responds online, then you close it with the action taken.</>}>Issue an IR from a person&apos;s page on <Link href="/nte">Late NTEs</Link>.</HelpLine>
+          : <HelpLine>Incident reports issued to you. Open one to read it, acknowledge it and write your response.</HelpLine>}
         <div className="card">
           <h2>Open</h2>
           {open.length === 0 ? <p className="muted" style={{ margin: 0 }}>Nothing open.</p> : <ul className="plain-list">{open.map((r) => <Row key={r.id} r={r} />)}</ul>}
