@@ -2309,7 +2309,7 @@ td.cell-input .cell-pend { text-align: right; margin-top: 2px; }
 .glance-nav .button.small { min-width: 34px; }
 .glance-nav > a.small:not(.button) { margin-left: 6px; }
 .glance-total .delta { margin-right: 6px; }
-.glance-pending { margin: 6px 0 0; }
+.glance-pending { margin: 8px 0 12px; }
 .glance-branch .delta { align-self: flex-start; font-size: 0.72rem; }
 @media (max-width: 700px) { .glance-head h2 { flex-basis: 100%; } }
 .glance-verdict { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
@@ -3195,3 +3195,7 @@ a.hb-chip:hover { border-color: var(--gold); }
 /* UX-14: the client's number is a real tap target. */
 a.call-chip { display: inline-flex; align-items: center; min-height: 36px; padding: 0 12px; margin: 4px 4px 0 0; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink); font-size: 0.85rem; font-weight: 600; text-decoration: none; vertical-align: middle; }
 a.call-chip:hover { border-color: var(--gold); background: var(--gold-soft); }
+/* v0.107.1 (CHRIS Nov 30): Home's "waiting sign-off" note is a button that opens only the waiting entries. */
+a.glance-pending-link { display: inline-flex; align-items: center; gap: 4px; min-height: 36px; font-size: 0.85rem; padding: 6px 14px; text-decoration: none; border: 1.5px solid color-mix(in srgb, var(--warn) 35%, transparent); box-shadow: var(--shadow-sm); cursor: pointer; transition: border-color 0.15s, transform 0.1s; }
+@media (hover: hover) { a.glance-pending-link:hover { border-color: var(--warn); } }
+a.glance-pending-link:active { transform: translateY(1px); }

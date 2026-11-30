@@ -119,7 +119,8 @@ export function ManagerHome({ g, view, duty, faces = {}, branches, me, bookings,
           {/* CHRIS Nov 28 (v0.103.1): Owners and the GM log a sale straight from Home (opens the Service log's Add a service form for this day). */}
           {canLogSale && <Link className="button glance-log-btn" href={`/services?date=${view.date}&add=1#add`}><span aria-hidden>+</span> Log a sale</Link>}
         </div>
-        {view.pending > 0 && <p className="small muted glance-pending"><span className="chg warn">+{php(view.pending)} waiting sign-off</span></p>}
+        {/* v0.107.1 (CHRIS Nov 30): the note opens only the entries waiting for sign-off for this day. */}
+        {view.pending > 0 && <p className="small muted glance-pending"><Link className="chg warn glance-pending-link" href={`/services/waiting?date=${view.date}`}>+{php(view.pending)} waiting sign-off ›</Link></p>}
         {shown.length > 0 && <div className="glance-branches">
           {shown.map((b) => {
             const inner = (<>
@@ -130,8 +131,10 @@ export function ManagerHome({ g, view, duty, faces = {}, branches, me, bookings,
             </>);
             // CHRIS Nov 26: a branch with sales opens that branch's Service log for the day.
             const code = branches.find((x) => x.id === b.id)?.code;
+            // v0.107.1: a branch with nothing approved yet but entries waiting opens just its waiting entries.
+            const to = b.cell.kind === "empty" ? `/services/waiting?date=${view.date}&branch=${code}` : `/services?date=${view.date}&branch=${code}`;
             return (b.cell.kind !== "empty" || b.pending > 0) && code
-              ? <Link key={b.id} href={`/services?date=${view.date}&branch=${code}`} className="glance-branch glance-link">{inner}</Link>
+              ? <Link key={b.id} href={to} className="glance-branch glance-link">{inner}</Link>
               : <div key={b.id} className={`glance-branch ${b.cell.kind === "empty" && !b.pending ? "missing" : ""}`}>{inner}</div>;
           })}
         </div>}
