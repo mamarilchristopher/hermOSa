@@ -1,11 +1,12 @@
 import { requireAccess } from "@/lib/access";
-import { TopBar } from "@/components/TopBar";
+import { TopBar, preloadTopBar } from "@/components/TopBar";
 import { photoUrls } from "@/lib/photos";
 import { PhotoUpload } from "./PhotoUpload";
 
 /** Staff choose their profile picture; an owner or the GM approves it (update-0034). */
 export default async function MyPhoto() {
   const { supabase, access } = await requireAccess();
+  preloadTopBar(access); // speed: the menu loads alongside this page's data
   const [{ data: me }, { data: last }] = await Promise.all([
     supabase.from("app_users").select("photo_path").eq("id", access.user_id).maybeSingle(),
     supabase.from("profile_photos").select("path, state, note, submitted_at").eq("user_id", access.user_id).neq("state", "SUPERSEDED")

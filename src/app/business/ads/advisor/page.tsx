@@ -1,14 +1,15 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { requireAccess } from "@/lib/access";
-import { TopBar } from "@/components/TopBar";
+import { TopBar, preloadTopBar } from "@/components/TopBar";
 import { Chg, compact, GoldSpark } from "@/components/BizCharts";
 import { RoasBars } from "@/components/AdsCharts";
 import { manilaToday } from "@/lib/dates";
 import { addDays } from "@/lib/insights";
 import { centsOfCell } from "@/lib/business";
 import type { StatusDay } from "@/lib/homeGlance";
-import { withApprovedSales } from "@/lib/approvedSales";
+import { loadApprovedTotals, mergeApprovedSales } from "@/lib/approvedSales";
+import { startNow } from "@/lib/startNow";
 import { adServiceOf, NOV_SHARES, SERVICE_LABEL, type AdService } from "@/lib/ads";
 import { advise, BRANCH_ORDER, CUT_BELOW, fmtDay, LEARN_PER_WEEK, perChat, RAISE_AT, roleOf, type Feed, type LineView } from "@/lib/adsAdvisor";
 import { links, newAdSets, PLAYBOOK, planMap, planPerDay, playLine, proposedPerDay, statusLabel, type PlayLine } from "@/lib/adsPlaybook";
@@ -39,12 +40,15 @@ const ACTION_CLASS: Record<string, string> = { RAISE: "up", TEST: "up", START: "
 export default async function AdAdvisor() {
   const { supabase, access, branches } = await requireAccess();
   if (!access.grants.some((g) => MGMT.includes(g.role))) redirect("/me");
+  preloadTopBar(access); // speed: the menu loads alongside this page's data
   const today = manilaToday();
   const clinics = branches.filter((b) => b.kind === "CLINIC");
   const codeOf = Object.fromEntries(clinics.map((b) => [b.id, b.code]));
   const nameOf = Object.fromEntries(clinics.map((b) => [b.code, b.name.replace(/^Hermosa\s+/i, "")]));
 
   const from = addDays(today, -35);
+  // Speed (v0.106.13): the approved Service log totals load alongside daily_sales_status instead of after it.
+  const approvedP = startNow(loadApprovedTotals(supabase, today));
   const [{ data: feedData, error }, { data: st }, { data: svcData }] = await Promise.all([
     supabase.rpc("ads_feed_rows", { p_from: addDays(today, -42) }),
     supabase.rpc("daily_sales_status", { p_start: from, p_end: today }),
@@ -60,7 +64,7 @@ export default async function AdAdvisor() {
   const sales = new Map<string, Map<string, number>>();
   // Day tags: "No sales" (declared ₱0) and "Closed"; a ₱0 day without one is untagged (v0.99.8).
   const marks = new Map<string, Map<string, "NO_SALES" | "CLOSED">>();
-  for (const r of await withApprovedSales(supabase, (st as { days?: StatusDay[] } | null)?.days ?? [], today)) {
+  for (const r of mergeApprovedSales((st as { days?: StatusDay[] } | null)?.days ?? [], today, await approvedP)) {
     const v = centsOfCell(r), code = codeOf[r[0]];
     if (code && (r[3] === "NO_SALES" || r[3] === "CLOSED")) {
       const mk = marks.get(code) ?? new Map<string, "NO_SALES" | "CLOSED">();

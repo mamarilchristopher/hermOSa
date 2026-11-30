@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { can, requireAccess } from "@/lib/access";
-import { TopBar } from "@/components/TopBar";
+import { TopBar, preloadTopBar } from "@/components/TopBar";
 import { manilaToday } from "@/lib/dates";
 import { SLOT_LABEL, type PostSlot } from "@/lib/promoPay";
 import { PostCard, type Post } from "./PostCard";
@@ -11,6 +11,7 @@ const day = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-PH"
  *  With Meta connected, management posts with one tap; otherwise CSRs post by hand and tap "Posted on all 4 pages". */
 export default async function PromoPosts() {
   const { supabase, access } = await requireAccess();
+  preloadTopBar(access); // speed: the menu loads alongside this page's data
   const mgmt = can(access, ["OWNER"], null) || can(access, ["MANAGER"], null);
   const poster = mgmt || access.grants.some((g) => g.role === "CSR" || g.role === "MARKETING");
   if (!poster) {

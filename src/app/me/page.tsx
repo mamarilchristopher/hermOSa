@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { HermosappCard } from "@/components/Hermosapp";
 import { can, requireAccess } from "@/lib/access";
-import { TopBar } from "@/components/TopBar";
+import { TopBar, preloadTopBar } from "@/components/TopBar";
 import { Reveal } from "@/components/Reveal";
 import { centsToPhp } from "@/lib/csv";
 import { manilaToday } from "@/lib/dates";
+import { startNow } from "@/lib/startNow";
 import { monthEnd, monthLabel, monthStart } from "@/lib/insights";
 import { ROLE_TEXT } from "@/lib/commission";
 import { markNoticesRead } from "./actions";
@@ -15,7 +16,7 @@ import type { Ir } from "@/lib/incidents";
 import { branchShort, timeLabel } from "@/lib/schedule";
 import { loadFaces } from "@/lib/dutyFaces";
 import { noticeButton, noticeHref } from "@/lib/noticeLink";
-import { withApprovedSales } from "@/lib/approvedSales";
+import { loadApprovedTotals, mergeApprovedSales } from "@/lib/approvedSales";
 import { computeDay, computeGlance, cutoffEnd, dayLabel, glanceFetchStart, type StatusDay } from "@/lib/homeGlance";
 import { addDays, sortBranches } from "@/lib/insights";
 import { missingRequired, type Details } from "@/lib/employeeDetails";
@@ -31,20 +32,26 @@ type DailyStatus = { ok: boolean; branches?: { id: string; code: string; name: s
 
 /** The management Home: today's and yesterday's sales, the month, and who's on duty. To-dos live in the bell (src/lib/todos.ts). */
 async function managementHome(supabase: Awaited<ReturnType<typeof requireAccess>>["supabase"], today: string, viewDay: string) {
-  const [{ data: st }, { data: dutyData }, bookings] = await Promise.all([
+  // Speed (v0.106.13): every read here goes out at once. The approved totals and the day's counts don't need the sales
+  // status first (the day shown comes from the link and today alone), and the faces need only the duty list.
+  const viewArg = /^\d{4}-\d{2}-\d{2}$/.test(viewDay) ? viewDay : today;
+  const viewDate = computeDay(viewArg, today, [], []).date; // same rule as below: a day outside the fetched range shows today
+  const dutyP = startNow(supabase.rpc("on_duty", { p_date: today })); // errors (before update-0022) mean no On Duty card
+  const [{ data: st }, { data: dutyData }, bookings, totals, faces, counts] = await Promise.all([
     supabase.rpc("daily_sales_status", { p_start: glanceFetchStart(today), p_end: today }),
-    supabase.rpc("on_duty", { p_date: today }), // errors (before update-0022) mean no On Duty card
+    dutyP,
     loadHomeBookings(supabase, today, true), // CHRIS Nov 26: today's bookings at every branch, live on Home
+    loadApprovedTotals(supabase, today),
+    dutyP.then(({ data }) => (Array.isArray(data) && data.length ? loadFaces(supabase, data as DutyRow[]) : {})),
+    branchCounts(supabase, viewDate),
   ]);
   const s = (st ?? { ok: false }) as DailyStatus;
   if (!s.ok) return null;
-  const days = await withApprovedSales(supabase, s.days ?? [], today);
+  const days = mergeApprovedSales(s.days ?? [], today, totals);
   const sb = sortBranches(s.branches ?? []);
   const g = computeGlance(today, sb, days);
-  const view = computeDay(/^\d{4}-\d{2}-\d{2}$/.test(viewDay) ? viewDay : today, today, sb, days);
+  const view = computeDay(viewArg, today, sb, days);
   const duty = Array.isArray(dutyData) ? (dutyData as DutyRow[]) : null;
-  const faces = duty?.length ? await loadFaces(supabase, duty) : {};
-  const counts = await branchCounts(supabase, view.date);
   return { g, view, duty, faces, bookings, counts };
 }
 
@@ -75,6 +82,13 @@ export default async function Me({ searchParams }: { searchParams: Promise<{ day
   const { supabase, access, branches } = await requireAccess();
   const today = manilaToday();
   const start = monthStart(today), ym = today.slice(0, 7);
+  const isOwner = access.grants.some((g) => g.role === "OWNER");
+  const management = access.grants.some((g) => ["OWNER", "FINANCE", "MANAGER", "AUDITOR"].includes(g.role));
+  const ownerLevel = isOwner || access.grants.some((g) => g.role === "MANAGER" && g.branch_id === null);
+  // Speed (v0.106.13): the management Home's sales, duty and bookings reads don't depend on anything below and nothing on
+  // this page changes them, so they start now and run alongside the rest.
+  const homeP = management ? managementHome(supabase, today, viewDay) : Promise.resolve(null);
+  homeP.catch(() => {}); // awaited below; this only stops an early failure being reported as unhandled
   const [{ data: emp }, { data: user }, { data: subs }, { data: noticeData }] = await Promise.all([
     supabase.from("employees").select("id, uid, full_name, branch_id, position, commission_eligible, active").eq("app_user_id", access.user_id).maybeSingle(),
     supabase.from("app_users").select("uid, email, joined_at").eq("id", access.user_id).maybeSingle(),
@@ -88,10 +102,36 @@ export default async function Me({ searchParams }: { searchParams: Promise<{ day
   // Sent before new required fields were added: ask only for what's missing.
   const missing = detailState === "APPROVED" || detailState === "PENDING" ? missingRequired((subs?.[0]?.data ?? {}) as Details) : [];
   const missingTodo: Todo | null = missing.length ? { text: `Your employee details need ${missing.length <= 3 ? missing.map((f) => f.label.replace(/\s*\(.*\)/, "")).join(", ") : `${missing.length} more items`}. Please add them`, href: "/me/details" } : null;
-  const { data } = emp?.commission_eligible
-    ? await supabase.from("commission_lines").select("role, amount_cents, service_logs!inner(service_date, state, photos_due, services(name))")
+  // Speed (v0.106.13): the reads below don't depend on each other, so they go out together. The two saves on load
+  // (promo notice, automatic IRs) still run in the same order, and the NTE lists and the menu are read after them as before.
+  const savesThenNtes = (async () => {
+    if (ownerLevel) await supabase.rpc("promo_week_notice"); // Mondays: "promo ideas are ready" (errors before update-0086 are ignored)
+    await supabase.rpc("run_nte_deadlines"); // issues the automatic IRs that are due (errors before update-0032 are ignored)
+    preloadTopBar(access); // the menu's badges are read after the saves, so they include any notice just sent
+    // Late NTEs waiting for my explanation (shown as boxes at the top), and the owner/GM tardiness tracker.
+    return Promise.all([
+      emp ? supabase.from("late_ntes").select("id, nte_no, work_date, shift_start, time_in, late_minutes, respond_by, ir_id").eq("employee_id", emp.id).eq("state", "OPEN").order("work_date")
+        : Promise.resolve({ data: [] }),
+      ownerLevel ? supabase.rpc("late_nte_list", { p_month: `${today.slice(0, 7)}-01`, p_employee: null }) : Promise.resolve({ data: null }),
+    ]);
+  })();
+  const [{ data }, home, staffBookings, [{ data: myNteData }, { data: trackData }], [{ data: mgmtChat }, { data: chatUnread }], { data: dueData }] = await Promise.all([
+    emp?.commission_eligible
+      ? supabase.from("commission_lines").select("role, amount_cents, service_logs!inner(service_date, state, photos_due, services(name))")
         .eq("employee_id", emp.id).gte("service_logs.service_date", start).lte("service_logs.service_date", monthEnd(start))
-    : { data: [] };
+      : Promise.resolve({ data: [] }),
+    homeP,
+    // CHRIS Nov 26: every employee's Home has the live Bookings board (management gets it inside ManagerHome).
+    management ? Promise.resolve(null) : loadHomeBookings(supabase, today, can(access, ["CSR", "OWNER", "MANAGER"], null)),
+    savesThenNtes,
+    // Team chat on Home (update-0049+, CHRIS Nov 26): messages from management stand out; other unread messages are counted.
+    Promise.all([
+      ownerLevel ? Promise.resolve({ data: [] }) : supabase.rpc("chat_mgmt_unread"),
+      supabase.rpc("chat_unread"),
+    ]),
+    // Client photos and waivers I still owe (update-0054): always urgent on Home.
+    emp ? supabase.rpc("my_photos_due") : Promise.resolve({ data: null }),
+  ]);
   const lines = (data ?? []) as unknown as Line[];
   // update-0054: entries still missing client photos don't count until they're added.
   const sum = (state: string) => lines.filter((l) => l.service_logs.state === state && !l.service_logs.photos_due).reduce((s, l) => s + Number(l.amount_cents), 0);
@@ -105,32 +145,11 @@ export default async function Me({ searchParams }: { searchParams: Promise<{ day
     .sort((a, b) => b.service_logs.service_date.localeCompare(a.service_logs.service_date)).slice(0, 5);
   const branchName = Object.fromEntries(branches.map((b) => [b.id, b.name]));
   const scope = access.grants.map((g) => `${ROLE_LABEL[g.role] ?? g.role}, ${g.branch_id ? branchName[g.branch_id] ?? "branch" : "all branches"}`);
-  const isOwner = access.grants.some((g) => g.role === "OWNER");
   const first = (emp?.full_name || access.display_name).trim().split(/\s+/)[0];
-  const management = access.grants.some((g) => ["OWNER", "FINANCE", "MANAGER", "AUDITOR"].includes(g.role));
   const logger = access.grants.some((g) => ["OWNER", "FINANCE", "MANAGER", "CASHIER", "CLINICIAN", "HR", "AUDITOR"].includes(g.role));
-  const home = management ? await managementHome(supabase, today, viewDay) : null;
-  // CHRIS Nov 26: every employee's Home has the live Bookings board (management gets it inside ManagerHome).
-  const staffBookings = management ? null : await loadHomeBookings(supabase, today, can(access, ["CSR", "OWNER", "MANAGER"], null));
-  // Late NTEs waiting for my explanation (shown as boxes at the top), and the owner/GM tardiness tracker.
-  const ownerLevel = isOwner || access.grants.some((g) => g.role === "MANAGER" && g.branch_id === null);
-  if (ownerLevel) await supabase.rpc("promo_week_notice"); // Mondays: "promo ideas are ready" (errors before update-0086 are ignored)
-  await supabase.rpc("run_nte_deadlines"); // issues the automatic IRs that are due (errors before update-0032 are ignored)
-  const [{ data: myNteData }, { data: trackData }] = await Promise.all([
-    emp ? supabase.from("late_ntes").select("id, nte_no, work_date, shift_start, time_in, late_minutes, respond_by, ir_id").eq("employee_id", emp.id).eq("state", "OPEN").order("work_date")
-      : Promise.resolve({ data: [] }),
-    ownerLevel ? supabase.rpc("late_nte_list", { p_month: `${today.slice(0, 7)}-01`, p_employee: null }) : Promise.resolve({ data: null }),
-  ]);
   const myNtes = (myNteData ?? []) as { id: string; nte_no: number; work_date: string; shift_start: string; time_in: string; late_minutes: number; respond_by?: string | null; ir_id?: string | null }[];
-  // Team chat on Home (update-0049+, CHRIS Nov 26): messages from management stand out; other unread messages are counted.
-  const [{ data: mgmtChat }, { data: chatUnread }] = await Promise.all([
-    ownerLevel ? Promise.resolve({ data: [] }) : supabase.rpc("chat_mgmt_unread"),
-    supabase.rpc("chat_unread"),
-  ]);
   const fromMgmt = Array.isArray(mgmtChat) ? (mgmtChat as { id: string; room_id: string; sender: string; room_name: string | null; text: string }[]) : [];
   const otherUnread = Math.max(0, (typeof chatUnread === "number" ? chatUnread : 0) - fromMgmt.length);
-  // Client photos and waivers I still owe (update-0054): always urgent on Home.
-  const { data: dueData } = emp ? await supabase.rpc("my_photos_due") : { data: null };
   const photosDue = (Array.isArray(dueData) ? dueData : []) as { id: string; date: string; client: string | null; service: string | null; branch: string; amount: number }[];
   // v0.106.6: who can mark a booking's arrival (bookers, and the branch's staff) and log its sale, per branch.
   const clinicIds = branches.filter((b) => b.kind === "CLINIC").map((b) => b.id);

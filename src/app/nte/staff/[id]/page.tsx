@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { requireAccess } from "@/lib/access";
-import { TopBar } from "@/components/TopBar";
+import { TopBar, preloadTopBar } from "@/components/TopBar";
 import { manilaToday } from "@/lib/dates";
 import { monthLabel } from "@/lib/insights";
 import { dayLabel } from "@/lib/homeGlance";
@@ -28,6 +28,7 @@ export default async function StaffNtePage({ params, searchParams }: { params: P
   const sp = await searchParams;
   const ym = /^\d{4}-\d{2}$/.test(sp.month ?? "") && sp.month! <= thisMonth ? sp.month! : thisMonth;
   await supabase.rpc("run_nte_deadlines"); // automatic IRs that are due (update-0032)
+  preloadTopBar(access); // speed: the menu loads alongside the rest (after the save above, so its badges include it)
   const [{ data }, { data: emp }] = await Promise.all([
     supabase.rpc("late_nte_list", { p_month: `${ym}-01`, p_employee: id }),
     supabase.from("employees").select("uid, full_name, position").eq("id", id).maybeSingle(),

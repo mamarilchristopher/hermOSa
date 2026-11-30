@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { requireAccess, can, canApprove } from "@/lib/access";
-import { TopBar } from "@/components/TopBar";
+import { TopBar, preloadTopBar } from "@/components/TopBar";
 import type { DutyRow } from "@/components/OnDuty";
 import { OnDutyFaces } from "@/components/OnDutyFaces";
 import { loadFaces } from "@/lib/dutyFaces";
@@ -18,6 +18,7 @@ const nowHm = () => new Date().toLocaleTimeString("en-GB", { hour: "2-digit", mi
 
 export default async function TimePage() {
   const { supabase, access, branches } = await requireAccess();
+  preloadTopBar(access); // speed: the menu loads alongside this page's data
   const today = manilaToday();
   const clinics = branches.filter((b) => b.kind === "CLINIC" || b.kind === "WFH"); // WFH: CSRs working from home (update-0038)
   const short = clinics.map((b) => ({ id: b.id, name: branchShort(b.name), wfh: b.kind === "WFH" }));

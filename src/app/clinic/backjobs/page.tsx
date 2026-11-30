@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { can, requireAccess } from "@/lib/access";
-import { TopBar } from "@/components/TopBar";
+import { TopBar, preloadTopBar } from "@/components/TopBar";
 import { manilaToday } from "@/lib/dates";
 import { addDays } from "@/lib/insights";
 import { adName } from "@/lib/promoRules";
@@ -22,6 +22,7 @@ const pct = (x: number | null) => (x === null ? "–" : `${Math.round(x * 100)}%
 export default async function Backjobs() {
   const { supabase, access, branches } = await requireAccess();
   if (!(can(access, ["OWNER"], null) || can(access, ["MANAGER"], null))) redirect("/me");
+  preloadTopBar(access); // speed: the menu loads alongside this page's data
   const today = manilaToday();
   const from = addDays(today, -(DAYS - 1));
 

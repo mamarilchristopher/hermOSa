@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { z } from "zod";
 import { Playfair_Display } from "next/font/google";
 import { requireAccess } from "@/lib/access";
-import { TopBar } from "@/components/TopBar";
+import { TopBar, preloadTopBar } from "@/components/TopBar";
 import { manilaToday } from "@/lib/dates";
 import { peso, shortName, type PlanStep } from "@/lib/promoRules";
 import { doneCount, nextDue, planStatus, type Log, type PromoPart } from "@/lib/promoTrack";
@@ -24,6 +24,7 @@ export default async function PromoClient({ params }: { params: Promise<{ id: st
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound();
   const { supabase, access } = await requireAccess();
+  preloadTopBar(access); // speed: the menu loads alongside this page's data
   const { data, error } = await supabase.rpc("promo_client_card", { p_id: id });
   const c = data as Card | null;
   if (error || !c?.ok) {

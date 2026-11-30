@@ -2,7 +2,7 @@ import { sortServices } from "@/lib/serviceOrder";
 import { AddPanel } from "@/components/Controls";
 import Link from "next/link";
 import { can, requireAccess } from "@/lib/access";
-import { TopBar } from "@/components/TopBar";
+import { TopBar, preloadTopBar } from "@/components/TopBar";
 import { AddServiceForm, ServiceRow } from "./Forms";
 
 type Svc = { id: string; name: string; price_cents: number | null; commission_cents: number | null; active: boolean; is_addon?: boolean; is_meds?: boolean };
@@ -10,6 +10,7 @@ type Svc = { id: string; name: string; price_cents: number | null; commission_ce
 /** Price list and commission per service (update-0042). Owners and the GM edit; managers can look. */
 export default async function PricesPage() {
   const { supabase, access } = await requireAccess();
+  preloadTopBar(access); // speed: the menu loads alongside this page's data
   const edit = can(access, ["OWNER"], null) || can(access, ["MANAGER"], null);
   const look = edit || access.grants.some((g) => ["MANAGER", "FINANCE", "AUDITOR"].includes(g.role));
   const { data, error } = look ? await supabase.from("services").select("*").order("name") /* "*": is_addon exists only after update-0080 */ : { data: [], error: null };

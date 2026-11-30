@@ -2,7 +2,7 @@ import Link from "next/link";
 import { AddPanel } from "@/components/Controls";
 import { redirect } from "next/navigation";
 import { requireAccess, branchesFor, can } from "@/lib/access";
-import { TopBar } from "@/components/TopBar";
+import { TopBar, preloadTopBar } from "@/components/TopBar";
 import { centsToPhp } from "@/lib/csv";
 import { manilaToday } from "@/lib/dates";
 import { monthStart } from "@/lib/insights";
@@ -16,6 +16,7 @@ export default async function People() {
   const manage = branchesFor(access, branches, ["OWNER", "HR", "MANAGER"]);
   const viewAll = can(access, ["OWNER", "FINANCE", "HR", "AUDITOR"], null);
   if (manage.length === 0 && !viewAll) redirect("/");
+  preloadTopBar(access); // speed: the menu loads alongside this page's data
   const isOwner = can(access, ["OWNER"], null);
   const from = monthStart(manilaToday());
   const [{ data: emps }, { data: lines }, { data: users }, { data: grants }] = await Promise.all([

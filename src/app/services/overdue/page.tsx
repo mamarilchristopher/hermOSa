@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { branchesFor, can, requireAccess } from "@/lib/access";
-import { TopBar } from "@/components/TopBar";
+import { TopBar, preloadTopBar } from "@/components/TopBar";
 import { centsToPhp } from "@/lib/csv";
 import { ROLE_TEXT } from "@/lib/commission";
 import { paidToLabel } from "@/lib/paidTo";
@@ -26,6 +26,7 @@ const stamp = (ts: string) => new Date(ts).toLocaleString("en-US", { timeZone: "
  *  day (or of every overdue day), each with what's needed to decide and Approve / Reject. Nothing else. */
 export default async function OverdueSignoffs({ searchParams }: { searchParams: Promise<{ date?: string; branch?: string }> }) {
   const { supabase, access, branches } = await requireAccess();
+  preloadTopBar(access); // speed: the menu loads alongside this page's data
   const sp = await searchParams;
   if (branchesFor(access, branches, ["OWNER", "MANAGER"]).length === 0) redirect("/services");
   const { data: od } = await supabase.rpc("overdue_commission_days");

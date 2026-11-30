@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { can, requireAccess } from "@/lib/access";
-import { TopBar } from "@/components/TopBar";
+import { TopBar, preloadTopBar } from "@/components/TopBar";
 import { Uid } from "@/components/Uid";
 import { openPayroll, deleteHoliday, addThirteenth, decideCola, openPayslip } from "./actions";
 import { ColaForm, FinalizeForm, HolidayForm, PayRateForm, RulesForm, type PaySetting } from "./Forms";
@@ -17,6 +17,7 @@ type Emp = { id: string; uid: string | null; full_name: string; position: string
 export default async function PayrollPage({ searchParams }: { searchParams: Promise<{ run?: string; find?: string }> }) {
   const { supabase, access } = await requireAccess();
   if (!can(access, ["OWNER"], null) && !can(access, ["MANAGER"], null)) redirect("/payslips");
+  preloadTopBar(access); // speed: the menu loads alongside this page's data
   const owner = can(access, ["OWNER"], null);
   const { run: runParam, find } = await searchParams;
   const today = manilaToday();

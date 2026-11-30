@@ -1,7 +1,7 @@
 import { AddPanel } from "@/components/Controls";
 import Link from "next/link";
 import { can, requireAccess } from "@/lib/access";
-import { TopBar } from "@/components/TopBar";
+import { TopBar, preloadTopBar } from "@/components/TopBar";
 import { Uid } from "@/components/Uid";
 import { manilaToday } from "@/lib/dates";
 import { CancelLeaveButton, DecideLeaveForm, FileLeaveForm } from "./Forms";
@@ -24,6 +24,7 @@ const dayCount = (l: Leave) => (l.days == null ? "" : ` · ${l.days} working day
 /** Leave requests (update-0035): staff file VL/SL; owners and the General Manager approve and the schedule updates itself. */
 export default async function LeavePage() {
   const { supabase, access, branches } = await requireAccess();
+  preloadTopBar(access); // speed: the menu loads alongside this page's data
   const owner = can(access, ["OWNER"], null);
   const approver = owner || can(access, ["MANAGER"], null);
   const today = manilaToday();

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { requireAccess } from "@/lib/access";
-import { TopBar } from "@/components/TopBar";
+import { TopBar, preloadTopBar } from "@/components/TopBar";
 import { DetailsForm } from "@/components/DetailsForm";
 import type { Details } from "@/lib/employeeDetails";
 import { submitDetails } from "./actions";
@@ -8,6 +8,7 @@ import { submitDetails } from "./actions";
 /** Staff fill in their own employee details. New joiners can do this while they wait for approval. */
 export default async function MyDetails() {
   const { supabase, access } = await requireAccess({ allowPending: true });
+  preloadTopBar(access); // speed: the menu loads alongside this page's data
   const pendingJoin = access.join_status === "PENDING";
   const [{ data: subs }, { data: emp }] = await Promise.all([
     supabase.from("employee_detail_submissions").select("id, data, state, note, submitted_at, decided_at")

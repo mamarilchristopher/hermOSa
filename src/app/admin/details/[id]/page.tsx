@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
 import { requireAccess, can, canApprove } from "@/lib/access";
-import { TopBar } from "@/components/TopBar";
+import { TopBar, preloadTopBar } from "@/components/TopBar";
 import { DetailsForm } from "@/components/DetailsForm";
 import { legalName, type Details } from "@/lib/employeeDetails";
 import { approveDetails } from "../actions";
@@ -15,6 +15,7 @@ export default async function Review({ params }: { params: Promise<{ id: string 
   if (!z.uuid().safeParse(id).success) notFound();
   const { supabase, access } = await requireAccess();
   if (!canApprove(access, null)) redirect("/");
+  preloadTopBar(access); // speed: the menu loads alongside this page's data
   const { data: s } = await supabase.from("employee_detail_submissions").select("id, user_id, data, state, submitted_at").eq("id", id).maybeSingle();
   if (!s) notFound();
   const [{ data: u }, { data: emp }] = await Promise.all([

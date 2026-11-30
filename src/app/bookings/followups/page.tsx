@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { can, requireAccess } from "@/lib/access";
-import { TopBar } from "@/components/TopBar";
+import { TopBar, preloadTopBar } from "@/components/TopBar";
 import { manilaToday } from "@/lib/dates";
 import { FollowUpForm } from "../Forms";
 import { LiveBookings } from "../LiveBookings";
@@ -30,6 +30,7 @@ export default async function FollowUpsPage() {
   const { supabase, access, branches } = await requireAccess();
   const allowed = can(access, ["CSR", "OWNER"], null) || can(access, ["MANAGER"], null);
   if (!allowed) redirect("/bookings");
+  preloadTopBar(access); // speed: the menu loads alongside this page's data
   const today = manilaToday();
   const month = today.slice(0, 7);
   const since = new Date(Date.parse(`${month}-01T00:00:00+08:00`) - 31 * 86400000).toISOString();

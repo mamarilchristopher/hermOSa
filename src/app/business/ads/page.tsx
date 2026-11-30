@@ -2,14 +2,15 @@ import Link from "next/link";
 import { AddPanel } from "@/components/Controls";
 import { redirect } from "next/navigation";
 import { can, requireAccess } from "@/lib/access";
-import { TopBar } from "@/components/TopBar";
+import { TopBar, preloadTopBar } from "@/components/TopBar";
 import { compact, Donut, GoldSpark, Ring } from "@/components/BizCharts";
 import { RoasBars, SpendSalesChart } from "@/components/AdsCharts";
 import { manilaToday } from "@/lib/dates";
 import { addDays, monthEnd } from "@/lib/insights";
 import { centsOfCell } from "@/lib/business";
 import type { StatusDay } from "@/lib/homeGlance";
-import { withApprovedSales } from "@/lib/approvedSales";
+import { loadApprovedTotals, mergeApprovedSales } from "@/lib/approvedSales";
+import { startNow } from "@/lib/startNow";
 import {
   AD_SERVICES, adRoas, adServiceOf, CREATIVES, monthName, NOV_SHARES, perMessage, periodOptions, PLAN, PLAN_DECEMBER, PLAN_TESTING,
   ROAS_FLOOR, roas, SERVICE_LABEL, SOURCE_LABEL, SOURCES, sourceOf, spendMonths, spent, spentK, summarize, summarizeSources, withVat, x,
@@ -33,6 +34,7 @@ const peso = (pesos: number) => `₱${pesos.toLocaleString("en-US")}`;
 export default async function Ads({ searchParams }: { searchParams: Promise<{ p?: string; ok?: string; err?: string }> }) {
   const { supabase, access, branches } = await requireAccess();
   if (!access.grants.some((g) => MGMT.includes(g.role))) redirect("/me");
+  preloadTopBar(access); // speed: the menu loads alongside this page's data
   const ownerGm = can(access, ["OWNER"], null) || can(access, ["MANAGER"], null);
   const sp = await searchParams;
   const today = manilaToday();
@@ -44,6 +46,8 @@ export default async function Ads({ searchParams }: { searchParams: Promise<{ p?
 
   // daily_sales_status reads at most 800 days.
   const salesFrom = addDays(today, -790) > "2025-01-01" ? addDays(today, -790) : "2025-01-01";
+  // Speed (v0.106.13): the approved Service log totals load alongside daily_sales_status instead of after it.
+  const approvedP = startNow(loadApprovedTotals(supabase, today));
   const [{ data: spendData, error: spendErr }, { data: st }, { data: svcData }, { data: feedData }] = await Promise.all([
     supabase.from("ad_spend_monthly").select("month, branch_id, service, spend_cents, messages, through").order("month"),
     supabase.rpc("daily_sales_status", { p_start: salesFrom, p_end: today }),
@@ -65,7 +69,7 @@ export default async function Ads({ searchParams }: { searchParams: Promise<{ p?
 
   // Sales per branch per month: from Nov 25 the approved Service log total (v0.101.2), typed figures only on days without entries.
   const sales = new Map<string, Map<string, number>>();
-  for (const r of await withApprovedSales(supabase, (st as { days?: StatusDay[] } | null)?.days ?? [], today)) {
+  for (const r of mergeApprovedSales((st as { days?: StatusDay[] } | null)?.days ?? [], today, await approvedP)) {
     const v = centsOfCell(r);
     if (v === null) continue;
     const m = sales.get(r[0]) ?? new Map<string, number>();

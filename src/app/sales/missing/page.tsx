@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { requireAccess, can, canApprove, errorText } from "@/lib/access";
-import { TopBar } from "@/components/TopBar";
+import { TopBar, preloadTopBar } from "@/components/TopBar";
 import { isIsoDate, manilaToday } from "@/lib/dates";
 import { computeInsights, dateRuns, resolvePeriod, sortBranches, WEEKDAYS, weekday, type BranchInfo, type DayRow, type ZeroMark } from "@/lib/insights";
 import { DecideForm, FillForm } from "./FillForm";
@@ -14,6 +14,7 @@ const MAX_LISTED = 200;
 
 export default async function MissingDays({ searchParams }: { searchParams: Promise<{ p?: string; start?: string; end?: string; branch?: string; msg?: string }> }) {
   const { supabase, access } = await requireAccess();
+  preloadTopBar(access); // speed: the menu loads alongside this page's data
   const sp = await searchParams;
   const today = manilaToday();
   const period = resolvePeriod(sp.p, isIsoDate(sp.start) ? sp.start : undefined, isIsoDate(sp.end) ? sp.end : undefined, today);

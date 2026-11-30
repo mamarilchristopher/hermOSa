@@ -2,7 +2,7 @@ import { AddPanel } from "@/components/Controls";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { can, requireAccess } from "@/lib/access";
-import { TopBar } from "@/components/TopBar";
+import { TopBar, preloadTopBar } from "@/components/TopBar";
 import { Uid } from "@/components/Uid";
 import { loadPayslip } from "../load";
 import { peso, periodLabel, shortDate, longDate, ROLE_TEXT } from "@/lib/payroll";
@@ -15,6 +15,7 @@ export default async function PayslipPage({ params }: { params: Promise<{ id: st
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   const { supabase, access } = await requireAccess();
+  preloadTopBar(access); // speed: the menu loads alongside this page's data
   const p = await loadPayslip(supabase, id);
   if (!p) notFound();
   const payroll = can(access, ["OWNER"], null) || can(access, ["MANAGER"], null);

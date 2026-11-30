@@ -1,5 +1,5 @@
 import { can, requireAccess } from "@/lib/access";
-import { TopBar } from "@/components/TopBar";
+import { TopBar, preloadTopBar } from "@/components/TopBar";
 import { photoUrls } from "@/lib/photos";
 import { ChatApp, type ChatPerson, type ChatRoomRow } from "../ChatApp";
 
@@ -7,6 +7,7 @@ import { ChatApp, type ChatPerson, type ChatRoomRow } from "../ChatApp";
 export default async function ChatPage({ params }: { params: Promise<{ room?: string[] }> }) {
   const { room } = await params;
   const { supabase, access } = await requireAccess();
+  preloadTopBar(access); // speed: the menu loads alongside this page's data
   const [{ data: list, error }, { data: ppl }, { data: meRow }] = await Promise.all([
     supabase.rpc("chat_list"),
     supabase.rpc("chat_people"),

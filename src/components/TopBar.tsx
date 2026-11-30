@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { cache } from "react";
 import type { Access } from "@/lib/access";
 import { createClient } from "@/lib/supabase/server";
 import { can } from "@/lib/access";
@@ -23,15 +24,19 @@ const ROLE_LABEL: Record<string, string> = {
   MARKETING: "Marketing", CLINICIAN: "Clinician", INVENTORY: "Inventory", AUDITOR: "Auditor", CSR: "CSR",
 };
 
-/** App navigation: a sidebar on wide screens, a top bar plus bottom tabs on phones. */
-export async function TopBar({ access, viewing }: { access: Access; viewing?: { name: string; grants: MenuGrant[] } }) {
+/**
+ * The menu's own data (badges, View as list, your photo, timed-in state). Cached per request (React cache), so a page can start
+ * it early with preloadTopBar() while it loads its own data; TopBar then reuses the same reads instead of starting them after
+ * the page has finished (speed, v0.106.13). The reads and their results are unchanged.
+ */
+const loadTopBar = cache(async (access: Access) => {
   const supabase = await createClient();
   const approver = access.grants.some((g) => g.role === "OWNER" || g.role === "MANAGER");
   const owner = can(access, ["OWNER"], null);
   const viewAs = access.grants.some((g) => (g.role === "OWNER" || g.role === "MANAGER") && g.branch_id === null);
   const gm = !owner && can(access, ["MANAGER"], null);
   const detailsApprover = owner || gm;
-  const [{ data: overdueData }, { count: detailsWaiting }, { count: unreadNotices }, { data: viewPeople }, { count: joinsWaiting }, { data: meRow }, { count: photosWaiting }, { count: leaveWaiting }, { data: chatUnread }, { data: myJob }] = await Promise.all([
+  const [{ data: overdueData }, { count: detailsWaiting }, { count: unreadNotices }, { data: viewPeople }, { count: joinsWaiting }, { data: meRow }, { count: photosWaiting }, { count: leaveWaiting }, { data: chatUnread }, { data: myJob }, { data: lastPunch }] = await Promise.all([
     approver ? supabase.rpc("overdue_commission_days") : Promise.resolve({ data: [] }),
     detailsApprover ? supabase.from("employee_detail_submissions").select("id", { count: "exact", head: true }).eq("state", "PENDING").neq("user_id", access.user_id) : Promise.resolve({ count: 0 }),
     supabase.from("notifications").select("id", { count: "exact", head: true }).is("read_at", null),
@@ -43,12 +48,23 @@ export async function TopBar({ access, viewing }: { access: Access; viewing?: { 
     supabase.rpc("chat_unread"), // errors (before update-0049) mean no badge
     // UX-15 (Nov 30): the person's own job title (e.g. "Senior CMA") instead of the system role name "Clinician".
     supabase.from("employees").select("position").eq("app_user_id", access.user_id).limit(1).maybeSingle(),
+    // Timed in right now (last punch today is IN): phone notifications are required (CHRIS Nov 26, red reminder).
+    supabase.from("time_punches").select("kind").eq("user_id", access.user_id).eq("work_date", manilaToday()).order("punched_at", { ascending: false }).limit(1).maybeSingle(),
   ]);
-  // Timed in right now (last punch today is IN): phone notifications are required (CHRIS Nov 26, red reminder).
-  const { data: lastPunch } = await supabase.from("time_punches").select("kind").eq("user_id", access.user_id).eq("work_date", manilaToday()).order("punched_at", { ascending: false }).limit(1).maybeSingle();
   const timedIn = (lastPunch as { kind?: string } | null)?.kind === "IN";
   const myPhoto = (meRow as { photo_path?: string | null } | null)?.photo_path ?? null;
   const myPhotoUrl = myPhoto ? (await photoUrls(supabase, [myPhoto])).get(myPhoto) ?? null : null;
+  return { viewAs, overdueData, detailsWaiting, unreadNotices, viewPeople, joinsWaiting, photosWaiting, leaveWaiting, chatUnread, myJob, timedIn, myPhotoUrl };
+});
+
+/** Start the menu's reads now (see loadTopBar). Call it once the page's own saves on load are done. */
+export function preloadTopBar(access: Access) {
+  loadTopBar(access).catch(() => {}); // TopBar awaits the same promise and sees any error
+}
+
+/** App navigation: a sidebar on wide screens, a top bar plus bottom tabs on phones. */
+export async function TopBar({ access, viewing }: { access: Access; viewing?: { name: string; grants: MenuGrant[] } }) {
+  const { viewAs, overdueData, detailsWaiting, viewPeople, joinsWaiting, photosWaiting, leaveWaiting, chatUnread, myJob, timedIn, myPhotoUrl } = await loadTopBar(access);
   // CHRIS Nov 26: View as lists people by seniority (General Manager first, CSRs last), then by name.
   const viewList = byRankThenName(Array.isArray(viewPeople) ? (viewPeople as { id: string; name: string; position: string | null }[]) : [],
     (p) => staffRank([], p.position), (p) => p.name);

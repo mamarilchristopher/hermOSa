@@ -1,7 +1,7 @@
 import { isTestService, sortServices } from "@/lib/serviceOrder";
 import Link from "next/link";
 import { can, requireAccess } from "@/lib/access";
-import { TopBar } from "@/components/TopBar";
+import { TopBar, preloadTopBar } from "@/components/TopBar";
 import { isIsoDate, manilaToday } from "@/lib/dates";
 import { AddBookingForm, CancelReasonForm, CopyForGc, NoteForm, StatusForm } from "./Forms";
 import { LiveBookings } from "./LiveBookings";
@@ -36,6 +36,7 @@ const peso = (c: number) => `₱${(c / 100).toLocaleString("en-PH", { maximumFra
 export default async function BookingsPage({ searchParams }: { searchParams: Promise<{ d?: string; b?: string; focus?: string }> }) {
   const sp = await searchParams;
   const { supabase, access, branches } = await requireAccess();
+  preloadTopBar(access); // speed: the menu loads alongside this page's data
   const today = manilaToday();
   const day = isIsoDate(sp.d) ? sp.d : today;
   const booker = can(access, ["CSR", "OWNER"], null) || can(access, ["MANAGER"], null);

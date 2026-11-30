@@ -1,8 +1,9 @@
 import { redirect } from "next/navigation";
 import { requireAccess, can } from "@/lib/access";
-import { TopBar } from "@/components/TopBar";
+import { TopBar, preloadTopBar } from "@/components/TopBar";
 import { manilaToday } from "@/lib/dates";
-import { withApprovedSales } from "@/lib/approvedSales";
+import { loadApprovedTotals, mergeApprovedSales } from "@/lib/approvedSales";
+import { startNow } from "@/lib/startNow";
 import { cellOf, type StatusDay } from "@/lib/homeGlance";
 import type { AdsAuto, Category, Expense, PayrollAuto, Scope } from "@/lib/expenses";
 import { buildReport, daysBetween, periodOf } from "@/lib/expenseReport";
@@ -17,6 +18,7 @@ export default async function ExpenseReportPage({ searchParams }: { searchParams
   const { supabase, access, branches } = await requireAccess();
   const management = access.grants.some((g) => g.branch_id === null && (g.role === "OWNER" || g.role === "MANAGER"));
   if (!management && !can(access, ["FINANCE"], null) && !can(access, ["AUDITOR"], null)) redirect("/");
+  preloadTopBar(access); // speed: the menu loads alongside this page's data
   const today = manilaToday();
   const sp = await searchParams;
   const per = periodOf(sp, today);
@@ -30,6 +32,8 @@ export default async function ExpenseReportPage({ searchParams }: { searchParams
   const from = per.prevFrom, to = per.upTo;
   const autoCall = (a: string, b: string) => supabase.rpc("expense_auto", { p_from: a, p_to: b });
   const split = daysBetween(from, to) > 400;
+  // Speed (v0.106.13): the approved Service log totals load alongside daily_sales_status instead of after it.
+  const approvedP = startNow(loadApprovedTotals(supabase, to));
   const [{ data: catData, error: catErr }, expenses, { data: autoA }, { data: autoB }, { data: st }] = await Promise.all([
     supabase.from("expense_categories").select("id, name, grp, kind, auto_source, budget_cents, sort, active").order("sort").order("name"),
     every<Expense>((a, b) => supabase.from("expenses").select("id, branch_id, category_id, spent_on, amount_cents, description, payee, paid_via, receipt_paths")
@@ -45,7 +49,7 @@ export default async function ExpenseReportPage({ searchParams }: { searchParams
   const cats = (catData ?? []) as Category[];
   const a = (autoA ?? {}) as Auto, b = (autoB ?? null) as Auto | null;
   const s = (st ?? { ok: false }) as { ok: boolean; days?: StatusDay[] };
-  const days = s.ok ? await withApprovedSales(supabase, s.days ?? [], to) : [];
+  const days = s.ok ? mergeApprovedSales(s.days ?? [], to, await approvedP) : [];
   const sales = new Map<string, number>(), prevSales = new Map<string, number>();
   for (const r of days) {
     const c = cellOf(r);

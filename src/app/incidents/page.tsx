@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { requireAccess } from "@/lib/access";
-import { TopBar } from "@/components/TopBar";
+import { TopBar, preloadTopBar } from "@/components/TopBar";
 import { dayLabel } from "@/lib/homeGlance";
 import { monthLabel } from "@/lib/insights";
 import { IR_STATE, minutesText, type Ir } from "@/lib/incidents";
@@ -8,6 +8,7 @@ import { HelpLine } from "@/components/HelpLine";
 
 export default async function Incidents() {
   const { supabase, access } = await requireAccess();
+  preloadTopBar(access); // speed: the menu loads alongside this page's data
   const { data, error } = await supabase.rpc("incident_list");
   if (error) {
     return (<><TopBar access={access} /><main><h1>Incident reports</h1>

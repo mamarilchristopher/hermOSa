@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { requireAccess } from "@/lib/access";
-import { TopBar } from "@/components/TopBar";
+import { TopBar, preloadTopBar } from "@/components/TopBar";
 import { dateLabel, groupDocs, staticUrl, type DocVersion } from "@/lib/documents";
 import { PdfViewer } from "../PdfViewer";
 
@@ -11,6 +11,7 @@ export default async function DocumentPage({ params }: { params: Promise<{ id: s
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound();
   const { supabase, access } = await requireAccess();
+  preloadTopBar(access); // speed: the menu loads alongside this page's data
   const cols = "id, doc_key, title, category, version, note, file_path, file_name, approved_on, created_at";
   const { data: doc } = await supabase.from("documents").select(cols).eq("id", id).maybeSingle();
   if (!doc) notFound();

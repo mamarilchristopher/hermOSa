@@ -1,13 +1,14 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { requireAccess, can, canApprove } from "@/lib/access";
-import { TopBar } from "@/components/TopBar";
+import { TopBar, preloadTopBar } from "@/components/TopBar";
 import { Uid } from "@/components/Uid";
 
 /** Owner or GM: employee details waiting for approval. */
 export default async function DetailsQueue({ searchParams }: { searchParams: Promise<{ done?: string; returned?: string }> }) {
   const { supabase, access } = await requireAccess();
   if (!canApprove(access, null)) redirect("/");
+  preloadTopBar(access); // speed: the menu loads alongside this page's data
   const owner = can(access, ["OWNER"], null);
   const sp = await searchParams;
   const [{ data: subs }, { data: users }, { data: emps }] = await Promise.all([

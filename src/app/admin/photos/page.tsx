@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { can, requireAccess } from "@/lib/access";
-import { TopBar } from "@/components/TopBar";
+import { TopBar, preloadTopBar } from "@/components/TopBar";
 import { Uid } from "@/components/Uid";
 import { photoUrls } from "@/lib/photos";
 import { DecidePhotoForm } from "./Forms";
@@ -12,6 +12,7 @@ export default async function PhotoApprovals() {
   const { supabase, access } = await requireAccess();
   const owner = can(access, ["OWNER"], null);
   if (!owner && !can(access, ["MANAGER"], null)) redirect("/");
+  preloadTopBar(access); // speed: the menu loads alongside this page's data
   const [{ data, error }, { data: users }] = await Promise.all([
     supabase.from("profile_photos").select("id, user_id, path, state, note, submitted_at, decided_at").neq("state", "SUPERSEDED").order("submitted_at", { ascending: false }).limit(100),
     supabase.from("app_users").select("id, uid, display_name"),

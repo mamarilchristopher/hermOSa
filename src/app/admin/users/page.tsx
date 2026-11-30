@@ -3,7 +3,7 @@ import { ROLE_CHOICES } from "@/lib/staffLevels";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { requireAccess, can } from "@/lib/access";
-import { TopBar } from "@/components/TopBar";
+import { TopBar, preloadTopBar } from "@/components/TopBar";
 import { GrantForm } from "./GrantForm";
 import { rejectJoin, revokeInvite, revokeRole, setActive } from "./actions";
 import { ApproveForm, CopyLink, NewInviteForm, SamePersonForm } from "./JoinForms";
@@ -21,6 +21,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
   const sortByName = (await searchParams).sort === "name";
   const { supabase, access, branches } = await requireAccess();
   if (!can(access, ["OWNER"], null)) redirect("/");
+  preloadTopBar(access); // speed: the menu loads alongside this page's data
   const [{ data: all }, { data: grants }, { data: invites }, { data: emps }, { data: pinData }] = await Promise.all([
     supabase.from("app_users").select("id, uid, display_name, email, active, join_status, requested_branch_id, requested_level, joined_at, photo_path").order("display_name"),
     supabase.from("role_grants").select("id, user_id, role_code, branch_id").is("revoked_at", null),

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { requireAccess, branchesFor } from "@/lib/access";
-import { TopBar } from "@/components/TopBar";
+import { TopBar, preloadTopBar } from "@/components/TopBar";
 import { centsToPhp } from "@/lib/csv";
 import { formatManila } from "@/lib/dates";
 import { QuickUploadForm, UploadForm } from "./Forms";
@@ -10,6 +10,7 @@ export default async function ImportsPage() {
   const { supabase, access, branches } = await requireAccess();
   const readable = branchesFor(access, branches, ["OWNER", "FINANCE", "AUDITOR", "MANAGER"]);
   if (readable.length === 0) redirect("/");
+  preloadTopBar(access); // speed: the menu loads alongside this page's data
   const stageable = branchesFor(access, branches, ["OWNER", "FINANCE", "MANAGER"]);
   const { data: org } = await supabase.from("organizations").select("require_second_signoff").maybeSingle();
   const quick = org?.require_second_signoff === false && branchesFor(access, branches, ["OWNER"]).length > 0;

@@ -1,14 +1,15 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { requireAccess } from "@/lib/access";
-import { TopBar } from "@/components/TopBar";
+import { TopBar, preloadTopBar } from "@/components/TopBar";
 import { centsToPhp } from "@/lib/csv";
 import { manilaToday } from "@/lib/dates";
 import { addDays, addMonths, monthEnd, monthLabel, sortBranches } from "@/lib/insights";
 import { DecideForm } from "./Forms";
 import { MonthGrid, type GridCell } from "./MonthGrid";
 import { highlightKeys } from "@/lib/noticeLink";
-import { withApprovedSales } from "@/lib/approvedSales";
+import { loadApprovedTotals, mergeApprovedSales } from "@/lib/approvedSales";
+import { startNow } from "@/lib/startNow";
 import { SERVICE_LOG_FROM, type StatusDay } from "@/lib/homeGlance";
 import { HelpLine } from "@/components/HelpLine";
 
@@ -23,12 +24,15 @@ type Status = {
 export default async function DailySales({ searchParams }: { searchParams: Promise<{ month?: string; hl?: string }> }) {
   const { supabase, access } = await requireAccess();
   if (!access.grants.some((g) => ["OWNER", "FINANCE", "MANAGER", "AUDITOR"].includes(g.role))) redirect("/me");
+  preloadTopBar(access); // speed: the menu loads alongside this page's data
   const today = manilaToday();
   const sp = await searchParams;
   const thisMonth = today.slice(0, 7);
   const ym = /^\d{4}-\d{2}$/.test(sp.month ?? "") && sp.month! <= thisMonth ? sp.month! : thisMonth;
   const start = `${ym}-01`;
   const end = ym === thisMonth ? today : monthEnd(start);
+  // Speed (v0.106.13): the approved Service log totals load alongside daily_sales_status instead of after it.
+  const approvedP = startNow(loadApprovedTotals(supabase, end));
   const [{ data }, { data: changedData }, { data: twoData }] = await Promise.all([
     supabase.rpc("daily_sales_status", { p_start: start, p_end: end }),
     supabase.rpc("changed_sales_days", { p_start: start, p_end: end }),
@@ -44,7 +48,7 @@ export default async function DailySales({ searchParams }: { searchParams: Promi
   for (let d = start; d <= end; d = addDays(d, 1)) dates.push(d);
   const cells: Record<string, GridCell> = {};
   // v0.99.3 (CHRIS Nov 28): from Nov 25 the service log figure is the APPROVED total, so late sign-offs fill the right day.
-  for (const [b, d, rec, mark, staged, service, pend] of st.ok ? await withApprovedSales(supabase, st.days ?? [], end) : []) {
+  for (const [b, d, rec, mark, staged, service, pend] of st.ok ? mergeApprovedSales(st.days ?? [], end, await approvedP) : []) {
     cells[`${b}|${d}`] = [rec === null ? null : Number(rec), mark, staged, service === null ? null : Number(service), false, pend ? Number(pend) : null, d >= SERVICE_LOG_FROM];
   }
   for (const c of st.corrections ?? []) {

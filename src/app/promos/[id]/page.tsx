@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { can, requireAccess } from "@/lib/access";
-import { TopBar } from "@/components/TopBar";
+import { TopBar, preloadTopBar } from "@/components/TopBar";
 import { manilaToday } from "@/lib/dates";
 import { justify, peso, shortName, type PlanStep, type Pkg } from "@/lib/promoRules";
 import { nextDue, promoMoney, type ClientRow, type LogRow, type PromoPart } from "@/lib/promoTrack";
@@ -26,6 +26,7 @@ export default async function PromoTracker({ params }: { params: Promise<{ id: s
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound();
   const { supabase, access, branches } = await requireAccess();
+  preloadTopBar(access); // speed: the menu loads alongside this page's data
   if (!(can(access, ["OWNER"], null) || can(access, ["MANAGER"], null))) {
     return (<><TopBar access={access} /><main><h1>Promo</h1><div className="notice info">Only owners and the GM can see promo tracking.</div></main></>);
   }

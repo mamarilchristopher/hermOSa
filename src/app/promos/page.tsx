@@ -1,6 +1,6 @@
 import { Playfair_Display } from "next/font/google";
 import { can, requireAccess } from "@/lib/access";
-import { TopBar } from "@/components/TopBar";
+import { TopBar, preloadTopBar } from "@/components/TopBar";
 import { manilaToday } from "@/lib/dates";
 import { upcomingSeasons } from "@/lib/promoRules";
 import { PromoBuilder, type SavedPromo } from "./PromoBuilder";
@@ -26,6 +26,7 @@ export default async function PromosPage({ searchParams }: { searchParams: Promi
     return (<><TopBar access={access} /><main><h1>Promos</h1><div className="notice info">The owner needs to run update-0086 in Supabase first.</div></main></>);
   }
   await supabase.rpc("promo_week_notice"); // Mondays: one "promo ideas are ready" notice for management
+  preloadTopBar(access); // speed: the menu loads alongside the rest (after the save above, so its badges include it)
   // update-0087: clients per promo (none before the update).
   const { data: pcData } = await supabase.from("promo_clients").select("promo_id, state");
   const clientCount: Record<string, { active: number; all: number }> = {};

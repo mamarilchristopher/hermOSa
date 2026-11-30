@@ -2,12 +2,13 @@ import { Playfair_Display } from "next/font/google";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { can, requireAccess } from "@/lib/access";
-import { TopBar } from "@/components/TopBar";
+import { TopBar, preloadTopBar } from "@/components/TopBar";
 import { BarRows, Chg, compact, DayColumns, Donut, GoldArea, GoldBars, GoldSpark, HeatCalendar, Ring } from "@/components/BizCharts";
 import { CountUp } from "@/components/CountUp";
 import { PromoMockup } from "@/components/PromoMockup";
 import { manilaToday } from "@/lib/dates";
-import { withApprovedSales } from "@/lib/approvedSales";
+import { loadApprovedTotals, mergeApprovedSales } from "@/lib/approvedSales";
+import { startNow } from "@/lib/startNow";
 import { computeGlance, dayLabel, type StatusDay } from "@/lib/homeGlance";
 import { addDays, addMonths, monthLabel, monthStart, sortBranches, WEEKDAYS } from "@/lib/insights";
 import { centsToPhp } from "@/lib/csv";
@@ -33,10 +34,13 @@ const serif = Playfair_Display({ subsets: ["latin"], weight: ["600", "700"], dis
 export default async function Business() {
   const { supabase, access, branches } = await requireAccess();
   if (!access.grants.some((g) => ["OWNER", "FINANCE", "AUDITOR", "MANAGER"].includes(g.role))) redirect("/me");
+  preloadTopBar(access); // speed: the menu loads alongside this page's data
   const ownerGm = can(access, ["OWNER"], null) || can(access, ["MANAGER"], null);
   const today = manilaToday();
   const from28 = addDays(today, -27), from56 = addDays(today, -55);
 
+  // Speed (v0.106.13): the approved Service log totals load alongside daily_sales_status instead of after it.
+  const approvedP = startNow(loadApprovedTotals(supabase, today));
   const [{ data: st }, logs, { data: svcData }, { data: empData }, lines, { data: lateData }, bookings, ideas, promo] = await Promise.all([
     // 25 months (under the 800-day limit): 13 on the chart plus the same months a year earlier for the dashed line.
     supabase.rpc("daily_sales_status", { p_start: monthStart(addMonths(monthStart(today), -25)), p_end: today }),
@@ -58,7 +62,7 @@ export default async function Business() {
     return (<><TopBar access={access} /><main><h1>Business</h1><div className="notice error">Sales figures couldn&apos;t load. Try again in a moment.</div></main></>);
   }
   const sb = sortBranches(s.branches ?? []);
-  const days = await withApprovedSales(supabase, s.days ?? [], today);
+  const days = mergeApprovedSales(s.days ?? [], today, await approvedP);
   const g = computeGlance(today, sb, days);
   const byDay = companyDays(days, sb.map((b) => b.id));
   const weeks = weeklyTotals(byDay, today, 12);

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Tabs } from "@/components/Controls";
 import { redirect } from "next/navigation";
 import { requireAccess, errorText } from "@/lib/access";
-import { TopBar } from "@/components/TopBar";
+import { TopBar, preloadTopBar } from "@/components/TopBar";
 import { BranchDays, SalesView } from "@/components/SalesView";
 import { isIsoDate, manilaToday } from "@/lib/dates";
 import { computeInsights, fetchStart, resolvePeriod, sortBranches, type BranchInfo, type DayRow, type ZeroMark } from "@/lib/insights";
@@ -20,6 +20,7 @@ const PRESETS = [
 
 export default async function Dashboard({ searchParams }: { searchParams: Promise<{ p?: string; start?: string; end?: string; branch?: string }> }) {
   const { supabase, access } = await requireAccess();
+  preloadTopBar(access); // speed: the menu loads alongside this page's data
   // Sales figures are for management; everyone else starts on their own Home page.
   if (!access.grants.some((g) => ["OWNER", "FINANCE", "AUDITOR", "MANAGER"].includes(g.role))) redirect("/me");
   const sp = await searchParams;

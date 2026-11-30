@@ -162,7 +162,7 @@ export function TimeClock({ userId, isIn, branches, defaultBranch, status, manag
         </button>
       </>}
       {/* Example photo (CHRIS, Nov 25): one for CSRs working from home, one for everyone at a clinic. */}
-      <img className="time-example" src={online ? "/time-in-csr.svg" : "/time-in-clinic.svg"} alt={online ? "Example: phone photo of the PC clock corner showing time and date" : "Example: phone photo of the clinic clock showing time and date"} />
+      <img className="time-example" width={480} height={310} src={online ? "/time-in-csr.svg" : "/time-in-clinic.svg"} alt={online ? "Example: phone photo of the PC clock corner showing time and date" : "Example: phone photo of the clinic clock showing time and date"} />
       <p className="small muted" style={{ margin: 0 }}>{online
         ? "Working from home: take a photo of your PC's clock showing the date and time (bottom corner of the screen), or upload a screenshot of your screen where the clock and date show. The server time is saved with it."
         : "Take a photo of the clinic clock showing the date and time. The server time and your location are saved with it."}</p>

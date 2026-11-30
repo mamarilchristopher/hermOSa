@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireAccess } from "@/lib/access";
-import { TopBar } from "@/components/TopBar";
+import { TopBar, preloadTopBar } from "@/components/TopBar";
 import { IR_STATE, type Ir } from "@/lib/incidents";
 import { IssueForm } from "../Forms";
 import { IrTools } from "../IrTools";
@@ -11,6 +11,7 @@ export default async function IncidentPage({ params, searchParams }: { params: P
   const { id } = await params;
   const sp = await searchParams;
   const { supabase, access } = await requireAccess();
+  preloadTopBar(access); // speed: the menu loads alongside this page's data
   const { data } = await supabase.rpc("incident_list");
   const r = ((data as { reports: Ir[] } | null)?.reports ?? []).find((x) => x.id === id);
   if (!r) notFound();

@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { can, requireAccess } from "@/lib/access";
-import { TopBar } from "@/components/TopBar";
+import { TopBar, preloadTopBar } from "@/components/TopBar";
 import { manilaToday } from "@/lib/dates";
-import { withApprovedSales } from "@/lib/approvedSales";
+import { loadApprovedTotals, mergeApprovedSales } from "@/lib/approvedSales";
+import { startNow } from "@/lib/startNow";
 import { computeGlance, dayLabel, glanceFetchStart, type StatusDay } from "@/lib/homeGlance";
 import { addDays, addMonths, monthStart, sortBranches } from "@/lib/insights";
 import { companyDays, dayContext, monthEndOf, promoPicks, weekdayAverages } from "@/lib/business";
@@ -24,6 +25,7 @@ const count = (r: { count: number | null }) => r.count ?? 0;
 export default async function MyDay() {
   const { supabase, access, branches } = await requireAccess();
   if (!(can(access, ["OWNER"], null) || can(access, ["MANAGER"], null))) redirect("/me");
+  preloadTopBar(access); // speed: the menu loads alongside this page's data
   const today = manilaToday();
   const from28 = addDays(today, -27);
   const start = monthStart(addMonths(monthStart(today), -3)) < glanceFetchStart(today) ? monthStart(addMonths(monthStart(today), -3)) : glanceFetchStart(today);
@@ -34,6 +36,8 @@ export default async function MyDay() {
     every<{ service_id: string; service_date: string }>((a, b) => supabase.from("service_logs").select("service_id, service_date")
       .eq("visit_kind", "PAID").gte("service_date", from56).lte("service_date", addDays(today, -1)).neq("state", "REJECTED").order("id").range(a, b)),
   ]);
+  // Speed (v0.106.13): the approved Service log totals load alongside daily_sales_status instead of after it.
+  const approvedP = startNow(loadApprovedTotals(supabase, today));
   const [{ data: st }, bk, fu, drafts, live, signoff, payments, { data: lateData }, { data: bjData }, { data: empData }, ideas, promo] = await Promise.all([
     supabase.rpc("daily_sales_status", { p_start: start, p_end: today }),
     supabase.from("bookings").select("id", { count: "exact", head: true }).eq("appointment_date", today).in("status", ["BOOKED", "CONFIRMED", "ARRIVING", "ARRIVED", "DONE"]),
@@ -51,7 +55,7 @@ export default async function MyDay() {
 
   const s = (st ?? { ok: false }) as DailyStatus;
   const sb = sortBranches(s.branches ?? []);
-  const days = await withApprovedSales(supabase, s.days ?? [], today);
+  const days = mergeApprovedSales(s.days ?? [], today, await approvedP);
   const g = computeGlance(today, sb, days);
   const byDay = companyDays(days, sb.map((b) => b.id));
   const wk = weekdayAverages(byDay, today, 12);

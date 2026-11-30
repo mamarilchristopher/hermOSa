@@ -1,7 +1,7 @@
 import { serviceLabel } from "@/lib/visit";
 import Link from "next/link";
 import { requireAccess } from "@/lib/access";
-import { TopBar } from "@/components/TopBar";
+import { TopBar, preloadTopBar } from "@/components/TopBar";
 import { centsToPhp } from "@/lib/csv";
 import { Uid } from "@/components/Uid";
 import { IconSearch } from "@/components/Icons";
@@ -14,6 +14,7 @@ const STATE: Record<string, [string, string]> = { APPROVED: ["Approved", "PUBLIS
 /** Geraldine's list (Nov 27): find a client's entries on every date, to backtrack their record. */
 export default async function ClientSearch({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   const { supabase, access, branches } = await requireAccess();
+  preloadTopBar(access); // speed: the menu loads alongside this page's data
   const sp = await searchParams;
   const q = (sp.q ?? "").trim().replace(/\s+/g, " ").slice(0, 80);
   const like = q.replace(/[%_*\\,()."':]/g, " ").trim().split(" ").filter(Boolean).join("*");

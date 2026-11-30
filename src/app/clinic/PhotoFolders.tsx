@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ControlBar, PeriodNav, Tabs } from "@/components/Controls";
 import { redirect } from "next/navigation";
 import { requireAccess, can } from "@/lib/access";
-import { TopBar } from "@/components/TopBar";
+import { TopBar, preloadTopBar } from "@/components/TopBar";
 import { manilaToday } from "@/lib/dates";
 import { dayLabel } from "@/lib/homeGlance";
 import { branchShort } from "@/lib/schedule";
@@ -29,6 +29,7 @@ const KIND_TEXT = { BEFORE: "Before", AFTER: "After", WAIVER: "Waiver" } as cons
 
 export async function PhotoFolders({ social, searchParams }: { social: boolean; searchParams: Promise<{ month?: string; branch?: string; q?: string }> }) {
   const { supabase, access, branches } = await requireAccess();
+  preloadTopBar(access); // speed: the menu loads alongside this page's data
   const owner = can(access, ["OWNER"], null), gm = can(access, ["MANAGER"], null);
   // update-0057 (CHRIS Nov 26): every employee can view and download; only owners and the GM delete.
   if (!access.grants.length) redirect("/");

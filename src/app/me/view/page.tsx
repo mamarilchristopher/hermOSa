@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireAccess, errorText } from "@/lib/access";
-import { TopBar } from "@/components/TopBar";
+import { TopBar, preloadTopBar } from "@/components/TopBar";
 import { centsToPhp } from "@/lib/csv";
 import { manilaToday } from "@/lib/dates";
 import { cutoffEnd, dayLabel } from "@/lib/homeGlance";
@@ -33,6 +33,7 @@ const LOGGERS = ["OWNER", "FINANCE", "MANAGER", "CASHIER", "CLINICIAN", "HR", "A
 export default async function ViewAsPage({ searchParams }: { searchParams: Promise<{ u?: string }> }) {
   const { supabase, access, branches } = await requireAccess();
   if (!access.grants.some((g) => (g.role === "OWNER" || g.role === "MANAGER") && g.branch_id === null)) redirect("/me");
+  preloadTopBar(access); // speed: the menu loads alongside this page's data
   const id = z.uuid().safeParse((await searchParams).u);
   if (!id.success) redirect("/me");
   const [{ data }, { data: chatData }, { data: noticeData }, bookings] = await Promise.all([

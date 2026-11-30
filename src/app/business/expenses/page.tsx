@@ -1,9 +1,10 @@
 import { redirect } from "next/navigation";
 import { requireAccess, can } from "@/lib/access";
-import { TopBar } from "@/components/TopBar";
+import { TopBar, preloadTopBar } from "@/components/TopBar";
 import { manilaToday } from "@/lib/dates";
 import { photoUrls } from "@/lib/photos";
-import { withApprovedSales } from "@/lib/approvedSales";
+import { loadApprovedTotals, mergeApprovedSales } from "@/lib/approvedSales";
+import { startNow } from "@/lib/startNow";
 import { cellOf, type StatusDay } from "@/lib/homeGlance";
 import { buildDashboard, lastDay, shiftMonth, type AdsAuto, type Category, type Expense, type PayrollAuto, type Scope } from "@/lib/expenses";
 import { every } from "@/app/business/load";
@@ -18,6 +19,7 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
   const management = access.grants.some((g) => g.branch_id === null && (g.role === "OWNER" || g.role === "MANAGER"));
   const finance = can(access, ["FINANCE"], null), auditor = can(access, ["AUDITOR"], null);
   if (!management && !finance && !auditor) redirect("/");
+  preloadTopBar(access); // speed: the menu loads alongside this page's data
   const today = manilaToday();
   const thisMonth = today.slice(0, 7);
   const sp = await searchParams;
@@ -29,6 +31,8 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
   const scope: Scope = sp.branch === "company" ? "company" : picked ? picked.id : null;
   const from = `${pm}-01`, to = `${ym}-${String(lastDay(ym)).padStart(2, "0")}`;
 
+  // Speed (v0.106.13): the approved Service log totals load alongside daily_sales_status instead of after it.
+  const approvedP = startNow(loadApprovedTotals(supabase, ym === thisMonth ? today : to));
   const [{ data: catData, error: catErr }, expenses, { data: auto }, { data: st }] = await Promise.all([
     supabase.from("expense_categories").select("id, organization_id, name, grp, kind, auto_source, budget_cents, sort, active").order("sort").order("name"),
     every<Expense>((a, b) => supabase.from("expenses").select("id, branch_id, category_id, spent_on, amount_cents, description, payee, paid_via, receipt_paths")
@@ -42,7 +46,7 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
   }
   const cats = (catData ?? []) as (Category & { organization_id: string })[];
   const s = (st ?? { ok: false }) as DailyStatus;
-  const days = s.ok ? await withApprovedSales(supabase, s.days ?? [], ym === thisMonth ? today : to) : [];
+  const days = s.ok ? mergeApprovedSales(s.days ?? [], ym === thisMonth ? today : to, await approvedP) : [];
   const sales = new Map<string, number>(), prevSales = new Map<string, number>();
   const pCut = `${pm}-${String(Math.min(Number(today.slice(8)), lastDay(pm))).padStart(2, "0")}`;
   for (const r of days) {

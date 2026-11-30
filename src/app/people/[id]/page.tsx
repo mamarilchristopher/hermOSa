@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { requireAccess, branchesFor, can } from "@/lib/access";
-import { TopBar } from "@/components/TopBar";
+import { TopBar, preloadTopBar } from "@/components/TopBar";
 import { centsToPhp } from "@/lib/csv";
 import { manilaToday } from "@/lib/dates";
 import { addMonths, monthEnd, monthLabel } from "@/lib/insights";
@@ -20,6 +20,7 @@ export default async function Employee({ params, searchParams }: { params: Promi
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound();
   const { supabase, access, branches } = await requireAccess();
+  preloadTopBar(access); // speed: the menu loads alongside this page's data
   const { data: e } = await supabase.from("employees").select("*").eq("id", id).maybeSingle();
   if (!e) notFound();
   const sp = await searchParams;

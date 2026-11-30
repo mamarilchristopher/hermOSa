@@ -4,7 +4,7 @@ import Link from "next/link";
 import { ControlBar, PeriodNav, Tabs } from "@/components/Controls";
 import { redirect } from "next/navigation";
 import { requireAccess, can } from "@/lib/access";
-import { TopBar } from "@/components/TopBar";
+import { TopBar, preloadTopBar } from "@/components/TopBar";
 import { manilaToday } from "@/lib/dates";
 import { dayLabel } from "@/lib/homeGlance";
 import { branchShort } from "@/lib/schedule";
@@ -28,6 +28,7 @@ const at = (iso: string) => new Date(iso).toLocaleString("en-PH", { timeZone: "A
 export default async function PaymentProofs({ searchParams }: { searchParams: Promise<{ month?: string; branch?: string; q?: string; entry?: string; wait?: string }> }) {
   const { supabase, access, branches } = await requireAccess();
   if (!access.grants.length) redirect("/");
+  preloadTopBar(access); // speed: the menu loads alongside this page's data
   const mgmt = can(access, ["OWNER"], null) || can(access, ["MANAGER"], null);
   const sp = await searchParams;
   const thisMonth = manilaToday().slice(0, 7);

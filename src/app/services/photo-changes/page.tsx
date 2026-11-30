@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { can, requireAccess } from "@/lib/access";
-import { TopBar } from "@/components/TopBar";
+import { TopBar, preloadTopBar } from "@/components/TopBar";
 import { branchShort } from "@/lib/schedule";
 import { PhotoDecision } from "./PhotoDecision";
 
@@ -16,6 +16,7 @@ const day = (d: string) => new Date(`${d}T00:00:00+08:00`).toLocaleDateString("e
 /** update-0093 (CHRIS Nov 27): photo changes on past Service log entries. Owners and the GM approve; staff see their own. */
 export default async function PhotoChanges() {
   const { supabase, access } = await requireAccess();
+  preloadTopBar(access); // speed: the menu loads alongside this page's data
   const approver = can(access, ["OWNER"], null) || can(access, ["MANAGER"], null);
   const { data, error } = await supabase.rpc("photo_change_list");
   const list = (Array.isArray(data) ? data : []) as Req[];

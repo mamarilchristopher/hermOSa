@@ -1,13 +1,14 @@
 import Link from "next/link";
 import { AddPanel } from "@/components/Controls";
 import { requireAccess } from "@/lib/access";
-import { TopBar } from "@/components/TopBar";
+import { TopBar, preloadTopBar } from "@/components/TopBar";
 import { dateLabel, groupDocs, type DocVersion } from "@/lib/documents";
 import { AddVersionForm, RemoveVersion } from "./Forms";
 
 /** Documents (update-0082, CHRIS Nov 26): every approved form, its current version and all old versions. */
 export default async function DocumentsPage() {
   const { supabase, access } = await requireAccess();
+  preloadTopBar(access); // speed: the menu loads alongside this page's data
   const management = access.grants.some((g) => (g.role === "OWNER" || g.role === "MANAGER") && g.branch_id === null);
   const { data, error } = await supabase.from("documents")
     .select("id, doc_key, title, category, version, note, file_path, file_name, approved_on, created_at").limit(1000);

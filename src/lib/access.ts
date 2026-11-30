@@ -1,6 +1,8 @@
 import "server-only";
 import { redirect } from "next/navigation";
+import { headers } from "next/headers";
 import { createClient } from "./supabase/server";
+import { VERIFIED_USER_HEADER } from "./supabase/verified";
 import { sortBranches } from "./insights";
 
 export type Role = "OWNER" | "FINANCE" | "MANAGER" | "CASHIER" | "HR" | "MARKETING" | "CLINICIAN" | "INVENTORY" | "AUDITOR" | "CSR";
@@ -21,10 +23,14 @@ export type Branch = { id: string; code: string; name: string; kind: "CLINIC" | 
  */
 export async function requireAccess(opts: { allowWithoutMfa?: boolean; allowPending?: boolean; allowWithoutPin?: boolean } = {}) {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
+  // Speed (v0.106.13): middleware already checked the session with Supabase on this request and passed the user on, so
+  // only ask again when that check didn't run.
+  if (!(await headers()).get(VERIFIED_USER_HEADER)) {
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) redirect("/login");
+  }
   // Both reads go out together: each trip to the database counts on every page load.
   const [{ data, error }, { data: branches }, { data: pin }] = await Promise.all([
     supabase.rpc("my_access"),

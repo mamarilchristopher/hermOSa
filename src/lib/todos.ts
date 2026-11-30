@@ -1,7 +1,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Access } from "./access";
 import type { Ir } from "./incidents";
-import { withApprovedSales } from "./approvedSales";
+import { loadApprovedTotals, mergeApprovedSales } from "./approvedSales";
+import { startNow } from "./startNow";
 import { computeGlance, cutoffEnd, dayLabel, glanceFetchStart, type StatusDay } from "./homeGlance";
 import { addDays, sortBranches } from "./insights";
 import { missingRequired, type Details } from "./employeeDetails";
@@ -129,6 +130,8 @@ export async function loadTodos(supabase: SupabaseClient, access: Access, today:
   }
 
   async function managementTodos(): Promise<Todo[]> {
+    // Speed (v0.106.13): the approved Service log totals load alongside daily_sales_status instead of after it.
+    const approvedP = startNow(loadApprovedTotals(supabase, today));
     const [{ data: st }, { data: overdueData }, { data: signData }, { count: uploads }, { count: details }, { count: joins }, { data: dutyData }, { count: schedReqs }, { data: irData }] = await Promise.all([
       supabase.rpc("daily_sales_status", { p_start: glanceFetchStart(today), p_end: today }),
       supabase.rpc("overdue_commission_days"),
@@ -143,7 +146,7 @@ export async function loadTodos(supabase: SupabaseClient, access: Access, today:
     const todos: Todo[] = [];
     const s = (st ?? { ok: false }) as DailyStatus;
     if (s.ok) {
-      const g = computeGlance(today, sortBranches(s.branches ?? []), await withApprovedSales(supabase, s.days ?? [], today));
+      const g = computeGlance(today, sortBranches(s.branches ?? []), mergeApprovedSales(s.days ?? [], today, await approvedP));
       if (g.yesterdayMissing.length) todos.push({ text: `Yesterday's sales not entered yet: ${g.yesterdayMissing.join(", ")}`, href: "/sales/daily", urgent: true });
       const olderEmpty = g.emptyDays - g.yesterdayMissing.length;
       if (olderEmpty > 0) todos.push({ text: `${plural(olderEmpty, "earlier day", "earlier days")} this month with nothing entered (enter the total or mark Zero sales / Closed)`, href: "/sales/missing" });

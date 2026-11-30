@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { requireAccess, branchesFor } from "@/lib/access";
-import { TopBar } from "@/components/TopBar";
+import { TopBar, preloadTopBar } from "@/components/TopBar";
 import { manilaToday } from "@/lib/dates";
 import { TrackerUpload } from "./TrackerUpload";
 
@@ -9,6 +9,7 @@ import { TrackerUpload } from "./TrackerUpload";
 export default async function UploadTracker() {
   const { access, branches } = await requireAccess();
   if (branchesFor(access, branches, ["OWNER", "FINANCE", "MANAGER"]).length === 0) redirect("/");
+  preloadTopBar(access); // speed: the menu loads alongside this page's data
   return (
     <>
       <TopBar access={access} />

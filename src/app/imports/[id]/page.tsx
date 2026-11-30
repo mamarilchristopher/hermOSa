@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { requireAccess, can, canApprove as canApproveAs } from "@/lib/access";
-import { TopBar } from "@/components/TopBar";
+import { TopBar, preloadTopBar } from "@/components/TopBar";
 import { centsToPhp } from "@/lib/csv";
 import { formatManila } from "@/lib/dates";
 import { DiscardForm, PublishForm, ReverseForm } from "../Forms";
@@ -11,6 +11,7 @@ export default async function BatchPage({ params, searchParams }: { params: Prom
   if (!z.uuid().safeParse(id).success) notFound();
   const { duplicate } = await searchParams;
   const { supabase, access, branches } = await requireAccess();
+  preloadTopBar(access); // speed: the menu loads alongside this page's data
   const { data: b } = await supabase.from("import_batches").select("*").eq("id", id).maybeSingle();
   if (!b) notFound(); // also what another branch's user sees
   const { data: rows } = await supabase

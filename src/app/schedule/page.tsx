@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { requireAccess } from "@/lib/access";
-import { TopBar } from "@/components/TopBar";
+import { TopBar, preloadTopBar } from "@/components/TopBar";
 import { isIsoDate, manilaToday } from "@/lib/dates";
 import { addDays, weekday } from "@/lib/insights";
 import { DOW, LEAVE_TEXT, mondayOf, shortDate, timeLabel, weekDates, weekLabel, branchShort } from "@/lib/schedule";
@@ -19,6 +19,7 @@ const dayName = (d: string) => `${DOW[weekday(d)]}, ${shortDate(d)}`;
 
 export default async function SchedulePage({ searchParams }: { searchParams: Promise<{ week?: string; view?: string }> }) {
   const { supabase, access, branches } = await requireAccess();
+  preloadTopBar(access); // speed: the menu loads alongside this page's data
   const sp = await searchParams;
   const today = manilaToday();
   const monday = mondayOf(isIsoDate(sp.week) ? sp.week : today);

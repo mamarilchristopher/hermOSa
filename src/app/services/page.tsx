@@ -4,9 +4,10 @@ import Link from "next/link";
 import { EntryDetails } from "./EntryDetails";
 import { redirect } from "next/navigation";
 import { requireAccess, branchesFor, can } from "@/lib/access";
-import { TopBar } from "@/components/TopBar";
+import { TopBar, preloadTopBar } from "@/components/TopBar";
 import { centsToPhp } from "@/lib/csv";
 import { isIsoDate, manilaToday } from "@/lib/dates";
+import { startNow } from "@/lib/startNow";
 import { addDays, sortBranches, WEEKDAYS, weekday } from "@/lib/insights";
 import { ROLE_TEXT, TYPE_TEXT } from "@/lib/commission";
 import { AddPanel } from "@/components/Controls";
@@ -43,21 +44,17 @@ const topMgmtFor = (access: Parameters<typeof can>[0]) => can(access, ["OWNER"],
 
 export default async function ServiceLog({ searchParams }: { searchParams: Promise<{ date?: string; branch?: string; entry?: string; days?: string; staff?: string; booking?: string; add?: string }> }) {
   const { supabase, access, branches } = await requireAccess();
+  preloadTopBar(access); // speed: the menu loads alongside this page's data
   const sp = await searchParams;
   const viewable = branchesFor(access, branches, ["OWNER", "FINANCE", "MANAGER", "CASHIER", "CLINICIAN", "HR", "AUDITOR"]);
+  // speed (v0.106.13): one shared list for every entry's "Change branch", so the page sends it once, not once per entry.
+  const viewableOpts = viewable.map((b) => ({ id: b.id, name: b.name }));
   if (viewable.length === 0) redirect("/");
   // update-0092 (CHRIS Nov 27): staff work at any branch. Where they are today = the branch they timed in at,
   // else today's schedule, else their home branch (records only). Staff open on that branch; management on All branches.
   // (v0.102.1: staff no longer open on one branch; everyone sees the branch tiles.)
-  const { data: meRow } = await supabase.from("employees").select("id, branch_id").eq("app_user_id", access.user_id).eq("active", true).order("created_at").limit(1).maybeSingle();
-  // update-0097: everyone's time-in branches today (before update-0097 the function is missing: no limits).
-  const { data: atToday } = await supabase.rpc("staff_branches_today");
-  const timedIn = (atToday && typeof atToday === "object" ? atToday : {}) as Record<string, string[]>;
-  const [{ data: inAt }, { data: shiftAt }] = meRow ? await Promise.all([
-    supabase.from("time_punches").select("branch_id").eq("employee_id", meRow.id).eq("work_date", manilaToday()).eq("kind", "IN").order("punched_at", { ascending: false }).limit(1).maybeSingle(),
-    supabase.from("shifts").select("branch_id").eq("employee_id", meRow.id).eq("work_date", manilaToday()).eq("state", "PUBLISHED").maybeSingle(),
-  ]) : [{ data: null }, { data: null }];
-  const workingAt = [inAt?.branch_id, shiftAt?.branch_id, meRow?.branch_id].find((id) => id && viewable.some((b) => b.id === id)) as string | undefined;
+  // Speed (v0.106.13): the reads that need only the link and this person's roles start together right away (they used to
+  // wait for each other one by one). The values and the rules that use them are unchanged.
   // CHRIS Nov 26 (v0.80.1): "All branches" is the default for anyone who sees more than one branch.
   // v0.102.1 (CHRIS Nov 28): no branch switcher; the page shows every branch, with one tile per branch under the day's
   // totals. A link that names a branch (e.g. from Home) still opens that branch alone, with "Show all branches".
@@ -65,34 +62,50 @@ export default async function ServiceLog({ searchParams }: { searchParams: Promi
   const branch = picked ?? (viewable.length > 1 ? null : viewable[0]);
   const scope = branch ? [branch] : viewable;
   const scopeIds = scope.map((b) => b.id);
+  const today = manilaToday();
+  const date = isIsoDate(sp.date) && sp.date <= today ? sp.date : today;
+  // CHRIS Nov 26: entries grouped by day, the last 7 days up to the chosen day, with "Show 7 more days".
+  const days = Math.min(91, Math.max(7, Math.round(Number(sp.days) / 7) * 7 || 7));
+  const from = addDays(date, -(days - 1));
+  // Owners and the GM (update-0054) may log without photos; the lead and assist add them later.
+  const topMgmt = can(access, ["OWNER"], null) || can(access, ["MANAGER"], null);
+  const early = {
+    // update-0091 (CHRIS Nov 27): "Log the sale" from a booking (Arriving or Arrived): the form starts filled in from it.
+    bk: sp.booking && /^[0-9a-f-]{36}$/.test(sp.booking)
+      ? startNow(supabase.from("bookings").select("id, client_name, waiver_name, services, branch_id, status, appointment_date").eq("id", sp.booking).maybeSingle())
+      : Promise.resolve({ data: null }),
+    services: startNow(supabase.from("services").select("*").eq("active", true).order("name")), // "*": session_prices exists only after update-0068
+    emps: startNow(supabase.from("employees").select("id, full_name, branch_id, commission_eligible, app_user_id, position").eq("active", true).order("full_name")),
+    logs: startNow(supabase.from("service_logs").select("*, services(name)")
+      .in("branch_id", scopeIds).gte("service_date", from).lte("service_date", date).order("service_date", { ascending: false }).order("created_at")),
+    ppl: startNow(supabase.rpc("chat_people")), // names of everyone in the company, for "Entered by"
+    declared: topMgmt ? startNow(supabase.rpc("daily_sales_status", { p_start: CHECK_FROM, p_end: CHECK_TO })) : Promise.resolve({ data: null }),
+    photoWaiting: topMgmt ? startNow(supabase.rpc("photo_changes_pending")) : Promise.resolve({ data: 0 }),
+  };
+  const meP = startNow(supabase.from("employees").select("id, branch_id").eq("app_user_id", access.user_id).eq("active", true).order("created_at").limit(1).maybeSingle());
+  const [{ data: meRow }, { data: atToday }, [{ data: inAt }, { data: shiftAt }]] = await Promise.all([
+    meP,
+    // update-0097: everyone's time-in branches today (before update-0097 the function is missing: no limits).
+    supabase.rpc("staff_branches_today"),
+    meP.then(({ data: meRow }): Promise<{ data: { branch_id: string } | null }[]> => meRow ? Promise.all([
+      supabase.from("time_punches").select("branch_id").eq("employee_id", meRow.id).eq("work_date", manilaToday()).eq("kind", "IN").order("punched_at", { ascending: false }).limit(1).maybeSingle(),
+      supabase.from("shifts").select("branch_id").eq("employee_id", meRow.id).eq("work_date", manilaToday()).eq("state", "PUBLISHED").maybeSingle(),
+    ]) : Promise.resolve([{ data: null }, { data: null }])),
+  ]);
+  const timedIn = (atToday && typeof atToday === "object" ? atToday : {}) as Record<string, string[]>;
+  const workingAt = [inAt?.branch_id, shiftAt?.branch_id, meRow?.branch_id].find((id) => id && viewable.some((b) => b.id === id)) as string | undefined;
   const bName = Object.fromEntries(branches.map((b) => [b.id, b.name]));
   const LOG_ROLES = ["OWNER", "FINANCE", "MANAGER", "CASHIER", "CLINICIAN"] as const;
   // update-0097 (CHRIS Nov 27): staff log today's services only at the branch(es) they timed in at. Owners and the GM anywhere.
   const myAt = meRow ? timedIn[meRow.id] ?? [] : [];
   const logBranches = scope.filter((b) => can(access, [...LOG_ROLES], b.id) && (topMgmtFor(access) || myAt.length === 0 || myAt.includes(b.id)));
   const approverFor = (id: string | undefined) => !!id && can(access, ["OWNER", "MANAGER"], id);
-  const today = manilaToday();
-  const date = isIsoDate(sp.date) && sp.date <= today ? sp.date : today;
-  // CHRIS Nov 26: entries grouped by day, the last 7 days up to the chosen day, with "Show 7 more days".
-  const days = Math.min(91, Math.max(7, Math.round(Number(sp.days) / 7) * 7 || 7));
-  const from = addDays(date, -(days - 1));
   const canLog = logBranches.length > 0;
   const approver = scope.some((b) => approverFor(b.id));
-  // Owners and the GM (update-0054) may log without photos; the lead and assist add them later.
-  const topMgmt = can(access, ["OWNER"], null) || can(access, ["MANAGER"], null);
   const isManager = can(access, ["OWNER", "MANAGER"], null) || branchesFor(access, branches, ["MANAGER"]).length > 0;
 
   // update-0091 (CHRIS Nov 27): "Log the sale" from a booking (Arriving or Arrived): the form starts filled in from it.
-  const { data: bk } = sp.booking && /^[0-9a-f-]{36}$/.test(sp.booking)
-    ? await supabase.from("bookings").select("id, client_name, waiver_name, services, branch_id, status, appointment_date").eq("id", sp.booking).maybeSingle()
-    : { data: null };
-  const [{ data: services }, { data: emps }, { data: logs }, { data: ppl }] = await Promise.all([
-    supabase.from("services").select("*").eq("active", true).order("name"), // "*": session_prices exists only after update-0068
-    supabase.from("employees").select("id, full_name, branch_id, commission_eligible, app_user_id, position").eq("active", true).order("full_name"),
-    supabase.from("service_logs").select("*, services(name)")
-      .in("branch_id", scopeIds).gte("service_date", from).lte("service_date", date).order("service_date", { ascending: false }).order("created_at"),
-    supabase.rpc("chat_people"), // names of everyone in the company, for "Entered by"
-  ]);
+  const [{ data: bk }, { data: services }, { data: emps }, { data: logs }, { data: ppl }] = await Promise.all([early.bk, early.services, early.emps, early.logs, early.ppl]);
   const allRaw = (logs ?? []) as unknown as Log[];
   // update-0101 (CHRIS Nov 28): meds / add-on lines merged into a main sale show inside it, under its SL number.
   const byId = new Map(allRaw.map((l) => [l.id, l]));
@@ -108,47 +121,55 @@ export default async function ServiceLog({ searchParams }: { searchParams: Promi
   const staffChoices = (emps ?? []).filter((e) => scopeIds.includes(e.branch_id) || allRaw.some((l) => l.performer_id === e.id || l.assistant_id === e.id))
     .filter((e) => !/general\s*manager/i.test(e.position ?? "") && !/\bcsr\b/i.test(e.position ?? ""))
     .map((e) => ({ id: e.id, name: e.full_name }));
-  // Proof of payment (update-0075): how many each entry has (only the ones this person may see; none before 0075).
-  const { data: proofRows } = all.length ? await supabase.from("payment_proofs").select("service_log_id").in("service_log_id", all.map((l) => l.id)) : { data: [] };
+  const bundleIds = (services ?? []).filter((s) => Array.isArray(s.session_prices) && s.session_prices.length).map((s) => s.id as string);
+  // Speed (v0.106.13): the reads below go out together (before, each waited for the one above it). Payment checks still
+  // follow the proofs they belong to.
+  const [{ data: proofRows, checkRows }, { data: declaredData }, { data: arrivedRows }, { data: onDuty }, { data: photoWaiting }, { data: promoData }, { data: pkgRows }, { data: lineRows }] = await Promise.all([
+    // Proof of payment (update-0075): how many each entry has (only the ones this person may see; none before 0075).
+    // update-0076: has management confirmed the transfer?
+    (all.length ? startNow(supabase.from("payment_proofs").select("service_log_id").in("service_log_id", all.map((l) => l.id))) : Promise.resolve({ data: [] as { service_log_id: string }[] }))
+      .then(async ({ data: proofRows }) => {
+        const ids = [...new Set(((proofRows ?? []) as { service_log_id: string }[]).map((r) => r.service_log_id))];
+        const { data: checkRows } = ids.length ? await supabase.from("payment_checks").select("service_log_id, state").in("service_log_id", ids) : { data: [] };
+        return { data: proofRows, checkRows };
+      }),
+    // CHRIS Nov 26: owners and the GM see a running Nov 1–24 check against the declared sales.
+    early.declared,
+    // v0.106.6: that day's arrived bookings at the branches this person logs for, whose sale isn't linked yet.
+    canLog && !sp.booking
+      ? supabase.from("bookings").select("id, branch_id, client_name, waiver_name, services, status").eq("appointment_date", date)
+        .in("branch_id", logBranches.map((b) => b.id)).in("status", ["ARRIVING", "ARRIVED", "DONE"]).order("appointment_time", { ascending: true, nullsFirst: false }).limit(200)
+      : Promise.resolve({ data: [] }),
+    // update-0054 (CHRIS Nov 26): only staff timed in today add entries; owners and the GM always can.
+    canLog && !topMgmt ? supabase.rpc("can_log_services_now") : Promise.resolve({ data: true }),
+    // update-0093: photo changes waiting for the owners / the GM (errors before the update = none).
+    early.photoWaiting,
+    // update-0087: promo items and the clients with sessions left (errors before the update mean no promo tracking yet).
+    canLog ? supabase.rpc("promo_log_options") : Promise.resolve({ data: null }),
+    // CHRIS Nov 27: clients' package records (bundle sessions already logged), so the form suggests the next session.
+    canLog && bundleIds.length
+      ? supabase.from("service_logs").select("client_name, service_id, session_no, service_date, amount_paid_cents, branch_id")
+        .in("service_id", bundleIds).neq("state", "REJECTED").not("client_name", "is", null).order("service_date", { ascending: false }).limit(5000)
+      : Promise.resolve({ data: [] }),
+    all.length
+      ? supabase.from("commission_lines").select("service_log_id, employee_id, role, amount_cents").in("service_log_id", all.map((l) => l.id))
+      : Promise.resolve({ data: [] as Line[] }),
+  ]);
   const proofCount = new Map<string, number>();
   for (const r of (proofRows ?? []) as { service_log_id: string }[]) proofCount.set(r.service_log_id, (proofCount.get(r.service_log_id) ?? 0) + 1);
-  // update-0076: has management confirmed the transfer?
-  const { data: checkRows } = proofCount.size ? await supabase.from("payment_checks").select("service_log_id, state").in("service_log_id", [...proofCount.keys()]) : { data: [] };
   const payCheck = new Map(((checkRows ?? []) as { service_log_id: string; state: string }[]).map((r) => [r.service_log_id, r.state]));
-  // CHRIS Nov 26: owners and the GM see a running Nov 1–24 check against the declared sales.
-  const { data: declaredData } = topMgmt ? await supabase.rpc("daily_sales_status", { p_start: CHECK_FROM, p_end: CHECK_TO }) : { data: null };
   const declared = declaredData as { ok: boolean; branches: { id: string; code: string; name: string }[]; days: StatusDay[] } | null;
   const checkList = declared?.ok ? sortBranches(declared.branches) : [];
   const checks = checkBranches(declared?.days ?? [], checkList.map((b) => b.id)).map((c) => ({ ...c, code: checkList.find((b) => b.id === c.branch)!.code }));
   const checkNames = Object.fromEntries(checkList.map((b) => [b.id, b.name]));
   const dayCheck = new Map((branch ? checks.find((c) => c.branch === branch.id)?.days ?? [] : []).map((d) => [d.date, d]));
   const list = all.filter((l) => l.service_date === date); // the chosen day, for the cards on top
-  // v0.106.6: that day's arrived bookings at the branches this person logs for, whose sale isn't linked yet.
-  const { data: arrivedRows } = canLog && !sp.booking
-    ? await supabase.from("bookings").select("id, branch_id, client_name, waiver_name, services, status").eq("appointment_date", date)
-      .in("branch_id", logBranches.map((b) => b.id)).in("status", ["ARRIVING", "ARRIVED", "DONE"]).order("appointment_time", { ascending: true, nullsFirst: false }).limit(200)
-    : { data: [] };
   const linkedBookings = new Set(allRaw.filter((l) => l.state !== "REJECTED" && (l as { booking_id?: string | null }).booking_id).map((l) => (l as { booking_id?: string | null }).booking_id as string));
   const waitingBookings = ((arrivedRows ?? []) as { id: string; branch_id: string; client_name: string; waiver_name: string | null; services: string; status: string }[])
     .filter((w) => !linkedBookings.has(w.id));
-  // update-0054 (CHRIS Nov 26): only staff timed in today add entries; owners and the GM always can.
-  const { data: onDuty } = canLog && !topMgmt ? await supabase.rpc("can_log_services_now") : { data: true };
-  // update-0093: photo changes waiting for the owners / the GM (errors before the update = none).
-  const { data: photoWaiting } = topMgmt ? await supabase.rpc("photo_changes_pending") : { data: 0 };
-  // update-0087: promo items and the clients with sessions left (errors before the update mean no promo tracking yet).
-  const { data: promoData } = canLog ? await supabase.rpc("promo_log_options") : { data: null };
   const promoOpts = (promoData as (PromoOptions & { ok: boolean }) | null)?.ok ? (promoData as PromoOptions) : null;
-  // CHRIS Nov 27: clients' package records (bundle sessions already logged), so the form suggests the next session.
-  const bundleIds = (services ?? []).filter((s) => Array.isArray(s.session_prices) && s.session_prices.length).map((s) => s.id as string);
-  const { data: pkgRows } = canLog && bundleIds.length
-    ? await supabase.from("service_logs").select("client_name, service_id, session_no, service_date, amount_paid_cents, branch_id")
-      .in("service_id", bundleIds).neq("state", "REJECTED").not("client_name", "is", null).order("service_date", { ascending: false }).limit(5000)
-    : { data: [] };
   const packages: PackageLine[] = ((pkgRows ?? []) as { client_name: string; service_id: string; session_no: number | null; service_date: string; amount_paid_cents: number; branch_id: string | null }[])
     .map((r) => ({ client: r.client_name, service: r.service_id, session: r.session_no ?? 1, date: r.service_date, amount: Number(r.amount_paid_cents), branch: r.branch_id }));
-  const { data: lineRows } = all.length
-    ? await supabase.from("commission_lines").select("service_log_id, employee_id, role, amount_cents").in("service_log_id", all.map((l) => l.id))
-    : { data: [] as Line[] };
   const lines = (lineRows ?? []) as Line[];
   const name = Object.fromEntries((emps ?? []).map((e) => [e.id, e.full_name]));
   // CHRIS Nov 26: who entered each entry, and when.
@@ -512,7 +533,7 @@ export default async function ServiceLog({ searchParams }: { searchParams: Promi
                           {fixName && <RenameClientForm id={l.id} name={l.client_name!} all={topMgmt} />}
                           {topMgmt && <ChangeDateForm id={l.id} date={l.service_date} max={today} />}
                           {((l.visit_kind ?? "PAID") === "PAID" || l.visit_kind === "BACKJOB") && total > 0 && (topMgmt || l.state === "PENDING") && <PaidToForm id={l.id} value={l.paid_to ?? null} />}
-                          {topMgmt && <ChangeBranchForm id={l.id} branch={l.branch_id ?? ""} branches={viewable.map((b) => ({ id: b.id, name: b.name }))} />}
+                          {topMgmt && <ChangeBranchForm id={l.id} branch={l.branch_id ?? ""} branches={viewableOpts} />}
                           {afterDp && <AfterDpForm id={l.id} on={!!l.after_dp} />}
                           {fixPkg && <FixPackageForm id={l.id} />}
                           {topMgmt && l.state === "APPROVED" && <VoidEntryForm id={l.id} cls="link-button small remove" />}

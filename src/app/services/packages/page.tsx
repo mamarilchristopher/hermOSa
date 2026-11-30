@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { requireAccess } from "@/lib/access";
-import { TopBar } from "@/components/TopBar";
+import { TopBar, preloadTopBar } from "@/components/TopBar";
 import { centsToPhp } from "@/lib/csv";
 import { sortServices } from "@/lib/serviceOrder";
 import { allPackageRecords, clientKey, type PackageLine } from "@/lib/packages";
@@ -14,6 +14,7 @@ const day = (d: string) => new Date(`${d}T00:00:00+08:00`).toLocaleDateString("e
  */
 export default async function PackageClients({ searchParams }: { searchParams: Promise<{ q?: string; p?: string }> }) {
   const { supabase, access } = await requireAccess();
+  preloadTopBar(access); // speed: the menu loads alongside this page's data
   const sp = await searchParams;
   const { data: svcs } = await supabase.from("services").select("*").order("name");
   const bundles = sortServices(((svcs ?? []) as { id: string; name: string; active: boolean; session_prices?: unknown }[])

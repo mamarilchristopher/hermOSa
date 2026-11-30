@@ -1,5 +1,5 @@
 "use client";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { KIND_TEXT, decidedRow, lineName, php, recordDate, recordRef, visitTotal, type ServiceRecord } from "@/lib/serviceRecord";
 import { drawServiceRecord } from "@/lib/serviceRecordImage";
 
@@ -8,6 +8,10 @@ export function EntryDetails({ r }: { r: ServiceRecord }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
+  // speed (v0.106.13): the record is built only when it is opened. The Service log has hundreds of entries and each closed
+  // record used to sit in the page, about half of everything a phone had to set up. It looks and works the same.
+  const [shown, setShown] = useState(false);
+  useEffect(() => { if (shown && ref.current && !ref.current.open) ref.current.showModal(); }, [shown]);
 
   async function save() {
     setBusy(true); setNote(null);
@@ -42,8 +46,9 @@ export function EntryDetails({ r }: { r: ServiceRecord }) {
   ];
   return (
     <>
-      <button type="button" className="secondary small details-btn" onClick={() => { setNote(null); ref.current?.showModal(); }}>Details</button>
-      <dialog ref={ref} className="sheet record-sheet">
+      <button type="button" className="secondary small details-btn" onClick={() => { setNote(null); setShown(true); }}>Details</button>
+      <dialog ref={ref} className="sheet record-sheet" onClose={() => setShown(false)}>
+        {shown && <>
         <div className="record-head"><span className="small muted">Service record</span><strong>{recordRef(r.id)}</strong></div>
         <dl className="record-list">
           {rows.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
@@ -60,6 +65,7 @@ export function EntryDetails({ r }: { r: ServiceRecord }) {
           <button type="button" className="secondary" onClick={() => ref.current?.close()}>Close</button>
         </div>
         {note && <p className="small muted" style={{ marginBottom: 0 }}>{note}</p>}
+        </>}
       </dialog>
     </>
   );

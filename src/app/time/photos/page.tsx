@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ControlBar, PeriodNav, Tabs } from "@/components/Controls";
 import { redirect } from "next/navigation";
 import { requireAccess, can } from "@/lib/access";
-import { TopBar } from "@/components/TopBar";
+import { TopBar, preloadTopBar } from "@/components/TopBar";
 import { isIsoDate, manilaToday } from "@/lib/dates";
 import { addDays } from "@/lib/insights";
 import { dayLabel } from "@/lib/homeGlance";
@@ -24,6 +24,7 @@ export default async function TimePhotosPage({ searchParams }: { searchParams: P
   const { supabase, access, branches } = await requireAccess();
   const manager = can(access, ["OWNER", "MANAGER"], null) || access.grants.some((g) => g.role === "MANAGER");
   if (!manager) redirect("/time");
+  preloadTopBar(access); // speed: the menu loads alongside this page's data
   const sp = await searchParams;
   const today = manilaToday();
   const day = isIsoDate(sp.date) && sp.date <= today ? sp.date : today;

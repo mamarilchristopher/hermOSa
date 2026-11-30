@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { requireAccess, branchesFor } from "@/lib/access";
-import { TopBar } from "@/components/TopBar";
+import { TopBar, preloadTopBar } from "@/components/TopBar";
 import { manilaToday } from "@/lib/dates";
 import type { NteList } from "@/lib/nte";
 import { buildBoard, monthDays, type Person, type ShiftDay } from "@/lib/tardiness";
@@ -40,6 +40,7 @@ export default async function TardinessDashboard({ searchParams }: { searchParam
   const from = `${pm}-01`, to = monthDays(ym).at(-1)!;
 
   await supabase.rpc("run_nte_deadlines"); // automatic IRs that are due (update-0032)
+  preloadTopBar(access); // speed: the menu loads alongside the rest (after the save above, so its badges include it)
   const [cur, prev, { data: me }, emps, shifts, ins] = await Promise.all([
     supabase.rpc("late_nte_list", { p_month: `${ym}-01`, p_employee: null }),
     supabase.rpc("late_nte_list", { p_month: `${pm}-01`, p_employee: null }),

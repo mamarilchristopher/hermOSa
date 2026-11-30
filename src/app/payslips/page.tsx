@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { can, requireAccess } from "@/lib/access";
-import { TopBar } from "@/components/TopBar";
+import { TopBar, preloadTopBar } from "@/components/TopBar";
 import { loadMyPayslips } from "./load";
 import { peso, periodLabel } from "@/lib/payroll";
 
 /** Staff: their own payslips once payroll is final (update-0046). */
 export default async function PayslipsPage() {
   const { supabase, access } = await requireAccess();
+  preloadTopBar(access); // speed: the menu loads alongside this page's data
   const payroll = can(access, ["OWNER"], null) || can(access, ["MANAGER"], null);
   const { data: me } = await supabase.from("employees").select("id").eq("app_user_id", access.user_id).eq("active", true).order("created_at").limit(1).maybeSingle();
   const list = me ? await loadMyPayslips(supabase, me.id) : [];

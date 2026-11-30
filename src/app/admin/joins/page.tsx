@@ -1,7 +1,7 @@
 import { ROLE_CHOICES } from "@/lib/staffLevels";
 import { redirect } from "next/navigation";
 import { requireAccess, can } from "@/lib/access";
-import { TopBar } from "@/components/TopBar";
+import { TopBar, preloadTopBar } from "@/components/TopBar";
 import { rejectJoin } from "../users/actions";
 import { ApproveForm, GM_LEVELS } from "../users/JoinForms";
 import { Uid } from "@/components/Uid";
@@ -13,6 +13,7 @@ export default async function JoinsPage() {
   const owner = can(access, ["OWNER"], null);
   if (owner) redirect("/admin/users");
   if (!can(access, ["MANAGER"], null)) redirect("/");
+  preloadTopBar(access); // speed: the menu loads alongside this page's data
   const { data } = await supabase.from("app_users").select("id, uid, display_name, email, requested_branch_id, requested_level, joined_at")
     .eq("join_status", "PENDING").order("joined_at");
   const waiting = data ?? [];
