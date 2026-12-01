@@ -72,10 +72,17 @@ export function ExpenseForm({ org, cats, branches, prefill = {}, month, scope, t
   const upload = async (file: File, key = uuid()) => {
     const ext = EXT[file.type] ?? (/\.(heic|heif|pdf|jpe?g|png|webp)$/i.test(file.name) ? file.name.split(".").pop()!.toLowerCase().replace("jpeg", "jpg") : null);
     if (!ext) return;
-    setSlots((l) => [...l, { key, name: file.name, preview: ext === "pdf" ? undefined : URL.createObjectURL(file), status: "uploading" }]);
+    let preview: string | undefined;
+    try { preview = ext === "pdf" ? undefined : URL.createObjectURL(file); } catch { preview = undefined; }
+    setSlots((l) => [...l, { key, name: file.name, preview, status: "uploading" }]);
     const path = `${org}/${key}.${ext}`;
-    const { error } = await createClient().storage.from("expense-receipts").upload(path, file, { contentType: file.type || (ext === "pdf" ? "application/pdf" : `image/${ext}`) });
-    patch(key, error ? { status: "error" } : { status: "done", path });
+    // v0.107.2: a dropped connection marks the receipt "Didn't upload" instead of breaking the page.
+    try {
+      const { error } = await createClient().storage.from("expense-receipts").upload(path, file, { contentType: file.type || (ext === "pdf" ? "application/pdf" : `image/${ext}`) });
+      patch(key, error ? { status: "error" } : { status: "done", path });
+    } catch {
+      patch(key, { status: "error" });
+    }
   };
   const add = async (files: FileList | null) => {
     for (const file of Array.from(files ?? []).slice(0, Math.max(0, 5 - slots.length))) await upload(file);

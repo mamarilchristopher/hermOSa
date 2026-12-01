@@ -3064,6 +3064,7 @@ button.center-link { margin: 0 auto; }
 .page-error { min-height: 60vh; display: grid; place-items: center; padding: 24px 16px; }
 .page-error .card { max-width: 440px; text-align: center; }
 .page-error .row-buttons { justify-content: center; }
+.page-error-code { margin: 14px 0 0; font-size: 0.72rem; overflow-wrap: anywhere; opacity: 0.8; }
 
 /* Taps feel instant on phones: no grey flash, no double-tap zoom delay, and every button gives way when pressed. */
 a, button, .button, summary, label, [role="button"] { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }

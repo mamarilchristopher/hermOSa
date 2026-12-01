@@ -4,6 +4,7 @@ Pre-launch numbering: **v0.NN.P**. NN = the latest database update (`update-00NN
 
 | Version | Date (Manila) | Needs SQL | What changed |
 | --- | --- | --- | --- |
+| 0.107.2 | Dec 1, 2026 | No | Expenses: a receipt upload that loses the connection now shows "Didn't upload" on that receipt (tap × and add it again) instead of breaking the page; the "This page didn't load" screen shows a short code at the bottom so a screenshot tells us exactly what went wrong |
 | 0.107.1 | Nov 30, 2026 | No | Waiting sign-offs: on Home, the "+₱… waiting sign-off" note is now a button that opens a page with ONLY the entries still waiting for sign-off for that day (each with Approve / Reject, branch buttons to narrow it down). A branch card that shows "Waiting for sign-off" opens just that branch's waiting entries. |
 | 0.107.0 | Nov 30, 2026 | Yes (update-0107) | Faster database reads: the access checks behind Business, People, Bookings, Home, the Service log and the sales pages now run once per page instead of once for every entry, so these pages stay quick as entries pile up. Nobody can see or do anything new. |
 | 0.106.13 | Nov 30, 2026 | No | Faster pages: the menu and each page's data now load at the same time, Home, the Service log and the sales pages wait on fewer database trips, the Service log builds an entry's Details sheet only when it is opened, and the Time clock example picture no longer makes the page jump. Nothing you see or can do has changed. |
