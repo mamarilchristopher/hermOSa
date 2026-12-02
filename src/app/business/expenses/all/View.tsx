@@ -1,7 +1,6 @@
 // Expenses › All entries (CHRIS Dec 2, option A). One markup for PC and phone: on PC each entry is a row of columns
 // (time, what, branch, entered by, receipt, amount, total so far); on phones the same row stacks into two lines.
 // Server-safe: the Live pill and the add form are the only client parts. Receipts open in the in-app photo viewer.
-import { V1_LABEL } from "@/lib/v1";
 import Link from "next/link";
 import { AddPanel, ControlBar, Stat, Stats, Tabs } from "@/components/Controls";
 import { IconReceipt } from "@/components/Icons";
@@ -106,7 +105,7 @@ export function AllEntriesView(p: {
         <Stat hero label={by === "recorded" ? "Entered today" : "Spent today"} value={php(log.today)} note={<span className="muted">{entryWord(log.todayCount)}</span>} />
         <Stat label="This week" value={php(log.week)} note={<span className="muted">since Mon {short(log.weekFrom)}</span>} />
         <Stat label={`${new Date(`${today}T00:00:00Z`).toLocaleDateString("en-US", { month: "long", timeZone: "UTC" })} so far`} value={php(log.month)} />
-        <Stat label="Since v1" value={php(log.sinceV1)} note={<span className="muted">from {V1_LABEL.replace(", 2026", "")} · all time {php(log.total)} {sinceLabel}</span>} />
+        <Stat label="All time" value={php(log.total)} note={<span className="muted">{sinceLabel} · {log.entries} typed</span>} />
       </Stats></div>
 
       <div className="card xl-card">

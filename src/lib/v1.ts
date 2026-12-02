@@ -1,7 +1,7 @@
 /**
  * Hermosa OS v1 (CHRIS Dec 2, 2026): the app as it stood on Dec 2 became v1.0.0, and everything from Dec 1, 2026 onward
- * is official v1 data. Older figures stay and are still correct, but are shown as "pre-v1" (lighter on charts, tagged
- * on day lists, noted when a range or comparison reaches before this date). Nothing in the database is changed.
+ * is official v1 data. Older figures stay and are still correct, labelled "pre-v1" (CHRIS chose "Labels only": a tag on
+ * day lists, a note when a range or comparison reaches before this date; charts unchanged). Nothing in the database is changed.
  */
 export const V1_FROM = "2026-12-01";
 export const V1_LABEL = "Dec 1, 2026";

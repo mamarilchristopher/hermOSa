@@ -21,8 +21,6 @@ import { loadIdeas } from "../promos/ideas";
 import { every, promoDue } from "./load";
 import { IconAlarm, IconChat, IconPhoneSlash, IconStar, IconWarning, IconWeek } from "@/components/Icons";
 import { IconText } from "@/components/IconText";
-import { PreV1Tag } from "@/components/PreV1";
-import { isPreV1, v1Index, V1_LABEL } from "@/lib/v1";
 
 type DailyStatus = { ok: boolean; branches?: { id: string; code: string; name: string }[]; days?: StatusDay[] };
 
@@ -77,15 +75,7 @@ export default async function Business() {
   const bestDay = withAvg.length ? withAvg.reduce((a, b) => (b.avg > a.avg ? b : a)) : null;
   const slowDay = withAvg.length > 1 ? withAvg.reduce((a, b) => (b.avg < a.avg ? b : a)) : null;
   const val = (d: string) => byDay.get(d) ?? null;
-  const last14Days = Array.from({ length: 14 }, (_, i) => addDays(today, i - 14));
-  const last14 = last14Days.map(val);
-  // v1.0.0 (CHRIS Dec 2): days before Dec 1, 2026 are pre-v1: still shown, but lighter and tagged.
-  const v1Spark = v1Index(last14Days);
-  const v1Weeks = weeks.findIndex((w) => !isPreV1(addDays(w.start, 6)));
-  const v1Months = v1Index(months.map((m) => m.ym));
-  const pre28 = isPreV1(from28) ? <> · <PreV1Tag /></> : null;
-  const pre12w = isPreV1(addDays(weekStart(today), -77)) ? <> · <PreV1Tag /></> : null;
-  const lastMonthPre = isPreV1(addMonths(today, -1).slice(0, 7));
+  const last14 = Array.from({ length: 14 }, (_, i) => val(addDays(today, i - 14)));
   const lastWeekSame = val(addDays(today, -7));
   const yesterdayLastWeek = val(addDays(today, -8));
   const allTypedToday = g.branches.every((b) => b.today !== null);
@@ -95,7 +85,7 @@ export default async function Business() {
   const calStart = addDays(weekStart(today), -77);
   const cal = Array.from({ length: 12 }, (_, w) => ({
     start: addDays(calStart, w * 7),
-    days: Array.from({ length: 7 }, (_, k) => { const d = addDays(calStart, w * 7 + k); return { d, cents: val(d), future: d > today, pre: isPreV1(d) }; }),
+    days: Array.from({ length: 7 }, (_, k) => { const d = addDays(calStart, w * 7 + k); return { d, cents: val(d), future: d > today }; }),
   }));
   const calMax = Math.max(1, ...cal.flatMap((w) => w.days.filter((x) => !x.future && x.d < today).map((x) => x.cents ?? 0)));
 
@@ -131,14 +121,13 @@ export default async function Business() {
       <TopBar access={access} />
       <main className="business">
         <div className="biz-head"><h1>Business</h1><span className="muted">{dayLabel(today)} · all branches</span></div>
-        <p className="prev1-note small">Official v1 data starts {V1_LABEL}. Lighter parts of the charts and anything tagged <PreV1Tag /> come from before that: correct, but not v1 data.</p>
 
         <div className="biz-kpis">
           <div className="card biz-kpi">
             <div className="label">Today</div>
             <div className="value"><CountUp cents={g.todaySoFar} /></div>
             <div className="sub">{allTypedToday && lastWeekSame ? <Chg c={change(g.todaySoFar, lastWeekSame)} suffix={`vs last ${WEEKDAYS[new Date(`${today}T00:00:00Z`).getUTCDay()]}`} /> : <span className="chg neu">so far</span>}</div>
-            <GoldSpark values={last14} id="sp-today" label="Daily sales, last 14 days" v1At={v1Spark} />
+            <GoldSpark values={last14} id="sp-today" label="Daily sales, last 14 days" />
           </div>
           <div className="card biz-kpi">
             <div className="label">Yesterday</div>
@@ -147,13 +136,13 @@ export default async function Business() {
               {g.yesterdayMissing.length > 0 ? <span className="chg warn" title={`Not typed yet: ${g.yesterdayMissing.join(", ")}`}><IconWarning className="ic-lead" />{g.yesterdayMissing.length} not typed</span>
                 : yesterdayLastWeek ? <Chg c={change(g.yesterdayTotal, yesterdayLastWeek)} suffix="vs last week" /> : null}
             </div>
-            <GoldSpark values={last14} id="sp-yday" label="Daily sales, last 14 days" v1At={v1Spark} />
+            <GoldSpark values={last14} id="sp-yday" label="Daily sales, last 14 days" />
           </div>
           <div className="card biz-kpi">
             <div className="label">{monthLabel(today.slice(0, 7)).split(" ")[0]}</div>
             <div className="value"><CountUp cents={g.mtd} compact /></div>
-            <div className="sub"><Chg c={g.change} suffix={`vs ${lastMonthName}`} />{lastMonthPre && <> <PreV1Tag /></>}</div>
-            <GoldSpark values={months.map((m) => m.cents)} id="sp-month" label="Monthly sales, last 13 months" v1At={v1Months} />
+            <div className="sub"><Chg c={g.change} suffix={`vs ${lastMonthName}`} /></div>
+            <GoldSpark values={months.map((m) => m.cents)} id="sp-month" label="Monthly sales, last 13 months" />
           </div>
           <div className="card biz-kpi biz-goal">
             <Ring frac={g.lastMonthTotal ? g.mtd / g.lastMonthTotal : 0} label={g.lastMonthTotal ? `${Math.round((g.mtd / g.lastMonthTotal) * 100)}%` : "–"} sub={`of ${lastMonthName}`} />
@@ -203,12 +192,12 @@ export default async function Business() {
         <div className="biz-row">
           <div className="card">
             <h2>Weekly sales <small>12 weeks</small></h2>
-            <GoldArea id="wk" title="Weekly sales, last 12 weeks" v1At={v1Weeks} points={weeks.map((w, i) => ({ label: (weeks.length - 1 - i) % 3 === 0 ? shortDay(w.start) : "", tip: `Week of ${shortDay(w.start)}`, cents: w.cents, partial: w.partial }))} />
+            <GoldArea id="wk" title="Weekly sales, last 12 weeks" points={weeks.map((w, i) => ({ label: (weeks.length - 1 - i) % 3 === 0 ? shortDay(w.start) : "", tip: `Week of ${shortDay(w.start)}`, cents: w.cents, partial: w.partial }))} />
           </div>
           <div className="card">
-            <h2>Branches <small>{monthLabel(today.slice(0, 7)).split(" ")[0]} vs {lastMonthName}{lastMonthPre && <> · <PreV1Tag /></>}</small></h2>
+            <h2>Branches <small>{monthLabel(today.slice(0, 7)).split(" ")[0]} vs {lastMonthName}</small></h2>
             <BarRows rows={g.branches.map((b) => ({ key: b.id, name: b.name, href: `/?p=month&branch=${sb.find((x) => x.id === b.id)?.code ?? ""}`, cents: b.mtd, pill: <Chg c={b.change} /> }))} />
-            <h2 style={{ marginTop: 18 }}>Best days <small>avg day · 12 weeks{pre12w}</small></h2>
+            <h2 style={{ marginTop: 18 }}>Best days <small>avg day</small></h2>
             <DayColumns days={wk} />
           </div>
         </div>
@@ -219,7 +208,7 @@ export default async function Business() {
             <HeatCalendar weeks={cal} max={calMax} />
           </div>
           <div className="card">
-            <h2>What sells <small>28 days{pre28}</small></h2>
+            <h2>What sells <small>28 days</small></h2>
             {mix.list.length === 0 ? <p className="small muted">No Service log entries yet.</p> : (
               <Donut items={mix.list.filter((x) => x.cents > 0).map((x) => ({ name: x.name, cents: x.cents, change: mixHasPrev && x.prevCents > 0 ? change(x.cents, x.prevCents) : undefined }))}
                 center={mix.total ? `${Math.round(((mix.hiko || mix.list[0].cents) / mix.total) * 100)}%` : "–"} sub={mix.hiko ? "Hiko" : mix.list[0]?.name ?? ""} />
@@ -230,11 +219,11 @@ export default async function Business() {
         <div className="biz-row">
           <div className="card">
             <h2>Monthly sales <small>dashed = last year</small></h2>
-            <GoldBars id="mo" title="Monthly sales, last 13 months" ghost={yearAgo} v1At={v1Months}
+            <GoldBars id="mo" title="Monthly sales, last 13 months" ghost={yearAgo}
               bars={months.map((m, i) => ({ key: m.ym, tip: monthLabel(m.ym), cents: m.cents, partial: m.partial, label: i % 2 === months.length % 2 || i === months.length - 1 ? monthLabel(m.ym).slice(0, 3) : null }))} />
           </div>
           <div className="card">
-            <h2>Bookings <small>28 days{pre28}</small></h2>
+            <h2>Bookings <small>28 days</small></h2>
             {bk.past === 0 && bk.csrs.length === 0 ? <p className="small muted">No bookings yet.</p> : (
               <div className="biz-book">
                 <Ring frac={bk.showRate ?? 0} label={bk.showRate === null ? "–" : `${Math.round(bk.showRate * 100)}%`} sub="showed up" size={124} color="var(--good)" />
@@ -259,7 +248,7 @@ export default async function Business() {
         </div>
 
         <div className="card">
-          <h2>Team <small>sales led · 28 days{pre28}</small></h2>
+          <h2>Team <small>sales led · 28 days</small></h2>
           {topStaff.length === 0 ? <p className="small muted">No services logged in the last 28 days.</p> : (
             <BarRows rows={topStaff.map((x) => ({
               key: x.id, name: x.name, avatar: initial(x.name), cents: x.sales,

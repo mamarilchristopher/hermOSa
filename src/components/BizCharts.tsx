@@ -17,10 +17,7 @@ export function Chg({ c, suffix }: { c: number | null; suffix?: string }) {
 }
 
 /** Small gold area sparkline with a dot on the latest value. */
-/** v1.0.0: where the pre-v1 part of a series ends, in index units (points before `v1At` are pre-v1). null = none. */
-const v1Edge = (v1At: number | undefined, n: number) => (v1At === undefined || v1At === 0 ? null : v1At < 0 ? n - 1 : v1At - 0.5);
-
-export function GoldSpark({ values, id, label, w = 240, h = 46, v1At }: { values: (number | null)[]; id: string; label: string; w?: number; h?: number; v1At?: number }) {
+export function GoldSpark({ values, id, label, w = 240, h = 46 }: { values: (number | null)[]; id: string; label: string; w?: number; h?: number }) {
   const v = values.map((x) => x ?? 0);
   if (v.length < 2) return null;
   const mx = Math.max(...v), mn = Math.min(...v) * 0.9;
@@ -34,8 +31,6 @@ export function GoldSpark({ values, id, label, w = 240, h = 46, v1At }: { values
       <path d={`${d} L${w} ${h} L0 ${h}Z`} fill={`url(#${id})`} />
       <path className="draw" d={d} fill="none" stroke="var(--viz-gold)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
       <circle cx={last[0]} cy={last[1]} r="3.5" fill="var(--viz-gold)" />
-      {(() => { const e = v1Edge(v1At, v.length); if (e === null) return null; const xe = (e * w) / (v.length - 1);
-        return <><rect className="v1-veil" x={0} y={0} width={xe} height={h} /><line className="v1-mark" x1={xe} x2={xe} y1={0} y2={h} vectorEffect="non-scaling-stroke" /></>; })()}
     </svg>
   );
 }
@@ -56,7 +51,7 @@ export function Ring({ frac, label, sub, size = 118, color = "var(--viz-gold)" }
 
 /** Weekly sales: gold line with a soft gradient; the unfinished week is a dashed step with a pulsing dot.
  *  Drawn twice (wide and phone) so the axis text stays readable on both. */
-export function GoldArea({ points, id, title, v1At }: { points: { label: string; tip: string; cents: number; partial?: boolean }[]; id: string; title: string; v1At?: number }) {
+export function GoldArea({ points, id, title }: { points: { label: string; tip: string; cents: number; partial?: boolean }[]; id: string; title: string }) {
   const n = points.length;
   if (n < 2) return null;
   const draw = (W: number, height: number, narrow: boolean) => {
@@ -81,16 +76,13 @@ export function GoldArea({ points, id, title, v1At }: { points: { label: string;
         {partial && <path d={`M${x(n - 2)} ${y(points[n - 2].cents)} L${x(n - 1)} ${y(points[n - 1].cents)}`} stroke="var(--viz-gold)" strokeWidth="2" strokeDasharray="4 5" fill="none" />}
         {points.map((p, i) => (
           <g key={p.tip} className="pt">
-            <title>{`${p.tip}${p.partial ? " (so far)" : ""}: ${centsToPhp(p.cents)}${v1At !== undefined && (v1At < 0 || i < v1At) ? " · pre-v1" : ""}`}</title>
+            <title>{`${p.tip}${p.partial ? " (so far)" : ""}: ${centsToPhp(p.cents)}`}</title>
             <rect x={x(i) - (W - pl) / n / 2} y={pt} width={(W - pl) / n} height={height - pt - pb} fill="transparent" />
             <circle cx={x(i)} cy={y(p.cents)} r="4" fill="var(--surface)" stroke="var(--viz-gold)" strokeWidth="2" className="pt-dot" />
             {showLabel(i) && <text x={x(i)} y={height - 6} textAnchor={i === n - 1 ? "end" : i === 0 ? "start" : "middle"} className="axis">{p.label}</text>}
           </g>
         ))}
         {partial && <text x={x(n - 1) - 8} y={y(points[n - 1].cents) - 12} textAnchor="end" className="bar-val">so far</text>}
-        {(() => { const e = v1Edge(v1At, n); if (e === null) return null; const xe = x(e);
-          return <g aria-hidden><rect className="v1-veil" x={pl} y={pt} width={Math.max(0, xe - pl)} height={height - pt - pb} />
-            <line className="v1-mark" x1={xe} x2={xe} y1={pt - 4} y2={height - pb} />{v1At! > 0 && <text x={xe + 4} y={pt + 6} className="v1-mark-label">v1</text>}</g>; })()}
         <circle className="pulse" cx={x(n - 1)} cy={y(points[n - 1].cents)} r="10" fill="var(--viz-gold)" opacity=".22" />
         <circle cx={x(n - 1)} cy={y(points[n - 1].cents)} r="5" fill="var(--viz-gold)" stroke="var(--surface)" strokeWidth="2" />
       </svg>
@@ -102,14 +94,13 @@ export function GoldArea({ points, id, title, v1At }: { points: { label: string;
 /** Champagne bars; the best bar is gold with its value, the current period is hatched, and an optional dashed line
  *  shows the same period a year earlier. */
 export function GoldBars(props: {
-  bars: { key: string; label: string | null; tip: string; cents: number; partial?: boolean }[]; id: string; title: string; ghost?: (number | null)[]; v1At?: number;
+  bars: { key: string; label: string | null; tip: string; cents: number; partial?: boolean }[]; id: string; title: string; ghost?: (number | null)[];
 }) {
   return <figure className="chart" aria-label={props.title}><GoldBarsAt {...props} W={720} height={230} narrow={false} /><GoldBarsAt {...props} W={360} height={190} narrow /></figure>;
 }
-function GoldBarsAt({ bars, id: baseId, title, ghost, W, height, narrow, v1At }: {
-  bars: { key: string; label: string | null; tip: string; cents: number; partial?: boolean }[]; id: string; title: string; ghost?: (number | null)[]; W: number; height: number; narrow: boolean; v1At?: number;
+function GoldBarsAt({ bars, id: baseId, title, ghost, W, height, narrow }: {
+  bars: { key: string; label: string | null; tip: string; cents: number; partial?: boolean }[]; id: string; title: string; ghost?: (number | null)[]; W: number; height: number; narrow: boolean;
 }) {
-  const pre = (i: number) => v1At !== undefined && (v1At < 0 || i < v1At);
   const id = `${baseId}${narrow ? "n" : "w"}`;
   const pl = 46, pb = 24, pt = 18, n = bars.length;
   const mx = Math.max(1, ...bars.map((b) => b.cents), ...(ghost ?? []).map((g) => g ?? 0)) * 1.08;
@@ -132,10 +123,10 @@ function GoldBarsAt({ bars, id: baseId, title, ghost, W, height, narrow, v1At }:
           const g = ghost?.[i];
           return (
             <g key={b.key} className="bar">
-              <title>{`${b.tip}${b.partial ? " (so far)" : ""}: ${centsToPhp(b.cents)}${pre(i) ? " · pre-v1" : ""}${g ? ` · a year earlier ${centsToPhp(g)}` : ""}`}</title>
+              <title>{`${b.tip}${b.partial ? " (so far)" : ""}: ${centsToPhp(b.cents)}${g ? ` · a year earlier ${centsToPhp(g)}` : ""}`}</title>
               <rect x={pl + i * st} y={pt} width={st} height={height - pt - pb} fill="transparent" />
               {h > 0 && <rect className="grow" style={{ animationDelay: `${i * 30}ms` }} x={x} y={yt} width={bw} height={h} rx={Math.min(9, bw / 2)}
-                fill={b.partial ? `url(#${id}-h)` : i === best ? `url(#${id}-g)` : "var(--viz-champ)"} opacity={pre(i) ? 0.55 : undefined} />}
+                fill={b.partial ? `url(#${id}-h)` : i === best ? `url(#${id}-g)` : "var(--viz-champ)"} />}
               {(i === best || b.partial) && h > 0 && <text x={x + bw / 2} y={yt - 6} textAnchor="middle" className="bar-val">{compact(b.cents)}</text>}
               {b.label && (!narrow || (n - 1 - i) % 3 === 0) && <text x={x + bw / 2} y={height - 6} textAnchor="middle" className="axis">{b.label}</text>}
             </g>
@@ -143,10 +134,6 @@ function GoldBarsAt({ bars, id: baseId, title, ghost, W, height, narrow, v1At }:
         })}
         {gd && gd.filter(Boolean).length > 1 && (
           <path d={gd.reduce((s, p) => (!p ? s : `${s}${s ? " L" : "M"}${p}`), "")} fill="none" stroke="var(--muted)" strokeWidth="1.6" strokeDasharray="4 4" />
-        )}
-        {v1At !== undefined && v1At > 0 && (
-          <g aria-hidden><line className="v1-mark" x1={pl + v1At * st} x2={pl + v1At * st} y1={pt - 6} y2={height - pb} />
-            <text x={pl + v1At * st + 4} y={pt + 4} className="v1-mark-label">v1</text></g>
         )}
       </svg>
   );
@@ -173,8 +160,7 @@ export function DayColumns({ days }: { days: { day: number; avg: number | null }
 }
 
 /** 12 weeks × 7 days; brighter gold = bigger day. Future days are blank, days without figures are outlined. */
-export function HeatCalendar({ weeks, max }: { weeks: { start: string; days: { d: string; cents: number | null; future: boolean; pre?: boolean }[] }[]; max: number }) {
-  const anyPre = weeks.some((w) => w.days.some((d) => d.pre));
+export function HeatCalendar({ weeks, max }: { weeks: { start: string; days: { d: string; cents: number | null; future: boolean }[] }[]; max: number }) {
   const order = [1, 2, 3, 4, 5, 6, 0];
   return (
     <div className="heatcal">
@@ -185,16 +171,14 @@ export function HeatCalendar({ weeks, max }: { weeks: { start: string; days: { d
             {weeks.map((w) => {
               const c = w.days[r];
               if (c.future) return <span key={c.d} className="hc-cell future" />;
-              const pre = c.pre ? " pre" : "", preT = c.pre ? " · pre-v1" : "";
-              if (c.cents === null) return <span key={c.d} className={`hc-cell none${pre}`} title={`${c.d}: no figure${preT}`} />;
+              if (c.cents === null) return <span key={c.d} className="hc-cell none" title={`${c.d}: no figure`} />;
               const pct = Math.round(10 + 90 * Math.pow(Math.max(0, c.cents) / Math.max(1, max), 1.6));
-              return <span key={c.d} className={`hc-cell${pre}`} title={`${c.d}: ${centsToPhp(c.cents)}${preT}`} style={{ background: `color-mix(in srgb, var(--viz-gold) ${pct}%, var(--viz-track))` }} />;
+              return <span key={c.d} className="hc-cell" title={`${c.d}: ${centsToPhp(c.cents)}`} style={{ background: `color-mix(in srgb, var(--viz-gold) ${pct}%, var(--viz-track))` }} />;
             })}
           </div>
         ))}
       </div>
-      <div className="hc-legend"><span>less</span>{[10, 35, 60, 85, 100].map((p) => <i key={p} style={{ background: `color-mix(in srgb, var(--viz-gold) ${p}%, var(--viz-track))` }} />)}<span>more</span>
-        {anyPre && <span className="prev1-key"><i style={{ background: "color-mix(in srgb, var(--viz-gold) 60%, var(--viz-track))" }} />lighter = pre-v1</span>}</div>
+      <div className="hc-legend"><span>less</span>{[10, 35, 60, 85, 100].map((p) => <i key={p} style={{ background: `color-mix(in srgb, var(--viz-gold) ${p}%, var(--viz-track))` }} />)}<span>more</span></div>
     </div>
   );
 }

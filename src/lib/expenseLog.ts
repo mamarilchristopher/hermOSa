@@ -1,7 +1,6 @@
 // Expenses › All entries (CHRIS Dec 2, option A): every expense up to the moment the page loads, newest first, grouped by
 // the day it was spent or the day it was entered, with a total for each day and the running total so far.
 // Pure: the page loads the rows; this builds the list.
-import { isPreV1 } from "./v1";
 import { AD_VAT, lastDay, type AdsAuto, type Branch, type Category, type PayrollAuto, type Scope } from "./expenses";
 import { MANILA } from "./dates";
 
@@ -22,7 +21,7 @@ export type LogRow = {
 };
 export type LogDay = { day: string; rows: LogRow[]; cents: number };
 export type Log = {
-  days: LogDay[]; total: number; sinceV1: number; today: number; todayCount: number; week: number; weekFrom: string; month: number;
+  days: LogDay[]; total: number; today: number; todayCount: number; week: number; weekFrom: string; month: number;
   entries: number; since: string | null; older: { days: number; cents: number }; adsThrough: string | null;
 };
 
@@ -137,7 +136,7 @@ export function buildLog(input: {
     if (d && d.day === r.day) { d.rows.push(row); d.cents += r.cents; } else days.push({ day: r.day, rows: [row], cents: r.cents });
   }
   return {
-    days, total, sinceV1: sumIf((d) => !isPreV1(d) && d <= today), today: sumIf((d) => d === today), todayCount, week: sumIf((d) => d >= wk && d <= today), weekFrom: wk,
+    days, total, today: sumIf((d) => d === today), todayCount, week: sumIf((d) => d >= wk && d <= today), weekFrom: wk,
     month: sumIf((d) => d.startsWith(ym) && d <= today), entries: all.length, since,
     older: { days: new Set(olderItems.map((x) => x.day)).size, cents: olderItems.reduce((s, x) => s + x.cents, 0) },
     adsThrough: input.adsThrough ?? null,
