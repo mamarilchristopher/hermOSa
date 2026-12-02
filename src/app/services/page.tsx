@@ -1,4 +1,6 @@
 import { serviceLabel } from "@/lib/visit";
+import { PreV1Tag } from "@/components/PreV1";
+import { isPreV1 } from "@/lib/v1";
 import { isTestService, sortServices } from "@/lib/serviceOrder";
 import Link from "next/link";
 import { EntryDetails } from "./EntryDetails";
@@ -259,7 +261,7 @@ export default async function ServiceLog({ searchParams }: { searchParams: Promi
         </div>
 
         <div className="grid log-stats">
-          <div className="card stat hero"><div className="label">{branch?.name ?? "All branches"} · {dayLabel}</div><div className="value">{centsToPhp(paid)}</div><div className="note">{(() => { const ok = list.filter((l) => l.state !== "REJECTED"); const unpaid = ok.filter((l) => l.visit_kind && l.visit_kind !== "PAID").length; return `${ok.length - unpaid} paid services${unpaid ? `, ${unpaid} unpaid visit${unpaid === 1 ? "" : "s"}` : ""}`; })()}</div></div>
+          <div className="card stat hero"><div className="label">{branch?.name ?? "All branches"} · {dayLabel}{isPreV1(date) && <> <PreV1Tag /></>}</div><div className="value">{centsToPhp(paid)}</div><div className="note">{(() => { const ok = list.filter((l) => l.state !== "REJECTED"); const unpaid = ok.filter((l) => l.visit_kind && l.visit_kind !== "PAID").length; return `${ok.length - unpaid} paid services${unpaid ? `, ${unpaid} unpaid visit${unpaid === 1 ? "" : "s"}` : ""}`; })()}</div></div>
           {approver && <div className="card stat"><div className="label">Commission</div><div className="value">{centsToPhp(commission)}</div><div className="note">5% of amount paid, lead 60 / assist 40</div></div>}
           <div className="card stat"><div className="label">Sign-off</div><div className="value">{pendingCount === 0 ? (list.length ? "All signed" : "–") : `${pendingCount} waiting ${date === today ? "today" : "this day"}`}</div><div className="note">{approver ? "Approve entries below, one by one or together" : "Your manager signs these off"}</div></div>
         </div>
@@ -345,7 +347,7 @@ export default async function ServiceLog({ searchParams }: { searchParams: Promi
             <details key={d} className={`log-day${fold ? " log-fold" : ""}`} open={!fold}>
               <summary className="log-day-sum">
               <h3 className="log-day-head">
-                <span>{d === today ? "Today" : d === addDays(today, -1) ? "Yesterday" : WEEKDAYS[weekday(d)]}, {new Date(`${d}T00:00:00Z`).toLocaleDateString("en-PH", { month: "short", day: "numeric", timeZone: "UTC" })}</span>
+                <span>{d === today ? "Today" : d === addDays(today, -1) ? "Yesterday" : WEEKDAYS[weekday(d)]}, {new Date(`${d}T00:00:00Z`).toLocaleDateString("en-PH", { month: "short", day: "numeric", timeZone: "UTC" })}{isPreV1(d) && <> <PreV1Tag /></>}</span>
                 <span className="small muted">{ok.length} entr{ok.length === 1 ? "y" : "ies"} · {centsToPhp(dayCents)}{waiting ? ` · ${waiting} waiting` : ""}
                   {dayCheck.has(d) && <span className={`check-note ${dayCheck.get(d)!.status}`}> · {diffText(dayCheck.get(d)!)}</span>}</span>
               </h3>

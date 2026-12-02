@@ -1,13 +1,14 @@
 // Sales insights computed from daily branch totals (historical_sales_daily).
 // Pure functions: no I/O, all money in centavos, all dates are Manila business dates (YYYY-MM-DD).
 // Nothing here estimates or fills gaps: a day with no recorded sales is reported as missing, never guessed.
+import { preV1Suffix, V1_FROM, V1_LABEL } from "./v1";
 
 export type DayRow = [branchId: string, date: string, cents: number];
 /** A Closed / No sales mark. Only CONFIRMED marks (two people) stop a day counting as missing. */
 export type ZeroMark = [branchId: string, date: string, status: "CLOSED" | "NO_SALES", state: "PENDING" | "CONFIRMED", id: string, markedBy: string, mine: boolean];
 export type BranchInfo = { id: string; code: string; name: string; first_date: string | null };
 export type Period = { key: PeriodKey; start: string; end: string; label: string };
-export type PeriodKey = "month" | "lastmonth" | "ytd" | "12m" | "custom";
+export type PeriodKey = "month" | "lastmonth" | "ytd" | "12m" | "v1" | "custom";
 
 const DAY = 86_400_000;
 
@@ -50,6 +51,8 @@ export function resolvePeriod(key: string | undefined, start: string | undefined
       return { key, start: `${today.slice(0, 4)}-01-01`, end: today, label: `${today.slice(0, 4)} year to date` };
     case "12m":
       return { key, start: addDays(addMonths(today, -12), 1), end: today, label: "Last 12 months" };
+    case "v1":
+      return { key, start: V1_FROM, end: today, label: `Since v1 (${V1_LABEL})` };
     case "custom":
       if (start && end && start <= end && daysBetween(start, end) <= 3660) {
         return { key, start, end: minDate(end, today), label: `${start} to ${minDate(end, today)}` };
@@ -214,7 +217,7 @@ export function computeInsights(input: {
   }
   const weekdays = [1, 2, 3, 4, 5, 6, 0].map((day) => ({ day, avg: wcnt[day] ? Math.round(wsum[day] / wcnt[day]) : null }));
 
-  return { period, compareEnd, prevLabel: prevWin.label, company, branches: perBranch, weekdays, fetchStart: fetchStart(period) };
+  return { period, compareEnd, prevLabel: prevWin.label + preV1Suffix(prevWin.start), company, branches: perBranch, weekdays, fetchStart: fetchStart(period) };
 }
 
 /** Percentage change, or null when there is nothing to compare against. */

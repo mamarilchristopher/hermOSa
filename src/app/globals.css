@@ -3286,3 +3286,16 @@ button.adv-undo:hover { background: var(--viz-track); }
 .time-fix input[name="reason"] { width: 100%; }
 .nte-photo-time { display: flex; gap: 10px; align-items: center; }
 .nte-photo-time .nte-proof-thumb { flex: none; }
+
+/* v1.0.0 (CHRIS Dec 2): days before Dec 1, 2026 are "pre-v1": still correct, shown lighter and tagged. */
+.prev1-tag { display: inline-block; padding: 1px 7px; border-radius: 999px; font-size: 0.68rem; font-weight: 700; letter-spacing: 0.02em; line-height: 1.5; color: var(--muted); background: transparent; border: 1px dashed var(--line-strong, var(--line)); vertical-align: middle; white-space: nowrap; }
+.prev1-note { color: var(--muted); margin: 6px 0 12px; line-height: 1.7; }
+.hc-cell.pre { opacity: 0.5; }
+.hc-legend .prev1-key { margin-left: 10px; display: inline-flex; align-items: center; gap: 4px; }
+.hc-legend .prev1-key i { opacity: 0.5; }
+.v1-mark { stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 3 4; }
+.v1-mark-label { fill: var(--muted); font-size: 10px; font-weight: 700; }
+.v1-veil { fill: var(--surface); opacity: 0.4; pointer-events: none; }
+.v1-ver { display: inline-flex; align-items: center; gap: 6px; margin-left: 6px; }
+.updates-era { margin-top: 28px; padding-top: 14px; border-top: 1px dashed var(--line-strong, var(--line)); }
+.updates-era h2 { margin-bottom: 4px; }

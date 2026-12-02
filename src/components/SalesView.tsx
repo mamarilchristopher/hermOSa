@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { MonthBars, Spark, WeekdayBars } from "./SalesCharts";
 import { centsToPhp } from "@/lib/csv";
-import { addDays, change, WEEKDAYS, weekday, type DayRow, type Insights, type Scope, type ZeroMark } from "@/lib/insights";
+import { preV1Suffix } from "@/lib/v1";
+import { addDays, addMonths, change, WEEKDAYS, weekday, type DayRow, type Insights, type Scope, type ZeroMark } from "@/lib/insights";
 
 function Delta({ cur, base, label }: { cur: number; base: number | null; label: string }) {
   const c = change(cur, base);
@@ -26,6 +27,8 @@ function MissingLink({ s, branch, q }: { s: Scope; branch?: string; q: string })
 export function SalesView({ ins, whole, q }: { ins: Insights; whole: boolean; q: string }) {
   const c = ins.company;
   const period = ins.period;
+  // v1.0.0: a year-ago comparison is pre-v1 until Dec 2027, and says so.
+  const lyTag = preV1Suffix(addMonths(period.start, -12));
   return (
           <>
         <div className="grid">
@@ -33,7 +36,7 @@ export function SalesView({ ins, whole, q }: { ins: Insights; whole: boolean; q:
             <div className="label">{whole ? "Company sales" : "Sales"}, {period.label}</div>
             <div className="value">{centsToPhp(c.total)}</div>
             <div className="note"><Delta cur={c.total} base={c.prev} label={ins.prevLabel} /></div>
-            {!ins.prevLabel.includes("last year") && <div className="note"><Delta cur={c.total} base={c.lastYear} label="same period last year" /></div>}
+            {!ins.prevLabel.includes("last year") && <div className="note"><Delta cur={c.total} base={c.lastYear} label={`same period last year${lyTag}`} /></div>}
             <div className="note" style={{ marginTop: 6 }}><MissingLink s={c} q={q} branch={whole ? undefined : ins.branches[0]?.branch.code} />{whole && c.missing.length > 0 ? <span className="muted"> (all branches)</span> : null}</div>
             {c.pendingMarks > 0 && (
               <div className="note"><Link href={`/sales/missing?${q}`}>{c.pendingMarks} Closed / No sales day{c.pendingMarks > 1 ? "s" : ""} waiting for a second person</Link></div>
@@ -48,7 +51,7 @@ export function SalesView({ ins, whole, q }: { ins: Insights; whole: boolean; q:
           <div className="card stat">
             <div className="label">Year to date {ins.compareEnd.slice(0, 4)}</div>
             <div className="value">{centsToPhp(c.ytd)}</div>
-            <div className="note"><Delta cur={c.ytd} base={c.ytdLastYear} label={`${Number(ins.compareEnd.slice(0, 4)) - 1} same dates`} /></div>
+            <div className="note"><Delta cur={c.ytd} base={c.ytdLastYear} label={`${Number(ins.compareEnd.slice(0, 4)) - 1} same dates${preV1Suffix(`${Number(ins.compareEnd.slice(0, 4)) - 1}-01-01`)}`} /></div>
             {c.ytdLastYear !== null && <div className="note">Last year to same date: {centsToPhp(c.ytdLastYear)}</div>}
           </div>
         </div>
@@ -85,7 +88,7 @@ export function SalesView({ ins, whole, q }: { ins: Insights; whole: boolean; q:
                     <>
                       <div className="stat"><div className="value">{centsToPhp(b.total)}</div></div>
                       <div className="small"><Delta cur={b.total} base={b.prev} label={ins.prevLabel} /></div>
-                      {!ins.prevLabel.includes("last year") && <div className="small"><Delta cur={b.total} base={b.lastYear} label="last year" /></div>}
+                      {!ins.prevLabel.includes("last year") && <div className="small"><Delta cur={b.total} base={b.lastYear} label={`last year${lyTag}`} /></div>}
                       <dl className="kv">
                         <dt>Share of company</dt><dd>{b.share === null ? "–" : `${(b.share * 100).toFixed(1)}%`}</dd>
                         <dt>Avg per sales day</dt><dd>{b.avgPerDay === null ? "–" : centsToPhp(b.avgPerDay)}</dd>

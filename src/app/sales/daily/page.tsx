@@ -10,6 +10,7 @@ import { MonthGrid, type GridCell } from "./MonthGrid";
 import { highlightKeys } from "@/lib/noticeLink";
 import { loadApprovedTotals, mergeApprovedSales } from "@/lib/approvedSales";
 import { startNow } from "@/lib/startNow";
+import { PreV1Note } from "@/components/PreV1";
 import { SERVICE_LOG_FROM, type StatusDay } from "@/lib/homeGlance";
 import { HelpLine } from "@/components/HelpLine";
 
@@ -83,6 +84,7 @@ export default async function DailySales({ searchParams }: { searchParams: Promi
           {anyEnter && <span><Link className="button secondary small" href="/sales/upload">Upload a tracker file instead</Link></span>}
         </div>
 
+        <PreV1Note start={start} what={monthLabel(ym)} />
         {!st.ok && <div className="notice error">Daily sales isn&apos;t set up yet. The owner needs to run update-0013 in Supabase.</div>}
         {st.ok && (
           <>

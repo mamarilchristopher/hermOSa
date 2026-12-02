@@ -5,6 +5,7 @@ import { requireAccess, errorText } from "@/lib/access";
 import { TopBar, preloadTopBar } from "@/components/TopBar";
 import { BranchDays, SalesView } from "@/components/SalesView";
 import { isIsoDate, manilaToday } from "@/lib/dates";
+import { PreV1Note } from "@/components/PreV1";
 import { computeInsights, fetchStart, resolvePeriod, sortBranches, type BranchInfo, type DayRow, type ZeroMark } from "@/lib/insights";
 
 type Daily =
@@ -16,6 +17,7 @@ const PRESETS = [
   ["lastmonth", "Last month"],
   ["ytd", "Year to date"],
   ["12m", "Last 12 months"],
+  ["v1", "Since v1"],
 ] as const;
 
 export default async function Dashboard({ searchParams }: { searchParams: Promise<{ p?: string; start?: string; end?: string; branch?: string }> }) {
@@ -94,6 +96,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           </div>
         )}
         {header}
+        <PreV1Note start={period.start} />
         {(pending ?? 0) > 0 && (
           <div className="notice info">
             {pending} upload{pending! > 1 ? "s are" : " is"} waiting for sign-off and not counted. <Link href="/imports">Review</Link>
