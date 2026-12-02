@@ -9,6 +9,7 @@ import { shiftMonth, type Category, type Dashboard, type Line } from "@/lib/expe
 import { ExpenseForm, RemoveExpense, type BranchOpt, type CatOpt, type Prefill } from "./Forms";
 import { saveCategory } from "./actions";
 import { IconReceipt } from "@/components/Icons";
+import { ExpenseViews } from "./Switch";
 
 const LONG = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 /** On All branches, one line per automatic item (a payroll cutoff, the month's ads) with the branches in its note. */
@@ -78,6 +79,7 @@ export function ExpensesView(p: ViewProps) {
         </div>
       </div>
       <p className="muted small">Money out next to sales. Salaries come from final payroll cutoffs and Meta ad spend from Windsor by themselves; type the rest, with a receipt photo.</p>
+      <ExpenseViews on="dashboard" branch={scope} />
       {p.ok && <div className="notice ok">{p.ok}</div>}
       {p.err && <div className="notice error">{p.err}</div>}
 

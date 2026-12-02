@@ -17,6 +17,13 @@ const back = (fd: FormData, q: Record<string, string>) => {
   if (/^\d{4}-\d{2}$/.test(m)) p.set("month", m);
   if (/^[A-Z_]{2,20}$|^company$/.test(b)) p.set("branch", b);
   for (const [k, v] of Object.entries(q)) p.set(k, v);
+  // Expenses › All entries (Dec 2): saving from that page goes back to it (no month there; it always runs up to now).
+  if (fd.get("view") === "all") {
+    p.delete("month"); p.delete("cats");
+    const by = String(fd.get("by") ?? "");
+    if (by === "spent") p.set("by", by);
+    return `/business/expenses/all?${p.toString()}`;
+  }
   return `/business/expenses?${p.toString()}`;
 };
 const pesos = (v: FormDataEntryValue | null) => {

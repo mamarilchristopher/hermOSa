@@ -57,8 +57,10 @@ async function readableCopy(file: File): Promise<Blob | null> {
   }
 }
 
-export function ExpenseForm({ org, cats, branches, prefill = {}, month, scope, today, submit = "Save expense" }: {
+export function ExpenseForm({ org, cats, branches, prefill = {}, month, scope, today, submit = "Save expense", view }: {
   org: string; cats: CatOpt[]; branches: BranchOpt[]; prefill?: Prefill; month: string; scope: string; today: string; submit?: string;
+  /** "all" = after saving, go back to Expenses › All entries instead of the dashboard. */
+  view?: "all";
 }) {
   const [slots, setSlots] = useState<Slot[]>(() => (prefill.receipts ?? []).map((r) => ({ key: r.path, path: r.path, preview: r.url, name: "Receipt", status: "done" as const })));
   const [fill, setFill] = useState<Prefill>(prefill);
@@ -156,6 +158,7 @@ export function ExpenseForm({ org, cats, branches, prefill = {}, month, scope, t
     <form action={rows ? saveExpenses : saveExpense} className="exp-form">
       <input type="hidden" name="month" value={month} />
       <input type="hidden" name="scope" value={scope} />
+      {view && <input type="hidden" name="view" value={view} />}
       {prefill.id && <input type="hidden" name="id" value={prefill.id} />}
       <input type="hidden" name="receipts" value={JSON.stringify(slots.filter((s) => s.status === "done").map((s) => s.path))} />
       {rows && <input type="hidden" name="rows" value={JSON.stringify(on.map((r) => ({ spent_on: r.date, amount: r.amount, description: r.description, category_id: r.category_id })))} />}

@@ -3217,3 +3217,61 @@ button.adv-undo:hover { background: var(--viz-track); }
 .adv-move.adv-still { border-top-color: var(--warn); }
 .adv-still-note { display: flex; gap: 6px; align-items: flex-start; padding: 6px 10px; border-radius: 8px; background: var(--warn-bg, rgba(214, 150, 40, 0.12)); font-size: 0.8rem; font-weight: 700; color: var(--ink); }
 .adv-still-note .ic { flex: none; color: var(--warn); }
+
+/* ---------- Expenses › All entries (CHRIS Dec 2, option A) ----------
+   One markup: a 7-column row on PC, two stacked lines on phones. Day groups fold (newest 3 open). */
+.exp-views { margin: 10px 0 2px; }
+.xl-by-pick { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.xl-asof { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 2px 2px 10px; color: var(--ink-2); }
+.xl-asof button { margin-left: auto; }
+.xl-card { padding: 8px 16px 14px; }
+.xl-cols, .xl-row { display: grid; grid-template-columns: 76px minmax(0, 1fr) 130px 140px 96px 104px 116px; gap: 4px 12px; align-items: start; }
+.xl-cols { padding: 8px 8px 6px; border-bottom: 1px solid var(--line); text-transform: uppercase; letter-spacing: 0.07em; font-size: 0.68rem; font-weight: 700; }
+.xl-cols .r, .xl-amt, .xl-run { text-align: right; }
+.xl-day { border-bottom: 1px solid var(--line); }
+.xl-dayhead { color: var(--ink); display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 10px 8px; background: var(--pearl); cursor: pointer; list-style: none; border-radius: 10px; margin-top: 6px; }
+.xl-dayhead::-webkit-details-marker { display: none; }
+.xl-dayhead::after { content: "▾"; color: var(--muted); font-size: 0.8rem; margin-left: 6px; transition: transform .15s ease; }
+.xl-day:not([open]) .xl-dayhead::after { transform: rotate(-90deg); }
+.xl-dayhead > span:first-child { flex: 1 1 auto; }
+.xl-rows { list-style: none; margin: 0; padding: 0; }
+.xl-row { padding: 10px 8px; border-top: 1px dashed var(--line); font-size: 0.9rem; }
+.xl-row:first-child { border-top: 0; }
+.xl-row.auto { background: color-mix(in srgb, var(--pearl) 60%, transparent); }
+.xl-what { display: grid; gap: 1px; min-width: 0; }
+.xl-what strong { overflow-wrap: anywhere; }
+.xl-meta { display: none; }
+.xl-rc { display: flex; flex-wrap: wrap; gap: 4px 10px; }
+.xl-amt { font-weight: 800; }
+.xl-more { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 10px; padding: 12px 14px; border: 1px dashed var(--line-strong); border-radius: 12px; background: var(--pearl); font-weight: 700; text-decoration: none; color: var(--ink); }
+.xl-more:hover { border-color: var(--gold); }
+.xl-more .small { color: var(--brown); }
+.xl-foot { margin: 10px 4px 0; }
+@media (max-width: 1100px) {
+  .xl-cols, .xl-row { grid-template-columns: 70px minmax(0, 1fr) 120px 92px 100px 108px; }
+  .xl-cols span:nth-child(4), .xl-by { display: none; }
+}
+@media (max-width: 760px) {
+  .xl-card { padding: 6px 12px 12px; }
+  .xl-asof { flex-wrap: nowrap; }
+  .xl-asof-d { display: none; }
+  .xl-stats .stats-row { grid-template-columns: 1fr 1fr; }
+  .xl-stats .stats-row .stat.hero { grid-column: auto; }
+  .xl-count { display: block; }
+  .xl-dot { display: none; }
+  .xl-cols { display: none; }
+  .xl-row { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "what amt" "what rc" "what run"; gap: 2px 10px; padding: 10px 2px; }
+  .xl-time, .xl-branch, .xl-by { display: none; }
+  .xl-what { grid-area: what; }
+  .xl-meta { display: block; }
+  .xl-amt { grid-area: amt; }
+  .xl-rc { grid-area: rc; justify-content: flex-end; }
+  .xl-run { grid-area: run; font-size: 0.72rem; }
+  .xl-run::before { content: "so far "; }
+  .xl-dayhead { padding: 10px; }
+  .xl-by-pick { display: grid; grid-template-columns: 1fr; gap: 6px; }
+  .xl-by-pick .segmented { display: grid; grid-template-columns: 1fr 1fr; }
+  .xl-by-pick .segmented a { text-align: center; }
+  .exp-views { display: grid; grid-template-columns: 1fr 1fr; }
+  .exp-views a { text-align: center; }
+}
