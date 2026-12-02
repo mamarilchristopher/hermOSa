@@ -3275,3 +3275,14 @@ button.adv-undo:hover { background: var(--viz-track); }
   .exp-views { display: grid; grid-template-columns: 1fr 1fr; }
   .exp-views a { text-align: center; }
 }
+
+/* update-0109: correct a time-in (NTE card + Time page) */
+.time-fix { display: grid; gap: 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); max-width: 520px; }
+.time-fix-head { margin: 0; }
+.time-fix-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; }
+.time-fix-row select { flex: 1 1 180px; min-width: 0; }
+.time-fix-row input[type="date"] { flex: 0 1 170px; }
+.time-fix-time { display: grid; gap: 2px; flex: 0 1 140px; }
+.time-fix input[name="reason"] { width: 100%; }
+.nte-photo-time { display: flex; gap: 10px; align-items: center; }
+.nte-photo-time .nte-proof-thumb { flex: none; }

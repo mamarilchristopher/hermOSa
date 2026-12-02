@@ -8,7 +8,7 @@ import { manilaToday } from "@/lib/dates";
 import { cutoffEnd, dayLabel } from "@/lib/homeGlance";
 import { branchShort, timeLabel } from "@/lib/schedule";
 import { BranchLocation, TimeClock } from "./Clock";
-import { NteDeadline, NteExplainForm } from "../nte/Forms";
+import { CorrectTimeInForm, NteDeadline, NteExplainForm } from "../nte/Forms";
 import { Uid } from "@/components/Uid";
 
 type Punch = { kind: "IN" | "OUT"; punched_at: string; branch_id: string };
@@ -59,6 +59,10 @@ export default async function TimePage() {
   const faces = rows.length ? await loadFaces(supabase, rows) : {};
   const attendance = (Array.isArray(att.data) ? att.data : []) as Att[];
   const locSet = new Set(((locs ?? []) as { id: string; lat: number | null }[]).filter((b) => b.lat != null).map((b) => b.id));
+  // update-0109: owners and the GM correct a time-in (clock missed it, or they forgot to tap Time In).
+  const canFix = canApprove(access, null);
+  const { data: staff } = canFix ? await supabase.from("employees").select("id, full_name").eq("active", true).order("full_name") : { data: null };
+  const people = ((staff ?? []) as { id: string; full_name: string }[]).filter((p) => p.id !== me?.id).map((p) => ({ id: p.id, name: p.full_name }));
   const myBranches = short.filter((b) => !b.wfh && can(access, ["OWNER", "MANAGER"], b.id)).map((b) => ({ ...b, set: locSet.has(b.id) }));
 
   // A late time-in today makes a Late NTE: ask for the explanation right here.
@@ -127,6 +131,14 @@ export default async function TimePage() {
                 </div>
               )}
             </div>
+
+            {canFix && people.length > 0 && (
+              <div className="card">
+                <h2>Correct a time-in</h2>
+                <p className="small muted">When the clock missed someone&apos;s time-in, or they forgot to tap Time In. Use their proof (biometric photo, CCTV) for the real time.</p>
+                <CorrectTimeInForm people={people} maxDate={today} startOpen />
+              </div>
+            )}
 
             {myBranches.length > 0 && (
               <div className="card">

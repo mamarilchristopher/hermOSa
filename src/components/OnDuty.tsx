@@ -8,6 +8,7 @@ export type DutyRow = {
   start: string | null; end: string | null; note: string | null;
   time_in: string | null; time_out: string | null; in_photo: string | null; in_distance_m: number | null; late_min: number | null;
   irregular?: IrregularTag | null; // update-0044
+  corrected?: boolean; // update-0109: time-in corrected by an owner or the GM
 };
 const clock = (ts: string) => new Date(ts).toLocaleTimeString("en-PH", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Manila" });
 const mins = (m: number) => (m >= 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${m} min`);

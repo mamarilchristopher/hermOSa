@@ -61,6 +61,7 @@ export function OnDutyFaces({ rows, faces, branches, nowHm, photos, tagDate, me 
                       {state === "missing" ? "Not in" : state === "waiting" ? "Not in yet" : state === "out" ? "Duty over" : "On duty"}
                     </span>
                     {r.time_in && <span className="face-status">{state === "out" ? range(r.time_in, r.time_out!) : `Since ${clock(r.time_in)}`}</span>}
+                    {r.corrected && <span className="face-note">Time-in corrected</span>}
                     {late > 0 && <span className="face-late">{lateText(late)} late</span>}
                     {r.irregular && !r.irregular.whole_day && <span className="face-note">Irregular<br />{irregularLabel(r.irregular)}{tagDate && <><br /><IrregularUndo id={r.irregular.id} /></>}</span>}
                     {r.in_distance_m != null && r.in_distance_m > 300 && photos && <span className="face-late">{r.in_distance_m >= 1000 ? `${(r.in_distance_m / 1000).toFixed(1)} km` : `${r.in_distance_m} m`} away</span>}

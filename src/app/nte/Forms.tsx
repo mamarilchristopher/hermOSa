@@ -3,9 +3,9 @@ import Link from "next/link";
 import { useActionState, useEffect, useRef, useState, type MouseEvent } from "react";
 import { createClient } from "@/lib/supabase/browser";
 import { nteDeadline } from "@/lib/nte";
-import { explainNte, issueLateIr, pingNte, reviewNte, voidNte, type ActionState } from "./actions";
+import { correctTimeIn, explainNte, issueLateIr, pingNte, reviewNte, voidNte, type ActionState } from "./actions";
 import { pick } from "@/lib/decision";
-import { IconBell, IconX } from "@/components/Icons";
+import { IconBell, IconClock, IconX } from "@/components/Icons";
 
 function Msg({ s }: { s: ActionState }) {
   if (s?.error) return <div className="notice error">{s.error}</div>;
@@ -186,5 +186,57 @@ export function IssueLateIrForm({ employee, month, question }: { employee: strin
         </form>
       )}
     </div>
+  );
+}
+
+/**
+ * Owners and the GM (update-0109, CHRIS Dec 2): correct a recorded time-in when the clock got it wrong or they forgot to tap.
+ * On an NTE card the person and day are fixed; on the Time page they're picked (people + max date).
+ */
+export function CorrectTimeInForm({ employee, date, current, people, maxDate, startOpen, suggest }: {
+  employee?: string; date?: string; current?: string | null;
+  people?: { id: string; name: string }[]; maxDate?: string; startOpen?: boolean;
+  /** The time-in photo's own time (CHRIS Dec 2: delayed uploads). One tap saves it. */
+  suggest?: { time: string; label: string; reason: string };
+}) {
+  const [s, action, pending] = useActionState(correctTimeIn, undefined);
+  const [open, setOpen] = useState(!!startOpen);
+  if (s?.ok && !people) return <span className="small ok-text">{s.ok}</span>;
+  if (!open) return (
+    <div className="row-buttons">
+      {suggest && (
+        <form action={action} style={{ display: "contents" }}>
+          <input type="hidden" name="employee" value={employee} /><input type="hidden" name="date" value={date} />
+          <input type="hidden" name="time" value={suggest.time} /><input type="hidden" name="reason" value={suggest.reason} />
+          <button className="small" disabled={pending}><IconClock />{pending ? "Saving…" : `Use photo time (${suggest.label})`}</button>
+        </form>
+      )}
+      <button type="button" className="secondary small" onClick={() => setOpen(true)}>{suggest ? "Other time" : <><IconClock />Correct time-in</>}</button>
+      {s?.error && <span className="field-error">{s.error}</span>}
+    </div>
+  );
+  return (
+    <form action={action} className="time-fix" key={s?.at}>
+      {!people && <><input type="hidden" name="employee" value={employee} /><input type="hidden" name="date" value={date} /></>}
+      <p className="small time-fix-head"><strong>Correct time-in</strong>{current ? <> · recorded {current}</> : null}</p>
+      <div className="time-fix-row">
+        {people && (
+          <select name="employee" required defaultValue="" aria-label="Employee">
+            <option value="" disabled>Who…</option>
+            {people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+          </select>
+        )}
+        {people && <input type="date" name="date" required max={maxDate} defaultValue={maxDate} aria-label="Day" />}
+        <label className="time-fix-time"><span className="small muted">Real time-in</span><input type="time" name="time" required aria-label="Real time-in" /></label>
+      </div>
+      <input name="reason" maxLength={500} required minLength={3} defaultValue="System error" placeholder="Why (e.g. biometric shows 10:05)" aria-label="Reason" />
+      <div className="row-buttons">
+        <button className="small" disabled={pending}>{pending ? "Saving…" : "Save corrected time"}</button>
+        {!startOpen && <button type="button" className="secondary small" onClick={() => setOpen(false)}>Back</button>}
+      </div>
+      <p className="small muted" style={{ margin: 0 }}>Late minutes, the Late NTE and draft payslips recalculate. The original time is kept, and the employee is notified.</p>
+      {s?.error && <span className="field-error">{s.error}</span>}
+      {s?.ok && <span className="small ok-text">{s.ok}</span>}
+    </form>
   );
 }

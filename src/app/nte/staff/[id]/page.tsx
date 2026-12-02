@@ -1,14 +1,14 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
-import { requireAccess } from "@/lib/access";
+import { canApprove, requireAccess } from "@/lib/access";
 import { TopBar, preloadTopBar } from "@/components/TopBar";
 import { manilaToday } from "@/lib/dates";
 import { monthLabel } from "@/lib/insights";
 import { dayLabel } from "@/lib/homeGlance";
 import { timeLabel } from "@/lib/schedule";
 import { firstName, irReason, IR_MINUTES_DEFAULT, IR_NTE_COUNT, nteCount, nteId, type NteList } from "@/lib/nte";
-import { IssueLateIrForm, NteDeadline, NteProofs, PingNteButton, ReviewNteForm, VoidNteForm } from "../../Forms";
+import { CorrectTimeInForm, IssueLateIrForm, NteDeadline, NteProofs, PingNteButton, ReviewNteForm, VoidNteForm } from "../../Forms";
 import { photoUrls } from "@/lib/photos";
 import { Uid } from "@/components/Uid";
 
@@ -41,6 +41,29 @@ export default async function StaffNtePage({ params, searchParams }: { params: P
   const open = ntes.filter((n) => n.state === "OPEN" && !n.ir_id).map((n) => n.id);
   const { data: pingRows } = open.length ? await supabase.from("late_ntes").select("id, ping_count, last_ping_at").in("id", open) : { data: null };
   const pings = new Map((pingRows ?? []).map((r: { id: string; ping_count: number; last_ping_at: string | null }) => [r.id, r]));
+  // Time-in corrections (update-0109): owners and the GM can fix the recorded time; the note shows what changed.
+  const canFix = canApprove(access, null);
+  const live = ntes.filter((n) => n.state !== "VOID").map((n) => n.id);
+  const { data: fixRows } = live.length ? await supabase.from("late_ntes").select("id, punch_id, correction_note").in("id", live) : { data: null };
+  const fixRowsT = (fixRows ?? []) as { id: string; punch_id: string | null; correction_note: string | null }[];
+  const fixes = new Map(fixRowsT.filter((r) => r.correction_note).map((r) => [r.id, r.correction_note!]));
+  // CHRIS Dec 2: CMAs time in with a photo of the clinic biometric. When the photo was taken well before the app received it
+  // (weak signal, retry), show both times and offer "Use photo time". photo_taken_at comes from the photo itself (update-0097).
+  const punchIds = fixRowsT.map((r) => r.punch_id).filter((x): x is string => !!x);
+  const { data: punchRows } = canFix && punchIds.length ? await supabase.from("time_punches").select("id, punched_at, photo_taken_at, photo_path").in("id", punchIds) : { data: null };
+  const punchById = new Map(((punchRows ?? []) as { id: string; punched_at: string; photo_taken_at: string | null; photo_path: string | null }[]).map((r) => [r.id, r]));
+  const inPhotos = await photoUrls(supabase, [...punchById.values()].map((r) => r.photo_path).filter((x): x is string => !!x), "timeclock");
+  const hm = (ts: string) => new Date(ts).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Manila" });
+  const clockText = (ts: string) => new Date(ts).toLocaleTimeString("en-PH", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Manila" });
+  const punchOf = (id: string) => { const pid = fixRowsT.find((r) => r.id === id)?.punch_id; return pid ? punchById.get(pid) : undefined; };
+  /** The photo's own time, when it's 5+ minutes before the app received it on the same day. */
+  const photoGap = (id: string, day: string) => {
+    const p = punchOf(id);
+    if (!p?.photo_taken_at) return null;
+    const gap = Math.round((Date.parse(p.punched_at) - Date.parse(p.photo_taken_at)) / 60000);
+    const sameDay = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Manila" }).format(new Date(p.photo_taken_at)) === day;
+    return gap >= 5 && sameDay ? { taken: p.photo_taken_at, gap } : null;
+  };
   if (list.ntes.length > 0 && ntes.length === 0) notFound();
   const counted = ntes.filter((n) => n.state !== "VOID" && n.state !== "ACCEPTED"); // accepted reasons don't count (update-0067)
   const notInIr = counted.filter((n) => !n.ir_id);
@@ -92,6 +115,23 @@ export default async function StaffNtePage({ params, searchParams }: { params: P
                     {n.state === "OPEN" && !n.ir_id && <NteDeadline n={n} />}
                     {n.state === "OPEN" && !n.ir_id && <PingNteButton id={n.id} name={first} count={pings.get(n.id)?.ping_count} last={pings.get(n.id)?.last_ping_at} />}
                     {n.state === "VOID" && <p className="small muted" style={{ margin: 0 }}>Doesn&apos;t count: {n.void_reason}</p>}
+                    {fixes.get(n.id) && <p className="small muted" style={{ margin: 0 }}>{fixes.get(n.id)}</p>}
+                    {canFix && (() => {
+                      const p = punchOf(n.id), g = n.state !== "VOID" ? photoGap(n.id, n.work_date) : null, url = p?.photo_path ? inPhotos.get(p.photo_path) : undefined;
+                      return (url || g) ? (
+                        <div className="nte-photo-time">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          {url && <a href={url} target="_blank" rel="noreferrer" className="nte-proof-thumb done"><img src={url} alt="Time-in photo" /></a>}
+                          <span className="small">{url && <><strong>Time-in photo</strong><br /></>}
+                            {g ? <><span className="late">Photo taken {clockText(g.taken)}</span>, received by the app {clockText(p!.punched_at)} ({g.gap} min later). The upload was probably delayed.</> : p ? <>Taken and received at {clockText(p.punched_at)}.</> : null}</span>
+                        </div>
+                      ) : null;
+                    })()}
+                    {canFix && n.state !== "VOID" && (() => {
+                      const g = photoGap(n.id, n.work_date);
+                      return <CorrectTimeInForm employee={n.employee_id} date={n.work_date} current={timeLabel(n.time_in)}
+                        suggest={g ? { time: hm(g.taken), label: clockText(g.taken), reason: `Time-in photo taken at ${clockText(g.taken)}; the upload was delayed until ${clockText(punchOf(n.id)!.punched_at)}.` } : undefined} />;
+                    })()}
                   </div>
                   {n.state !== "VOID" && !n.ir_id && <VoidNteForm id={n.id} />}
                 </li>
