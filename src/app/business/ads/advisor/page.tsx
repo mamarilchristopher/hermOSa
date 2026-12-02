@@ -18,6 +18,9 @@ import PH from "@/data/phMarket.json";
 import { ApproveChip } from "./ApproveChip";
 import { OpenOnHash } from "./OpenOnHash";
 import { TaskChip } from "./TaskChip";
+import { MoveCard, MovesLeft } from "./MoveCard";
+import { liveOverlay } from "@/lib/adsLive";
+import { IconCheckCircle, IconWarning } from "@/components/Icons";
 import { budgetSteps, locationPick, pauseSteps, remakeSteps, settingsPlan, versionSteps, type LocationPick, type SetRow, type Trade } from "@/lib/adsSteps";
 import { AddressBox } from "./AddressBox";
 import { AUDIENCE_DATA } from "@/lib/adsWeigh";
@@ -55,6 +58,8 @@ export default async function AdAdvisor() {
     supabase.from("services").select("id, name"),
   ]);
   const feed = feedData as Feed | null;
+  // Live check (v0.107.3): Meta's current settings replace the feed's last known ones when the Meta token is set.
+  const liveP = feed?.ok ? startNow(liveOverlay(feed, addDays(today, -14))) : null;
   if (error || !feed?.ok) {
     return (<><TopBar access={access} /><main className="business ads"><div className="biz-head"><h1>Ad advisor</h1></div>
       <div className="notice info">{error?.code === "PGRST202" ? "The owner needs to run update-0099 in Supabase first." : "The ad feed couldn't load. Try again in a moment."}</div></main></>);
@@ -95,6 +100,7 @@ export default async function AdAdvisor() {
     else shares.set(code, NOV_SHARES[code]);
   }
 
+  const live = liveP ? await liveP : { on: false, ok: false, at: null, sets: 0 };
   const res = advise({ feed, today, sales, shares, plan: planMap() });
   const lines = res.lines;
   const pb = PLAYBOOK;
@@ -161,25 +167,25 @@ export default async function AdAdvisor() {
       if (sp?.method === "hold") {
         const rest = g.filter((x) => x.check !== "age" && x.check !== "gender").map((x) => x.title);
         const title = [...rest, "Keep its audience for now"].join(" · ");
-        return { id: g.map((x) => x.id).join("+"), tone: rest.length ? "warn" : "info", tag: f.tag, kind: "Rule vs data", title, short: f.name ? `"${f.name}"` : f.short,
+        return { id: g.map((x) => x.id).join("+"), checkable: SETTINGS.has(f.check), tone: rest.length ? "warn" : "info", tag: f.tag, kind: "Rule vs data", title, short: f.name ? `"${f.name}"` : f.short,
           why: g.map((x) => x.why).join(" "), approve: g.map((x) => x.approve).join("; "), action, go: go(f.target), ...extra };
       }
       // A close call: the audience fix is tested on a copy first.
       if (sp?.method === "copy") {
         const title = g.map((x) => (x.check === "gender" || x.check === "age" ? `Test: ${x.title.charAt(0).toLowerCase()}${x.title.slice(1)}` : x.title)).join(" · ");
-        return { id: g.map((x) => x.id).join("+"), tone: "warn", tag: f.tag, kind: "Test first", title, short: f.name ? `"${f.name}"` : f.short,
+        return { id: g.map((x) => x.id).join("+"), checkable: false, tone: "warn", tag: f.tag, kind: "Test first", title, short: f.name ? `"${f.name}"` : f.short,
           why: g.map((x) => x.why).join(" "), approve: g.map((x) => x.approve).join("; "), action, go: go(f.target), ...extra };
       }
-      if (g.length === 1) return { id: f.id, tone: f.sev, tag: f.tag, kind: KIND[f.check], title: f.title, short: f.short, why: f.why, approve: f.approve, action, go: go(f.target), ...extra };
+      if (g.length === 1) return { id: f.id, checkable: SETTINGS.has(f.check), tone: f.sev, tag: f.tag, kind: KIND[f.check], title: f.title, short: f.short, why: f.why, approve: f.approve, action, go: go(f.target), ...extra };
       const name = f.name;
       return {
-        id: g.map((x) => x.id).join("+"), tone: g.some((x) => x.sev === "bad") ? "bad" : "warn", tag: f.tag, kind: `${g.length} fixes, one ad set`,
+        id: g.map((x) => x.id).join("+"), checkable: g.every((x) => SETTINGS.has(x.check)), tone: g.some((x) => x.sev === "bad") ? "bad" : "warn", tag: f.tag, kind: `${g.length} fixes, one ad set`,
         title: g.map((x) => x.title).join(" · "), short: name ? `"${name}"` : f.short, why: g.map((x) => x.why).join(" "),
         approve: g.map((x) => x.approve).join("; "), action, go: go(f.target), ...extra,
       };
     }),
     ...lines.filter((l) => ["RAISE", "TEST", "CUT", "OFF", "START"].includes(l.action)).map((l) => ({
-      id: `budget-${l.key}-${l.newBudget}`, tone: ["CUT", "OFF"].includes(l.action) ? "down" : "up", tag: tag(l),
+      id: `budget-${l.key}-${l.newBudget}`, checkable: l.action !== "START", tone: ["CUT", "OFF"].includes(l.action) ? "down" : "up", tag: tag(l),
       kind: l.action === "TEST" ? "Budget test" : l.action === "START" ? "Start" : l.action === "OFF" ? "Turn off" : l.action === "CUT" ? "Budget cut" : "Budget raise",
       title: l.action === "OFF" ? "Turn off" : `${peso(l.budget)} → ${peso(l.newBudget)}/day`,
       short: l.roas7 === null ? "No spend this week" : `ROAS ${xr(l.roas7)} this week · ${xr(l.roasP7)} last week`, why: l.why,
@@ -189,17 +195,17 @@ export default async function AdAdvisor() {
       steps: budgetSteps({ name: l.budgetSource === "campaign" ? (l.adsets[0]?.campaign ?? tag(l)) : (l.adsets[0]?.name ?? tag(l)), level: l.budgetSource, from: l.budget, to: l.newBudget, off: l.action === "OFF" }),
     })),
     ...losers.map(({ l, a }) => ({
-      id: `pause-${a.id}`, tone: "bad", tag: tag(l), kind: "Pause ad", title: `Pause "${a.name}"`,
+      id: `pause-${a.id}`, checkable: true, tone: "bad", tag: tag(l), kind: "Pause ad", title: `Pause "${a.name}"`,
       short: `${a.cpc14 === null ? "No chats" : `₱${a.cpc14.toFixed(0)}* a chat`} · ${vat(a.t14.spend)} in 14 days`, why: a.why,
       approve: `${tag(l)}: pause ad "${a.name}"`, action: "Pause ad", go: go({ kind: "ad", id: a.id, cid: a.cid, view: "list" }), steps: pauseSteps(a.name),
     })),
     ...fatigued.map(({ l, a }) => ({
-      id: `remake-${a.id}`, tone: "bad", tag: tag(l), kind: "Pause + remake", title: `Remake "${a.name}"`,
+      id: `remake-${a.id}`, checkable: false, tone: "bad", tag: tag(l), kind: "Pause + remake", title: `Remake "${a.name}"`,
       short: `₱${(a.cpc14 ?? 0).toFixed(0)}* a chat vs its best ₱${(a.baseline ?? 0).toFixed(0)}*`, why: a.why,
       approve: `${tag(l)}: pause and remake ad "${a.name}"`, action: "Open ad", go: go({ kind: "ad", id: a.id, cid: a.cid, view: "edit" }), steps: remakeSteps(a.name),
     })),
     ...tiring.map(({ l, a }) => ({
-      id: `tiring-${a.id}`, tone: "warn", tag: tag(l), kind: "Add new versions", title: `Freshen "${a.name}"`,
+      id: `tiring-${a.id}`, checkable: false, tone: "warn", tag: tag(l), kind: "Add new versions", title: `Freshen "${a.name}"`,
       short: "Add 1–2 new versions; keep it running", why: a.why,
       approve: `${tag(l)}: add 1–2 new versions next to ad "${a.name}"`, action: "Add versions", go: go({ kind: "adset", id: a.sid, cid: a.cid, view: "ads" }), steps: versionSteps(a.name),
     })),
@@ -211,6 +217,8 @@ export default async function AdAdvisor() {
   const nextReview = lines.map((l) => l.nextReview).filter((d) => d > today).sort()[0] ?? null;
   const learning = lines.flatMap((l) => l.adsets).filter((s) => s.learnShort).length;
   const stale = res.staleDays !== null && res.staleDays >= 2;
+  const checkedAt = live.at ? new Date(live.at).toLocaleString("en-US", { timeZone: "Asia/Manila", hour: "numeric", minute: "2-digit" }) : null;
+  const oldData = !live.ok && (feed.source === "seed" || !feed.source || stale);
   const loaded = feed.loaded_at ? new Date(feed.loaded_at).toLocaleString("en-US", { timeZone: "Asia/Manila", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : null;
   const counts = (["WINNER", "STEADY", "NEW", "TIRING", "FATIGUED", "LOSER"] as const).map((k) => ({ k, n: byState(k).length })).filter((x) => x.n > 0);
 
@@ -245,6 +253,7 @@ export default async function AdAdvisor() {
             {res.lastDate ? <>Meta data to <b>{fmtDay(res.lastDate)}</b></> : "No Meta data yet"}
             {loaded ? <> · loaded {loaded}</> : null}
             {feed.source === "seed" || !feed.source ? " · starting figures" : stale ? ` · ${res.staleDays} days late` : " · daily"}
+            {live.ok && checkedAt ? <> · settings checked live {checkedAt}</> : null}
           </span>
         </div>
 
@@ -288,15 +297,24 @@ export default async function AdAdvisor() {
 
         <section className="card adv-moves-card">
           <div className="adv-h">
-            <h2>This week&apos;s moves <small>{moves.length ? `${moves.length} to OK` : "nothing to change"}</small></h2>
+            <h2>Today&apos;s moves <small>{moves.length ? <MovesLeft ids={moves.map((m) => m.id)} keep={live.ok ? moves.filter((m) => m.checkable).map((m) => m.id) : []} /> : "nothing to change"}</small></h2>
             <span className="small muted">Each card says exactly what to set. Hand it to anyone: Copy steps sends the link, the values and the clicks. Or tap Approve to have Claude do it after you OK a preview.</span>
           </div>
+          {live.ok ? (
+            <p className="adv-checked"><IconCheckCircle size={16} /> Checked with Meta at {checkedAt}. A card drops off on its own once Meta has the change, so this list is only what&apos;s left.</p>
+          ) : live.on ? (
+            <p className="adv-checked warn"><IconWarning size={16} /> Meta didn&apos;t answer just now{live.error ? ` (${live.error})` : ""}, so these cards use Meta data to {res.lastDate ? fmtDay(res.lastDate) : "the last load"}. Refresh to try again.</p>
+          ) : oldData ? (
+            <p className="adv-checked warn"><IconWarning size={16} /> These cards use Meta data to {res.lastDate ? fmtDay(res.lastDate) : "the last load"}. Anything changed in Meta after that still shows here until the daily Meta feed is on (owner&apos;s To-Do). Tick Done on what you&apos;ve already fixed.</p>
+          ) : (
+            <p className="adv-checked"><IconCheckCircle size={16} /> Rebuilt from Meta data to {res.lastDate ? fmtDay(res.lastDate) : "the last load"}. A card drops off once the daily data shows the change.</p>
+          )}
           {moves.length === 0 ? (
             <p className="adv-calm">Every line is holding. Leave budgets alone so Meta keeps learning; next review {nextReview ? fmtDay(nextReview) : "today"}.</p>
           ) : (
             <div className="adv-moves">
               {moves.map((m) => (
-                <article key={m.id} className={`adv-move ${m.tone}`}>
+                <MoveCard key={m.id} id={m.id} tone={m.tone} title={m.title} tag={m.tag} checkable={m.checkable} liveOk={live.ok}>
                   <div className="adv-move-top"><span className="adv-kind">{m.kind}</span><span className="adv-tag">{m.tag}</span></div>
                   <div className="adv-move-title">{m.title}{m.delta !== undefined && m.delta !== null && Number.isFinite(m.delta) && <Chg c={m.delta} />}</div>
                   <div className="adv-move-short">{m.short}</div>
@@ -323,7 +341,7 @@ export default async function AdAdvisor() {
                     {m.steps && <details className="adv-why2 adv-steps"><summary>Steps ({m.steps.length})</summary><ol>{m.steps.map((x) => <li key={x}>{x}</li>)}</ol></details>}
                     <details className="adv-why2"><summary>Why</summary><p>{m.why}</p></details>
                   </div>
-                </article>
+                </MoveCard>
               ))}
             </div>
           )}
@@ -601,7 +619,7 @@ function groupFixes(fs: Finding[]) {
   return out;
 }
 
-type Move = { id: string; tone: string; tag: string; kind: string; title: string; short: string; why: string; approve: string; delta?: number | null; action: string; go: { href: string; external: boolean } | null; rows?: SetRow[]; steps?: string[]; location?: LocationPick | null; branch?: string; how?: string; trade?: Trade[]; weighed?: string };
+type Move = { id: string; checkable: boolean; tone: string; tag: string; kind: string; title: string; short: string; why: string; approve: string; delta?: number | null; action: string; go: { href: string; external: boolean } | null; rows?: SetRow[]; steps?: string[]; location?: LocationPick | null; branch?: string; how?: string; trade?: Trade[]; weighed?: string };
 
 /** The task as text to send to whoever does it: link, values to set, numbered steps. */
 function taskText(m: Move) {

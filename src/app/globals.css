@@ -3200,3 +3200,20 @@ a.call-chip:hover { border-color: var(--gold); background: var(--gold-soft); }
 a.glance-pending-link { display: inline-flex; align-items: center; gap: 4px; min-height: 36px; font-size: 0.85rem; padding: 6px 14px; text-decoration: none; border: 1.5px solid color-mix(in srgb, var(--warn) 35%, transparent); box-shadow: var(--shadow-sm); cursor: pointer; transition: border-color 0.15s, transform 0.1s; }
 @media (hover: hover) { a.glance-pending-link:hover { border-color: var(--warn); } }
 a.glance-pending-link:active { transform: translateY(1px); }
+
+/* v0.107.3 Ad advisor: live check line, folded Done cards, "ticked but Meta still old" */
+.adv-checked { display: flex; gap: 8px; align-items: flex-start; margin: 0 0 12px; padding: 8px 12px; border-radius: var(--radius); background: var(--good-bg); color: var(--ink); font-size: 0.85rem; line-height: 1.4; }
+.adv-checked .ic { flex: none; margin-top: 1px; color: var(--good); }
+.adv-checked.warn { background: var(--warn-bg, rgba(214, 150, 40, 0.12)); }
+.adv-checked.warn .ic { color: var(--warn); }
+.adv-moves .adv-folded { order: 1; grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-top: 1px solid var(--line); box-shadow: none; background: var(--surface-2, var(--surface)); opacity: 0.85; }
+.adv-moves .adv-folded:hover { transform: none; box-shadow: none; opacity: 1; }
+.adv-folded-ic { flex: none; color: var(--good); }
+.adv-folded-t { flex: 1 1 auto; min-width: 0; font-size: 0.85rem; color: var(--muted); overflow-wrap: anywhere; }
+.adv-folded-t b { color: var(--good); }
+.adv-folded-t small { display: block; font-size: 0.72rem; }
+button.adv-undo { flex: none; min-height: 32px; padding: 4px 12px; font-size: 0.8rem; font-weight: 700; border-radius: 999px; background: transparent; border: 1px solid var(--line); color: var(--ink); box-shadow: none; }
+button.adv-undo:hover { background: var(--viz-track); }
+.adv-move.adv-still { border-top-color: var(--warn); }
+.adv-still-note { display: flex; gap: 6px; align-items: flex-start; padding: 6px 10px; border-radius: 8px; background: var(--warn-bg, rgba(214, 150, 40, 0.12)); font-size: 0.8rem; font-weight: 700; color: var(--ink); }
+.adv-still-note .ic { flex: none; color: var(--warn); }
