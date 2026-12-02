@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { isPreV1, preV1Suffix, v1Index, V1_FROM } from "@/lib/v1";
-import { resolvePeriod } from "@/lib/insights";
+import { isPreV1, preV1Suffix, v1Index, V1_FROM } from "../../src/lib/v1";
+import { resolvePeriod } from "../../src/lib/insights";
 
 describe("v1 cut-over (Dec 1, 2026)", () => {
   it("marks days and months before Dec 1 as pre-v1", () => {
