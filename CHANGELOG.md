@@ -8,6 +8,7 @@ Before launch the numbering was **v0.NN.P**: NN = the latest database update (`u
 
 | Version | Date (Manila) | Needs SQL | What changed |
 | --- | --- | --- | --- |
+| 1.3.9 | Dec 4, 2026 | Yes (update-0118) | Bookings: each booking is tagged with the Facebook ad the client messaged from, with no extra work for CSRs (Messenger tells Hermosa OS which ad started the chat; the booking's Facebook name and branch are matched to it). Bookings shows "From ad: …" to CSRs, owners and the GM; no message text is stored. New public privacy policy page at hermosaos.com/privacy (needed for Meta) |
 | 1.3.8 | Dec 4, 2026 | Yes (update-0120) | Service log: down payment services are now named "Downpayment: <Service>" (Hiko DP is now "Downpayment: Hiko") and sit right after the top sellers in the Service list, so they are easy to find. Past entries keep their service, shown with the new name |
 | 1.3.7 | Dec 4, 2026 | No | Home (owners, GM and branch managers): the red "entries look logged twice" alert now sits at the very top of Home whenever the Service log has entries that look logged twice in the last 7 days, with a Check the first one button that opens the entry; it disappears once they are fixed |
 | 1.3.5 | Dec 4, 2026 | No | Service log: the "entries look logged twice" check is now a red alert with a warning icon and a Check the first one button, so it stands out (same check as before) |
