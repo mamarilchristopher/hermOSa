@@ -49,7 +49,8 @@ describe("photos due", () => {
     await timeIn();
     expect((await db.rpc(staff, "aal1", "can_log_services_now", []))).toBe(true);
     await timeOut();
-    expect((await log(staff, "aal1", ["WAIVER", "WAIVER", "BEFORE", "AFTER"])).error).toBe("NOT_TIMED_IN");
+    // update-0115 (CHRIS Dec 3): timed in today, so still allowed after timing out
+    expect((await db.rpc(staff, "aal1", "can_log_services_now", []))).toBe(true);
     await timeIn();
     expect((await db.rpc(gm, "aal1", "can_log_services_now", []))).toBe(true);
   });

@@ -289,7 +289,7 @@ export default async function ServiceLog({ searchParams }: { searchParams: Promi
         )}
 
         {canLog && (onDuty === false ? (
-          <div className="notice info">Time in first to add services. Only staff who are timed in today can add to the Service log. <Link href="/time">Go to Time clock</Link></div>
+          <div className="notice info">Time in first to add services. Only staff who timed in today can add to the Service log (you can still add entries after you time out). <Link href="/time">Go to Time clock</Link></div>
         ) : (services ?? []).length === 0 || employees.length === 0 ? (
           <div className="notice info">
             {employees.length === 0 ? <>Add the branch&apos;s staff first on <Link href="/people">Employees</Link>. </> : null}
