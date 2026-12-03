@@ -8,6 +8,7 @@ Before launch the numbering was **v0.NN.P**: NN = the latest database update (`u
 
 | Version | Date (Manila) | Needs SQL | What changed |
 | --- | --- | --- | --- |
+| 1.3.4 | Dec 4, 2026 | No | View as: Bookings today shows the staff member's side as if they had already timed in: the branch they timed in at today, or their home branch if they haven't timed in yet |
 | 1.3.3 | Dec 4, 2026 | No | View as: Bookings today on a staff member's Home now shows only what they see themselves (the branch they timed in at today, or nothing before they time in), instead of every branch |
 | 1.3.2 | Dec 4, 2026 | Yes (update-0119) | Service log: a down payment (DP) entry now follows the DP rule. The DP itself is saved with no commission, and the commission is earned on the service day, when "This is the balance after a DP" is ticked. The entry form shows this before saving |
 | 1.3.1 | Dec 3, 2026 | No | Tardiness dashboard: below 85% on time, the on-time ring now shows the late share in solid red with a red number, so a lower rate always looks worse (0% is a full red ring; before, 0% looked plain grey and calmer than 67%) |

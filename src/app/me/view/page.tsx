@@ -60,13 +60,15 @@ export default async function ViewAsPage({ searchParams }: { searchParams: Promi
   const todayCents = ((todayLines ?? []) as { amount_cents: number }[]).reduce((s, l) => s + Number(l.amount_cents), 0);
   // v1.3.3 (CHRIS Dec 4): View as reads with the owner's access, so apply the viewed person's Bookings rule here
   // (update-0116): CSRs, owners and the GM see every branch; everyone else only today's time-in branch (plus a branch
-  // they manage). Before they time in, none.
+  // they manage). v1.3.4 (CHRIS Dec 4): View as shows their side as if they had already timed in, so someone who
+  // hasn't timed in yet is shown at their home branch.
   const viewedBooker = v.roles.some((r) => r.role === "CSR" || r.role === "OWNER" || (r.role === "MANAGER" && r.branch_id === null));
   const { data: punches } = !viewedBooker && v.employee
     ? await supabase.from("time_punches").select("branch_id").eq("employee_id", v.employee.id).eq("work_date", today).eq("kind", "IN")
     : { data: [] };
+  const timedInAt = ((punches ?? []) as { branch_id: string }[]).map((p) => p.branch_id);
   const viewedBranches = viewedBooker ? null : [...new Set([
-    ...((punches ?? []) as { branch_id: string }[]).map((p) => p.branch_id),
+    ...(timedInAt.length ? timedInAt : v.employee ? [v.employee.branch_id] : []),
     ...v.roles.filter((r) => r.role === "MANAGER" && r.branch_id).map((r) => r.branch_id as string),
   ])];
   const todos: Todo[] = [];
