@@ -4,6 +4,7 @@ import { pick } from "@/lib/decision";
 import { addBooking, logFollowUp, setStatus } from "./actions";
 import { IconArrowRight, IconCheck, IconCheckCircle, IconPhoneSlash, IconWeek, IconX, IconXCircle } from "@/components/Icons";
 import type { ReactNode } from "react";
+import { ServiceCombo } from "@/components/ServiceCombo";
 
 /** v0.106.9: soft duotone icon on each status button. */
 const STATUS_ICON: Record<string, ReactNode> = {
@@ -27,8 +28,7 @@ export function AddBookingForm({ branches, today, min, max, services }: { branch
       {s?.ok && <div className="notice ok field">{s.ok}</div>}
       <label className="field half">Client name<input name="client" required maxLength={120} autoComplete="off" /></label>
       <label className="field half">Contact number<input name="contact" type="tel" maxLength={40} placeholder="Leave blank if none" autoComplete="off" /></label>
-      <label className="field half">Service<input name="services" required maxLength={200} list="booking-services" placeholder="Type to search the price list" onChange={(e) => onService(e.target.value)} /></label>
-      <datalist id="booking-services">{services.map((x) => <option key={x.name} value={x.name}>{x.price != null ? `₱${(x.price / 100).toLocaleString("en-PH")}` : ""}</option>)}</datalist>
+      <label className="field half">Service<ServiceCombo name="services" required maxLength={200} services={services} placeholder="Type to search the price list" onPick={onService} /></label>
       <label className="field half">Branch
         <select name="branch" required defaultValue="">
           <option value="" disabled>Choose…</option>

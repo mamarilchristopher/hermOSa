@@ -453,6 +453,8 @@ export default async function ServiceLog({ searchParams }: { searchParams: Promi
                       <div className="entry-by small muted">Entered by {who(l.created_by)} · {stamp(l.created_at)}</div>
                       {/* UX-12 (Nov 30): a waiting entry already shows its Waiting pill, so the line only shows once it's decided. */}
                       {l.state !== "PENDING" && <div className="entry-by small muted">{decidedLine(l)}</div>}
+                      {/* CHRIS Dec 3: the reject reason sat in the narrow right column and ran over the service name on phones. */}
+                      {l.state === "REJECTED" && l.decision_note && <div className="entry-reason small"><strong>Reason:</strong> {l.decision_note}</div>}
                     </div>
                     <div className="entry-staff">
                       {staff.length === 0 && <span className="small muted">No staff</span>}
@@ -481,7 +483,6 @@ export default async function ServiceLog({ searchParams }: { searchParams: Promi
                           {l.state === "APPROVED" ? "Approved" : l.state === "REJECTED" ? "Rejected" : "Waiting"}
                         </span>
                       )}
-                      {l.state === "REJECTED" && l.decision_note && <div className="small muted">{l.decision_note}</div>}
                     </div>
                     {((l.photos_due && l.state !== "REJECTED") || twins || (awaitingMe && seesFiles) || mainFor) && (
                       <div className="entry-wide entry-extra">
