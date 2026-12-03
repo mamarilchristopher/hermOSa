@@ -19,4 +19,9 @@ jobs:
           DB_URL: ${{ secrets.TESTAPP_DB_URL }}
         run: |
           set -euo pipefail
+          # Until the test app exists the secret is empty: skip quietly (a green run, no "Run failed" email).
+          if [ -z "${DB_URL:-}" ]; then
+            echo "::notice::Skipped: the TESTAPP_DB_URL secret is not set yet (the test app is not set up). Nothing was run."
+            exit 0
+          fi
           docker run --rm -e DB_URL -v "$PWD:/w" -w /w --entrypoint bash postgres:17 supabase/test-env/apply.sh
