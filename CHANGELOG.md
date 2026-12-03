@@ -8,6 +8,7 @@ Before launch the numbering was **v0.NN.P**: NN = the latest database update (`u
 
 | Version | Date (Manila) | Needs SQL | What changed |
 | --- | --- | --- | --- |
+| 1.3.7 | Dec 4, 2026 | No | Home (owners, GM and branch managers): the red "entries look logged twice" alert now sits at the very top of Home whenever the Service log has entries that look logged twice in the last 7 days, with a Check the first one button that opens the entry; it disappears once they are fixed |
 | 1.3.5 | Dec 4, 2026 | No | Service log: the "entries look logged twice" check is now a red alert with a warning icon and a Check the first one button, so it stands out (same check as before) |
 | 1.3.4 | Dec 4, 2026 | No | View as: Bookings today shows the staff member's side as if they had already timed in: the branch they timed in at today, or their home branch if they haven't timed in yet |
 | 1.3.3 | Dec 4, 2026 | No | View as: Bookings today on a staff member's Home now shows only what they see themselves (the branch they timed in at today, or nothing before they time in), instead of every branch |
