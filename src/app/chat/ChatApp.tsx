@@ -200,8 +200,11 @@ export function ChatApp({ me, initialRooms, people, initialRoom, management = fa
       })
       .subscribe();
     // Fallback if live updates drop (weak signal): refresh the list every 30 seconds.
-    const t = setInterval(() => { void refreshList(); }, 30000);
-    return () => { clearInterval(t); void supabase.removeChannel(ch); };
+    // v1.0.1 speed: only while the app is on screen, and once right away when it comes back.
+    const t = setInterval(() => { if (document.visibilityState === "visible") void refreshList(); }, 30000);
+    const onShow = () => { if (document.visibilityState === "visible") void refreshList(); };
+    document.addEventListener("visibilitychange", onShow);
+    return () => { clearInterval(t); document.removeEventListener("visibilitychange", onShow); void supabase.removeChannel(ch); };
   }, [supabase, me.id, refreshList, signPhotos, markRead, loadExtras]);
 
   // Back/forward buttons move between chats.

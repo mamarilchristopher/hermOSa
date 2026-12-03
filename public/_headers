@@ -1,0 +1,19 @@
+# Cloudflare static file headers (v1.0.1 speed). These files are served before the app runs, so next.config headers
+# don't reach them; without this, phones re-ask the server about every file on every visit.
+# Built code and styles: file names change with every update, so they can be kept for good.
+/_next/static/*
+  Cache-Control: public, max-age=31536000, immutable
+# PDF viewer library: only changes when we upgrade it.
+/pdfjs/*
+  Cache-Control: public, max-age=604800
+# Logos, icons and pictures: kept for a day, then checked again.
+/app-icons/*
+  Cache-Control: public, max-age=86400
+/hermosa-logo*
+  Cache-Control: public, max-age=86400
+/time-in-*
+  Cache-Control: public, max-age=86400
+/promo-models/*
+  Cache-Control: public, max-age=86400
+/forms/*
+  Cache-Control: public, max-age=86400

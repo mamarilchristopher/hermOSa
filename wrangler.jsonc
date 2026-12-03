@@ -3,5 +3,8 @@
   "name": "hermosa-os",
   "compatibility_date": "2026-11-01",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  // v1.0.1 speed: run the app in the Cloudflare data centre closest to the Supabase database (Singapore, AWS ap-southeast-1),
+  // so each page's database trips are short. Remove this line to go back to running near each visitor.
+  "placement": { "region": "aws:ap-southeast-1" },
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS" }
 }

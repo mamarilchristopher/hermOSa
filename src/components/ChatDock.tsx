@@ -117,10 +117,13 @@ export function ChatDock({ me }: { me: string }) {
   useEffect(() => {
     void loadOnline();
     const a = setInterval(() => { void loadOnline(); }, 30000);
-    const b = setInterval(() => { void load(); }, 30000);
+    // v1.0.1 speed: new messages arrive live below; this catch-up check only runs while the app is on screen.
+    const b = setInterval(() => { if (document.visibilityState === "visible") void load(); }, 30000);
     const read = () => { void load(); };
+    const onShow = () => { if (document.visibilityState === "visible") { void load(); void loadOnline(); } };
     addEventListener(CHAT_READ_EVENT, read);
-    return () => { clearInterval(a); clearInterval(b); removeEventListener(CHAT_READ_EVENT, read); };
+    document.addEventListener("visibilitychange", onShow);
+    return () => { clearInterval(a); clearInterval(b); removeEventListener(CHAT_READ_EVENT, read); document.removeEventListener("visibilitychange", onShow); };
   }, [load, loadOnline]);
   // Live: the database only sends messages from chats this person is in.
   useEffect(() => {

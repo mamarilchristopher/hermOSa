@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { IconBell } from "./Icons";
-import { loadInbox, markRead, type Inbox } from "@/app/inbox/actions";
+import { markRead, type Inbox } from "@/app/inbox/actions";
 import { IconText } from "./IconText";
 
 const when = (iso: string) => new Date(iso).toLocaleString("en-PH", { timeZone: "Asia/Manila", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
@@ -14,12 +14,24 @@ export function NotifBell() {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const path = usePathname();
-  const refresh = useCallback(() => { loadInbox().then(setInbox, () => {}); }, []);
+  // v1.0.1 speed: loaded with a plain request (never a server action, which would queue in front of the next page change),
+  // at most every 20 seconds when moving between pages, and only while the app is on screen.
+  const last = useRef(0);
+  const refresh = useCallback((force = true) => {
+    if (!force && Date.now() - last.current < 20000) return;
+    last.current = Date.now();
+    fetch("/api/inbox", { cache: "no-store" })
+      .then((r) => (r.ok ? (r.json() as Promise<Inbox>) : null))
+      .then((x) => { if (x && Array.isArray(x.todos)) setInbox(x); }, () => {});
+  }, []);
 
-  useEffect(() => { refresh(); setOpen(false); }, [path, refresh]);
+  useEffect(() => { refresh(false); setOpen(false); }, [path, refresh]);
   useEffect(() => {
-    const t = setInterval(refresh, 120000);
-    return () => clearInterval(t);
+    const visible = () => document.visibilityState === "visible";
+    const t = setInterval(() => { if (visible()) refresh(); }, 120000);
+    const onShow = () => { if (visible()) refresh(false); };
+    document.addEventListener("visibilitychange", onShow);
+    return () => { clearInterval(t); document.removeEventListener("visibilitychange", onShow); };
   }, [refresh]);
   useEffect(() => {
     if (!open) return;
@@ -34,7 +46,7 @@ export function NotifBell() {
   const unread = notices.filter((n) => !n.read).length;
   const count = todos.length + unread;
   const urgent = todos.some((t) => t.urgent);
-  const readOne = (id: string, read: boolean) => { if (!read) void markRead([id]).then(refresh); setOpen(false); };
+  const readOne = (id: string, read: boolean) => { if (!read) void markRead([id]).then(() => refresh()); setOpen(false); };
 
   return (
     <div className="bell" ref={box}>
@@ -56,7 +68,7 @@ export function NotifBell() {
           )}
           <div className="bell-head">
             <strong>Notifications</strong>
-            {unread > 0 && <button type="button" className="link-like small" onClick={() => void markRead(null).then(refresh)}>Mark all read</button>}
+            {unread > 0 && <button type="button" className="link-like small" onClick={() => void markRead(null).then(() => refresh())}>Mark all read</button>}
           </div>
           {notices.length === 0 ? <p className="small muted bell-empty">No notifications yet.</p> : (
             <ul className="bell-list">
