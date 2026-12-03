@@ -16,7 +16,6 @@ import { ChatAlerts } from "./ChatAlerts";
 import { ChatDock } from "./ChatDock";
 import { PhotoViewer } from "./PhotoViewer";
 import { NotifyRequired } from "./Hermosapp";
-import { manilaToday } from "@/lib/dates";
 import { menuFor, type MenuGrant } from "@/lib/hubs";
 
 const ROLE_LABEL: Record<string, string> = {
@@ -49,7 +48,8 @@ const loadTopBar = cache(async (access: Access) => {
     // UX-15 (Nov 30): the person's own job title (e.g. "Senior CMA") instead of the system role name "Clinician".
     supabase.from("employees").select("position").eq("app_user_id", access.user_id).limit(1).maybeSingle(),
     // Timed in right now (last punch today is IN): phone notifications are required (CHRIS Nov 26, red reminder).
-    supabase.from("time_punches").select("kind").eq("user_id", access.user_id).eq("work_date", manilaToday()).order("punched_at", { ascending: false }).limit(1).maybeSingle(),
+    // update-0114: a shift past midnight is one shift, so look at the last punch of the last 20 hours, not just today's.
+    supabase.from("time_punches").select("kind").eq("user_id", access.user_id).gte("punched_at", new Date(Date.now() - 20 * 3600_000).toISOString()).order("punched_at", { ascending: false }).limit(1).maybeSingle(),
   ]);
   const timedIn = (lastPunch as { kind?: string } | null)?.kind === "IN";
   const myPhoto = (meRow as { photo_path?: string | null } | null)?.photo_path ?? null;

@@ -28,9 +28,15 @@ export default async function TimePage() {
   const cutStart = Number(today.slice(8)) <= 15 ? `${today.slice(0, 7)}-01` : `${today.slice(0, 7)}-16`;
 
   const { data: me } = await supabase.from("employees").select("id, branch_id").eq("app_user_id", access.user_id).eq("active", true).order("created_at").limit(1).maybeSingle();
+  // update-0114 (CHRIS Dec 3): a shift past midnight (CSR 5 PM to 1 AM) is one shift. Still timed in from a time-in in the
+  // last 20 hours = still on that day's shift, so its time-in stays on screen and Time out closes it.
+  const { data: lastPunch } = me
+    ? await supabase.from("time_punches").select("kind, work_date").eq("employee_id", me.id).gte("punched_at", new Date(Date.now() - 20 * 3600_000).toISOString()).order("punched_at", { ascending: false }).limit(1).maybeSingle()
+    : { data: null };
+  const shiftDay = lastPunch?.kind === "IN" && lastPunch.work_date < today ? lastPunch.work_date as string : today;
   const [{ data: shift }, { data: punches, error: punchErr }, duty, att, { data: locs }] = await Promise.all([
-    me ? supabase.from("shifts").select("is_off, branch_id, start_time, end_time").eq("employee_id", me.id).eq("work_date", today).eq("state", "PUBLISHED").maybeSingle() : Promise.resolve({ data: null }),
-    me ? supabase.from("time_punches").select("kind, punched_at, branch_id").eq("employee_id", me.id).eq("work_date", today).order("punched_at") : Promise.resolve({ data: [], error: null }),
+    me ? supabase.from("shifts").select("is_off, branch_id, start_time, end_time").eq("employee_id", me.id).eq("work_date", shiftDay).eq("state", "PUBLISHED").maybeSingle() : Promise.resolve({ data: null }),
+    me ? supabase.from("time_punches").select("kind, punched_at, branch_id").eq("employee_id", me.id).eq("work_date", shiftDay).order("punched_at") : Promise.resolve({ data: [], error: null }),
     manager ? supabase.rpc("on_duty", { p_date: today }) : Promise.resolve({ data: [] }),
     manager ? supabase.rpc("attendance", { p_start: cutStart, p_end: cutoffEnd(today) }) : Promise.resolve({ data: [] }),
     manager ? supabase.from("branches").select("id, lat").eq("kind", "CLINIC") : Promise.resolve({ data: [] }),
@@ -47,7 +53,8 @@ export default async function TimePage() {
   const homeWfh = !!short.find((b) => b.id === me?.branch_id)?.wfh;
   const pickable = short.filter((b) => !b.wfh || homeWfh);
   const start = shift?.start_time?.slice(0, 5);
-  const status = !me ? "" : isIn ? `You're in since ${clock(mine.filter((p) => p.kind === "IN").at(-1)!.punched_at)}.`
+  const overnight = shiftDay !== today;
+  const status = !me ? "" : isIn ? `You're in since ${clock(mine.filter((p) => p.kind === "IN").at(-1)!.punched_at)}${overnight ? ` (${dayLabel(shiftDay)})` : ""}.${overnight ? " Time out when you finish: it closes this shift." : ""}`
     : firstIn ? "You're timed out." : shift?.is_off ? "You're on a day off today." : start ? `Today: ${branchShort(clinics.find((b) => b.id === shift?.branch_id)?.name ?? "")}, ${timeLabel(start)} – ${timeLabel(shift?.end_time)}.`
     : noSchedule ? "Time in when you start work. You don't need to be on the weekly schedule."
     : "You're not on today's published schedule.";
@@ -92,12 +99,12 @@ export default async function TimePage() {
 
         {mine.length > 0 && (
           <div className="card">
-            <h2>Today</h2>
+            <h2>{overnight ? `Shift from ${dayLabel(shiftDay)}` : "Today"}</h2>
             <ul className="plain-list punch-list">
               {mine.map((p) => <li key={p.punched_at}><span>{p.kind === "IN" ? "Time in" : "Time out"} · {short.find((b) => b.id === p.branch_id)?.name}</span><strong>{clock(p.punched_at)}</strong></li>)}
             </ul>
             {firstIn && start && (() => {
-              const late = Math.max(0, Math.floor((Date.parse(firstIn.punched_at) - Date.parse(`${today}T${start}:00+08:00`)) / 60000));
+              const late = Math.max(0, Math.floor((Date.parse(firstIn.punched_at) - Date.parse(`${shiftDay}T${start}:00+08:00`)) / 60000));
               return <p className="small" style={{ margin: 0 }}>{late > 0 ? <span className="late">{late} min after your {timeLabel(start)} start</span> : <span className="on-time">On time for your {timeLabel(start)} start</span>}</p>;
             })()}
           </div>
