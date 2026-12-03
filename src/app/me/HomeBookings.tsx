@@ -40,7 +40,7 @@ const toCome = (l: HomeBooking[]) => l.filter((r) => r.status === "BOOKED" || r.
 const first = (n?: string) => (n ?? "").replace(/^ma\.?\s+/i, "").split(" ")[0];
 
 /** CHRIS Nov 26: the live Bookings board sits on Home right after Today so far. It updates by itself (update-0081). */
-export function HomeBookings({ rows, branches: listed, who, toFollow, sold = {}, markable = [], loggable = [], mine, allowed = null }: {
+export function HomeBookings({ rows: loaded, branches: listed, who, toFollow, sold = {}, markable = [], loggable = [], mine, allowed = null }: {
   rows: HomeBooking[]; branches: { id: string; name: string; code?: string }[]; who: Record<string, string>; toFollow: number;
   sold?: Record<string, string>; markable?: string[]; loggable?: string[];
   /** v1.3.0 (CHRIS Dec 3, update-0116): the branches this person may see (null = every branch, empty = not timed in yet). */
@@ -49,6 +49,8 @@ export function HomeBookings({ rows, branches: listed, who, toFollow, sold = {},
   mine?: string | null;
 }) {
   const allBranches = allowed === null ? listed : listed.filter((b) => allowed.includes(b.id));
+  // The database already limits what staff read; this also limits View as, which reads with the owner's access.
+  const rows = allowed === null ? loaded : loaded.filter((r) => allowed.includes(r.branch_id));
   const own = mine && allBranches.some((b) => b.id === mine) ? mine : null;
   const branches = own ? [...allBranches.filter((b) => b.id === own), ...allBranches.filter((b) => b.id !== own)] : allBranches;
   const n = (s: string) => rows.filter((r) => r.status === s).length;

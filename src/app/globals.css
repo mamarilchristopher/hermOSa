@@ -3330,3 +3330,16 @@ button.adv-undo:hover { background: var(--viz-track); }
 .combo-list li.on { background: var(--gold-soft); }
 .combo-name { min-width: 0; overflow-wrap: anywhere; color: var(--ink); }
 .combo-price { flex: none; color: var(--muted); font-variant-numeric: tabular-nums; font-size: 0.85rem; }
+
+/* Logged-twice check on the Service log (CHRIS Dec 3: make it look urgent) */
+.double-alert { display: flex; align-items: center; gap: 14px; padding: 14px 16px; margin: 0 0 14px; border-radius: var(--radius-sm);
+  background: var(--bad-bg); border: 1px solid color-mix(in srgb, var(--bad) 35%, transparent); border-left: 5px solid var(--bad); color: var(--ink); }
+.double-alert-icon { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: color-mix(in srgb, var(--bad) 14%, transparent); color: var(--bad); }
+.double-alert-body { flex: 1; min-width: 0; display: grid; gap: 2px; font-size: 0.9rem; line-height: 1.4; }
+.double-alert-body strong { color: var(--bad); font-size: 1.02rem; }
+.double-alert-go { flex: none; white-space: nowrap; background: var(--bad); border-color: var(--bad); color: #fff; text-decoration: none; }
+@media (max-width: 640px) {
+  .double-alert { flex-wrap: wrap; align-items: flex-start; }
+  .double-alert-body { flex-basis: calc(100% - 60px); }
+  .double-alert-go { width: 100%; justify-content: center; }
+}
