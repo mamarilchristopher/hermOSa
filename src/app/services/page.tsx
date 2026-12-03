@@ -27,7 +27,7 @@ import { EntryFiles } from "./EntryFiles";
 import { branchShort } from "@/lib/schedule";
 import { doubleEntries } from "@/lib/doubleEntries";
 import type { PromoOptions } from "@/lib/promoTrack";
-import { IconCard, IconPackage, IconSearch } from "@/components/Icons";
+import { IconCard, IconPackage, IconSearch, IconWarning } from "@/components/Icons";
 import OpenOnHash from "@/components/OpenOnHash";
 
 type Log = {
@@ -270,9 +270,15 @@ export default async function ServiceLog({ searchParams }: { searchParams: Promi
           <div className="notice"><strong>{Number(photoWaiting)} photo change{Number(photoWaiting) === 1 ? "" : "s"}</strong> waiting for your approval. <Link href="/services/photo-changes">Review photo changes</Link></div>
         )}
         {doubleList.length > 0 && (
-          <div className="notice warn double-notice"><strong>{doubleList.length} entries look logged twice</strong> (same client, service and day) in these {days} days.
-            {topMgmt ? " Check the waiver and proof on each, then remove the extra copy." : approver ? " Check the waiver and proof on each, then reject the extra copy." : " Tell an owner or the GM which one to remove."}{" "}
-            <a href={`#entry-${doubleList[0].id}`}>Go to the first one</a></div>
+          // CHRIS Dec 3: "this should look more urgent" (the check itself is good): a red alert with an icon and a button.
+          <div className="double-alert" role="alert">
+            <span className="double-alert-icon"><IconWarning size={26} /></span>
+            <div className="double-alert-body">
+              <strong>{doubleList.length} entries look logged twice</strong>
+              <span>Same client, service and day in these {days} days.{topMgmt ? " Check the waiver and proof on each, then remove the extra copy." : approver ? " Check the waiver and proof on each, then reject the extra copy." : " Tell an owner or the GM which one to remove."}</span>
+            </div>
+            <a className="button danger small double-alert-go" href={`#entry-${doubleList[0].id}`}>Check the first one</a>
+          </div>
         )}
         {perBranch.length > 1 && (
           <div className="branch-tiles">
