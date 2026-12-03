@@ -1,7 +1,8 @@
 -- update-0118 (CHRIS Dec 4): bookings get tagged with the Facebook ad the client came from, with no work for CSRs.
 -- When someone taps a "Send message" ad, Meta tells hermosaos.com (the Messenger webhook): which page, which ad, and
 -- the person's Facebook name. No message text is stored. When a CSR saves a booking, its Facebook name and branch are
--- matched to the latest ad chat from the last 30 days, and the booking keeps that ad. Owners, the GM and CSRs can see it.
+-- matched to an ad chat from the last 30 days (same full name; a partial name only if it is the only fit), and the
+-- booking keeps that ad. Owners, the GM and CSRs can see it.
 -- SQL Editor: https://supabase.com/dashboard/project/bnopatuopnenbdhrecdt/sql/new
 --
 -- Already run? Paste this line alone first (changes nothing):
@@ -37,21 +38,29 @@ ALTER TABLE public.bookings ADD COLUMN IF NOT EXISTS ad_id text;
 ALTER TABLE public.bookings ADD COLUMN IF NOT EXISTS ad_title text;
 ALTER TABLE public.bookings ADD COLUMN IF NOT EXISTS ad_chat_id uuid REFERENCES public.ad_chats(id);
 
--- The latest ad chat that looks like this client (same name, or one name inside the other) in the 30 days up to p_at.
--- Same branch first, then any branch (someone may message one page and book at another).
+-- The ad chat for this client in the 30 days up to p_at. Wrong tags are worse than none (they pick ad winners), so:
+--   1. the same full name (case, dots, commas and spaces ignored): the latest one, same branch first;
+--   2. else one name inside the other, only when the shorter name has 2+ words AND exactly one chat fits;
+--   3. else none.
 CREATE OR REPLACE FUNCTION private.ad_chat_for(p_org uuid, p_branch uuid, p_name text, p_at timestamptz) RETURNS uuid
-LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $$
-  SELECT c.id FROM public.ad_chats c
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = '' AS $$
+DECLARE v_key text := private.followup_name_key(p_name); v_id uuid; v_n integer;
+BEGIN
+  IF length(v_key) < 3 THEN RETURN NULL; END IF;
+  SELECT c.id INTO v_id FROM public.ad_chats c
   WHERE c.organization_id = p_org AND c.sender_name IS NOT NULL
     AND c.chatted_at BETWEEN p_at - interval '30 days' AND p_at + interval '1 day'
-    AND length(private.followup_name_key(p_name)) >= 3
-    AND (private.followup_name_key(c.sender_name) = private.followup_name_key(p_name)
-      OR (length(private.followup_name_key(p_name)) >= 5 AND position(private.followup_name_key(p_name) IN private.followup_name_key(c.sender_name)) > 0)
-      OR (length(private.followup_name_key(c.sender_name)) >= 5 AND position(private.followup_name_key(c.sender_name) IN private.followup_name_key(p_name)) > 0))
-  ORDER BY (private.followup_name_key(c.sender_name) = private.followup_name_key(p_name)) DESC,
-           (c.branch_id = p_branch) DESC, c.chatted_at DESC
-  LIMIT 1
-$$;
+    AND private.followup_name_key(c.sender_name) = v_key
+  ORDER BY (c.branch_id = p_branch) DESC, c.chatted_at DESC LIMIT 1;
+  IF v_id IS NOT NULL THEN RETURN v_id; END IF;
+  SELECT count(*), min(c.id::text)::uuid INTO v_n, v_id FROM public.ad_chats c
+  WHERE c.organization_id = p_org AND c.sender_name IS NOT NULL
+    AND c.chatted_at BETWEEN p_at - interval '30 days' AND p_at + interval '1 day'
+    AND ((position(' ' IN v_key) > 0 AND position(v_key IN private.followup_name_key(c.sender_name)) > 0)
+      OR (position(' ' IN private.followup_name_key(c.sender_name)) > 0
+          AND position(private.followup_name_key(c.sender_name) IN v_key) > 0));
+  RETURN CASE WHEN v_n = 1 THEN v_id END;
+END $$;
 REVOKE ALL ON FUNCTION private.ad_chat_for(uuid, uuid, text, timestamptz) FROM PUBLIC, anon, authenticated;
 
 -- 3. Tag a booking when it is saved (new, or its name or branch changed), unless it already has an ad.
