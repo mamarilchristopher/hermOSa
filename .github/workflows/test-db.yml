@@ -1,0 +1,22 @@
+# TEST APP ONLY (CHRIS Dec 3): keeps the test database in step with the code on the `staging` branch.
+# Needs one repo secret: TESTAPP_DB_URL = the TEST Supabase project's "Session pooler" connection string (with its password).
+# It never runs against the real database (apply.sh checks).
+name: Test database
+on:
+  push:
+    branches: [staging]
+    paths: ["supabase/migrations/**", "supabase/seed.sql", "supabase/test-env/**", ".github/workflows/test-db.yml"]
+  workflow_dispatch: {}
+concurrency: test-db
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Bring the test database up to date
+        env:
+          DB_URL: ${{ secrets.TESTAPP_DB_URL }}
+        run: |
+          set -euo pipefail
+          docker run --rm -e DB_URL -v "$PWD:/w" -w /w --entrypoint bash postgres:17 supabase/test-env/apply.sh

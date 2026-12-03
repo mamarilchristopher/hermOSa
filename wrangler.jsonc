@@ -6,5 +6,8 @@
   // v1.0.1 speed: run the app in the Cloudflare data centre closest to the Supabase database (Singapore, AWS ap-southeast-1),
   // so each page's database trips are short. Remove this line to go back to running near each visitor.
   "placement": { "region": "aws:ap-southeast-1" },
-  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" }
+  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  // Test app (CHRIS Dec 3): a second Worker, "hermosa-os-staging", built from the git branch `staging` with
+  // `opennextjs-cloudflare deploy --env staging`. It has its own build variables (test Supabase project, NEXT_PUBLIC_HERMOSA_ENV=test).
+  "env": { "staging": {} }
 }

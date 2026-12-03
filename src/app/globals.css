@@ -780,6 +780,10 @@ table.sheet .none { color: #d6cabd; }
 /* Version note: which deploy is live */
 .build-note { text-align: center; font-size: 0.72rem; color: var(--muted); padding: 18px 16px 28px; }
 @media print { .build-note { display: none; } }
+/* Test app (CHRIS Dec 3): a striped strip on every page so nobody mistakes it for the real app. */
+.test-app-banner { position: sticky; top: 0; z-index: 1000; text-align: center; font-size: 0.78rem; line-height: 1.3; padding: 5px 12px;
+  color: #3b2a00; background: repeating-linear-gradient(135deg, #ffd54a 0 14px, #ffcb1f 14px 28px); border-bottom: 1px solid #c99a00; }
+.test-app-banner strong { letter-spacing: 0.06em; }
 
 /* Late NTEs (update-0030) */
 .nte-urgent { border: 1px solid var(--bad); box-shadow: 0 0 0 3px var(--bad-bg), var(--shadow); }
