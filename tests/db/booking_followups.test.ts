@@ -20,6 +20,7 @@ beforeAll(async () => {
   gm = await db.person("General Manager", [["MANAGER", null]]);
   csr = await db.person("Csr", [["CSR", null]]);
   cma = await db.person("Fairview CMA", [["CLINICIAN", "FAIRVIEW"]]);
+  await db.timeIn(cma, "FAIRVIEW"); // update-0116: clinic staff see the bookings of the branch they timed in at today
 }, 60_000);
 afterAll(async () => db?.close());
 

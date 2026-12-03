@@ -36,6 +36,7 @@ beforeAll(async () => {
   people.inactive = await db.person("Inactive", [["OWNER", null]]);
   await db.sql("UPDATE public.app_users SET active = false WHERE id = $1", [people.inactive.appUserId]);
   people.none = await db.person("No role");
+  await db.timeIn(people.cma, "MARIKINA"); // update-0116: a Fairview clinician working at Marikina today
   // employees at each clinic, for the schedule rule
   for (const code of ["QC_MAIN", "FAIRVIEW", "MARIKINA", "STA_MARIA"]) {
     const { rows: e } = await db.sql(`INSERT INTO public.employees (organization_id, branch_id, full_name, created_by)
@@ -83,12 +84,17 @@ describe("update-0107 faster access checks", () => {
     }
   });
 
-  it("the Bookings read rule is unchanged: can_see_bookings(b) = the spelled-out form", async () => {
+  it("the Bookings read rule: can_see_bookings(b) = the spelled-out form (update-0116: today's time-in branch)", async () => {
     for (const [name, p] of Object.entries(people)) {
+      // Today's time-in branches (time_in_branches itself isn't callable by signed-in users).
+      const { rows: t } = await db.sql(`SELECT coalesce(array_agg(DISTINCT tp.branch_id), '{}') ids FROM public.time_punches tp
+        JOIN public.employees e ON e.id = tp.employee_id WHERE e.app_user_id = $1 AND tp.kind = 'IN'
+          AND tp.work_date = (now() AT TIME ZONE 'Asia/Manila')::date`, [p.appUserId]);
       const { rows } = await db.as(p, "aal2", `
         SELECT b AS id, private.can_see_bookings(b) AS old,
-          coalesce(private.can_book() OR private.has_role_global(ARRAY['MANAGER','CLINICIAN','CASHIER']) OR b = ANY (private.role_branch_ids(ARRAY['MANAGER','CLINICIAN','CASHIER'])), false) AS new
-        FROM unnest($1::uuid[]) b`, [branchIds.filter(Boolean)]);
+          coalesce(private.can_book() OR private.is_management(private.current_user_id())
+            OR b = ANY ($2::uuid[]) OR b = ANY (private.role_branch_ids(ARRAY['MANAGER'])), false) AS new
+        FROM unnest($1::uuid[]) b`, [branchIds.filter(Boolean), t[0].ids]);
       expect([name, rows.filter((r) => r.old !== r.new)]).toEqual([name, []]);
     }
   });

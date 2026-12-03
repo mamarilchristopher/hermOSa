@@ -38,17 +38,25 @@ describe("bookings", () => {
     expect(row.status).toBe("BOOKED");
   });
 
-  it("everyone in the organization sees every branch's visits (update-0071)", async () => {
+  it("bookers see every branch; clinic staff see only the branch they timed in at today (update-0116)", async () => {
     const n = async (p: Person) => (await db.as(p, "aal1", "SELECT count(*)::int n FROM public.bookings")).rows[0].n;
     expect(await n(csr)).toBe(3);
-    expect(await n(fvCma)).toBe(3);
-    expect(await n(mkCma)).toBe(3);
+    expect(await n(gm)).toBe(3);
+    // Not timed in yet: nothing.
+    expect(await n(fvCma)).toBe(0);
+    expect(await db.rpc(fvCma, "aal1", "my_booking_branches", [])).toEqual({ all: false, branches: [] });
+    await db.timeIn(fvCma, "FAIRVIEW");
+    await db.timeIn(mkCma, "MARIKINA");
+    expect(await n(fvCma)).toBe(2); // the two Fairview bookings
+    expect(await n(mkCma)).toBe(1); // the Marikina walk-in
+    expect(await db.rpc(fvCma, "aal1", "my_booking_branches", [])).toEqual({ all: false, branches: [FV] });
+    expect(await db.rpc(csr, "aal1", "my_booking_branches", [])).toEqual({ all: true });
   });
 
   it("branch staff mark Arrived / Done / Re-sched; only bookers cancel", async () => {
     expect((await db.rpc(fvCma, "aal1", "set_booking_status", [id, "ARRIVED", null, null])).ok).toBe(true);
-    // update-0092: staff aren't locked to their home branch, so a Marikina CMA working at Fairview can mark it too.
-    expect((await db.rpc(mkCma, "aal1", "set_booking_status", [id, "ARRIVED", null, null])).ok).toBe(true);
+    // update-0116: a Marikina CMA timed in at Marikina can't mark Fairview's bookings.
+    expect((await db.rpc(mkCma, "aal1", "set_booking_status", [id, "ARRIVED", null, null])).error).toBe("NOT_FOUND");
     expect((await db.rpc(fvCma, "aal1", "set_booking_status", [id, "CANCELLED", null, null])).ok).toBe(false);
     expect((await db.rpc(fvCma, "aal1", "set_booking_status", [id, "DONE", null, "DEMO Hiko done"])).ok).toBe(true);
     const mk = (await db.sql("SELECT id FROM public.bookings WHERE branch_id = $1", [MK])).rows[0].id;
@@ -62,13 +70,16 @@ describe("bookings", () => {
   });
 });
 
-describe("update-0071: everyone sees bookings; moves are remembered", () => {
-  it("staff of another branch can read and (update-0092) mark a branch's bookings", async () => {
+describe("update-0071/0092/0116: staff who rotate; moves are remembered", () => {
+  it("staff timed in at another branch than their home branch read and mark that branch's bookings", async () => {
     const r = await book(csr, "aal1", { client: "DEMO Seen" });
-    const seen = await db.as(mkCma, "aal1", "SELECT count(*)::int n FROM public.bookings WHERE id = $1", [r.id]);
-    expect(seen.rows[0].n).toBe(1);
-    expect((await db.rpc(mkCma, "aal1", "set_booking_status", [r.id, "ARRIVED", null, null])).ok).toBe(true);
-    expect((await db.rpc(mkCma, "aal1", "set_booking_status", [r.id, "CANCELLED", null, null])).ok).toBe(false);
+    const rover = await db.person("Roving CMA", [["CLINICIAN", "MARIKINA"]]);
+    const seen = async () => (await db.as(rover, "aal1", "SELECT count(*)::int n FROM public.bookings WHERE id = $1", [r.id])).rows[0].n;
+    expect(await seen()).toBe(0);
+    await db.timeIn(rover, "FAIRVIEW");
+    expect(await seen()).toBe(1);
+    expect((await db.rpc(rover, "aal1", "set_booking_status", [r.id, "ARRIVED", null, null])).ok).toBe(true);
+    expect((await db.rpc(rover, "aal1", "set_booking_status", [r.id, "CANCELLED", null, null])).ok).toBe(false);
   });
   it("a booking moved twice still lists both days it left", async () => {
     const r = await book(csr, "aal1", { client: "DEMO Moved" });
