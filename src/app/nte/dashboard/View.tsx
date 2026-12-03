@@ -11,7 +11,7 @@ const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct
 const pct = (v: number | null) => (v === null ? "–" : `${Math.round(v * 1000) / 10}%`);
 const hrs = (m: number) => (m >= 60 ? `${Math.round(m / 6) / 10} hrs` : `${m} min`);
 
-/** On-time ring: green at 95%+, gold at 85%+, red below. */
+/** On-time ring: green at 95%+, gold at 85%+, red below (below 85% the red part is the late share, so 0% is a full red ring; CHRIS Dec 3). */
 function Ring({ v }: { v: number | null }) {
   const r = 18, c = 2 * Math.PI * r, p = v ?? 1;
   const tone = v === null ? "none" : v >= 0.95 ? "good" : v >= 0.85 ? "mid" : "bad";
