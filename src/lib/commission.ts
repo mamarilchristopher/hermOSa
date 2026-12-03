@@ -7,7 +7,7 @@ const roundBp = (cents: number, bp: number) => Math.floor((cents * bp + 5000) / 
 
 /** CHRIS Dec 4 (update-0119): a down payment (DP) entry only reserves the client, no work is done, so it earns no commission.
  *  Whoever does the service on the day the client comes back earns 5% of the full price ("Balance after a DP").
- *  A DP service is one named like "Hiko DP" or "... down payment". Same rule as private.is_dp_service() in the database. */
+ *  A DP service is one named like "Downpayment: Hiko" (update-0120), "Hiko DP" or "... down payment". Same rule as private.is_dp_service() in the database. */
 export const isDpService = (name?: string | null) => !!name && (/(^|[^a-z])dp([^a-z]|$)/i.test(name) || /down ?payment/i.test(name));
 
 /** fixedCents: the service's set commission (update-0042); without one it's 5% of the amount paid.

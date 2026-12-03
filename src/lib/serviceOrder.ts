@@ -22,14 +22,18 @@ const ORDER = [
   "Diode Upper Lip (Male)", "Diode Upper Lip (Female)", "Diode Lower Lip (Male)", "Diode Lower Lip (Female)", "Diode Full Face",
   "Diode Underarms", "Diode Arms", "Diode Half Leg", "Diode Full Legs", "Diode Bikini Line", "Diode Beard (Male)", "Diode Upper Neck (Male)",
 ];
+import { isDpService } from "./commission";
 const key = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "");
 const RANK = new Map<string, number>();
 TOP.forEach((names, i) => names.forEach((n) => RANK.set(key(n), i)));
 ORDER.forEach((n, i) => { if (!RANK.has(key(n))) RANK.set(key(n), TOP.length + i); });
 
+// CHRIS Dec 4 (update-0120): down payment services ("Downpayment: Hiko") come right after the top sellers, so they are easy to find.
+const rank = (name: string) => (isDpService(name) ? TOP.length - 0.5 : RANK.get(key(name)) ?? Infinity);
+
 export function sortServices<T extends { name: string }>(list: T[]): T[] {
   return [...list].sort((a, b) => {
-    const ra = RANK.get(key(a.name)) ?? Infinity, rb = RANK.get(key(b.name)) ?? Infinity;
+    const ra = rank(a.name), rb = rank(b.name);
     return ra !== rb ? ra - rb : a.name.localeCompare(b.name);
   });
 }
