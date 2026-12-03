@@ -2,15 +2,17 @@ import Link from "next/link";
 import { LiveBookings } from "../bookings/LiveBookings";
 import { LogSale, QuickStatus } from "../bookings/Receive";
 import type { requireAccess } from "@/lib/access";
+import { bookingBranches } from "@/lib/bookingBranches";
 
 type Db = Awaited<ReturnType<typeof requireAccess>>["supabase"];
 /** Today's bookings at every branch, names for "Arrived by Ana", and (for CSRs, owners, the GM) the follow-up count. */
 export async function loadHomeBookings(supabase: Db, today: string, booker: boolean) {
-  const [{ data: bk }, { data: ppl }, { count }] = await Promise.all([
+  const [{ data: bk }, { data: ppl }, { count }, allowed] = await Promise.all([
     supabase.from("bookings").select("id, branch_id, client_name, waiver_name, services, appointment_time, status, status_by, status_at")
       .eq("appointment_date", today).order("appointment_time", { ascending: true, nullsFirst: false }).order("created_at").limit(300),
     supabase.rpc("chat_people"),
     booker ? supabase.from("bookings").select("id", { count: "exact", head: true }).in("status", ["UNRESPONSIVE", "NO_SHOW"]) : Promise.resolve({ count: 0 }),
+    booker ? Promise.resolve(null) : bookingBranches(supabase), // v1.3.0 (update-0116): only today's time-in branch for clinic staff
   ]);
   if (!bk) return null; // bookings not set up (before update-0040) or not readable
   const who = Object.fromEntries(((Array.isArray(ppl) ? ppl : []) as { id: string; name: string }[]).map((x) => [x.id, x.name]));
@@ -19,7 +21,7 @@ export async function loadHomeBookings(supabase: Db, today: string, booker: bool
   const { data: linked } = ids.length ? await supabase.from("service_logs").select("booking_id, log_no, merged_into").in("booking_id", ids).neq("state", "REJECTED") : { data: [] };
   const sold: Record<string, string> = {};
   for (const l of (linked ?? []) as { booking_id: string; log_no: string | null; merged_into: string | null }[]) if (!sold[l.booking_id] || !l.merged_into) sold[l.booking_id] = l.log_no ?? "logged";
-  return { rows: bk as HomeBooking[], who, toFollow: count ?? 0, sold };
+  return { rows: bk as HomeBooking[], who, toFollow: count ?? 0, sold, allowed };
 }
 
 /** One booking on the management Home's live board (today's visits at every branch). */
@@ -38,12 +40,15 @@ const toCome = (l: HomeBooking[]) => l.filter((r) => r.status === "BOOKED" || r.
 const first = (n?: string) => (n ?? "").replace(/^ma\.?\s+/i, "").split(" ")[0];
 
 /** CHRIS Nov 26: the live Bookings board sits on Home right after Today so far. It updates by itself (update-0081). */
-export function HomeBookings({ rows, branches: allBranches, who, toFollow, sold = {}, markable = [], loggable = [], mine }: {
+export function HomeBookings({ rows, branches: listed, who, toFollow, sold = {}, markable = [], loggable = [], mine, allowed = null }: {
   rows: HomeBooking[]; branches: { id: string; name: string; code?: string }[]; who: Record<string, string>; toFollow: number;
   sold?: Record<string, string>; markable?: string[]; loggable?: string[];
+  /** v1.3.0 (CHRIS Dec 3, update-0116): the branches this person may see (null = every branch, empty = not timed in yet). */
+  allowed?: string[] | null;
   /** UX-07 (Nov 30): the staff member's own branch. It goes first and open; the other branches fold to one line. */
   mine?: string | null;
 }) {
+  const allBranches = allowed === null ? listed : listed.filter((b) => allowed.includes(b.id));
   const own = mine && allBranches.some((b) => b.id === mine) ? mine : null;
   const branches = own ? [...allBranches.filter((b) => b.id === own), ...allBranches.filter((b) => b.id !== own)] : allBranches;
   const n = (s: string) => rows.filter((r) => r.status === s).length;
@@ -71,7 +76,9 @@ export function HomeBookings({ rows, branches: allBranches, who, toFollow, sold 
         ))}
         {toFollow > 0 && <Link className="hb-chip" href="/bookings/followups">{toFollow} to follow up</Link>}
       </p>
-      {rows.length === 0 ? <p className="muted" style={{ margin: 0 }}>No bookings for today yet.</p> : (
+      {allowed !== null && allBranches.length === 0
+        ? <p className="muted" style={{ margin: 0 }}>Time in first to see today&apos;s bookings at your branch. <Link href="/time">Time in ›</Link></p>
+        : rows.length === 0 ? <p className="muted" style={{ margin: 0 }}>No bookings for today yet.</p> : (
         <div className="glance-branches home-bookings">
           {branches.map((b) => {
             const list = rows.filter((r) => r.branch_id === b.id);

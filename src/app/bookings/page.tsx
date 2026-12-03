@@ -5,6 +5,7 @@ import { TopBar, preloadTopBar } from "@/components/TopBar";
 import { isIsoDate, manilaToday } from "@/lib/dates";
 import { AddBookingForm, CancelReasonForm, CopyForGc, NoteForm, StatusForm } from "./Forms";
 import { followUpGcText, type FollowUpGcRow } from "@/lib/followupGc";
+import { bookingBranches } from "@/lib/bookingBranches";
 import { LiveBookings } from "./LiveBookings";
 import { LogSale, type LinkChoice } from "./Receive";
 import { nameScore } from "@/lib/arrivals";
@@ -41,11 +42,7 @@ export default async function BookingsPage({ searchParams }: { searchParams: Pro
   const today = manilaToday();
   const day = isIsoDate(sp.d) ? sp.d : today;
   const booker = can(access, ["CSR", "OWNER"], null) || can(access, ["MANAGER"], null);
-  // CHRIS Nov 26 (update-0071): every employee sees every branch's bookings; marking stays with bookers and that branch's staff.
-  const clinics = branches.filter((b) => b.kind === "CLINIC");
-  const canMark = (branchId: string) => booker || can(access, ["MANAGER", "CLINICIAN", "CASHIER"], branchId);
-  const only = clinics.find((b) => b.code === sp.b);
-  const shown = only ? [only] : clinics;
+  const allowedP = booker ? Promise.resolve(null) : bookingBranches(supabase); // runs alongside the reads below
 
   // Bookings FOR this day (the visit date), plus any that were moved away from it (CHRIS Nov 26).
   const cols = "id, booked_on, csr_employee_id, client_name, contact, platform, services, appointment_date, appointment_time, branch_id, deposit_cents, expected_cents, follow_up, note, status, resched_count, rescheduled_from, status_note, status_by, status_at, waiver_name";
@@ -68,6 +65,14 @@ export default async function BookingsPage({ searchParams }: { searchParams: Pro
   const firstName = (n?: string) => (n ?? "").replace(/^ma\.?\s+/i, "").split(" ")[0];
   // moved_from comes with update-0071; until it runs, fall back to the last move only.
   const { data, error } = first.error?.code === "42703" ? await forDay(false) : first;
+  // v1.3.0 (CHRIS Dec 3, update-0116): CMAs and other clinic staff see only the branch they timed in at today.
+  // CSRs, owners, the GM and management still see every branch. Marking stays with bookers and that branch's staff.
+  const allowed = await allowedP;
+  const clinics = branches.filter((b) => b.kind === "CLINIC" && (allowed === null || allowed.includes(b.id)));
+  const notTimedIn = allowed !== null && clinics.length === 0;
+  const canMark = (branchId: string) => booker || can(access, ["MANAGER", "CLINICIAN", "CASHIER"], branchId);
+  const only = clinics.find((b) => b.code === sp.b) ?? (allowed !== null && clinics.length === 1 ? clinics[0] : undefined);
+  const shown = only ? [only] : clinics;
   const rows = (data ?? []) as Booking[];
   // update-0091: bookings whose sale is already in the Service log (so nobody logs it twice).
   const { data: linked } = rows.length ? await supabase.from("service_logs").select("booking_id, log_no, merged_into").in("booking_id", rows.map((r) => r.id)).neq("state", "REJECTED") : { data: [] };
@@ -138,19 +143,25 @@ export default async function BookingsPage({ searchParams }: { searchParams: Pro
         {booker
           ? <HelpLine more="Tap Arriving when the client says they're on the way; the branch marks Arrived, and every booking is closed out (Arrived or Did not arrive) by 7 PM.">Log each booking here, from Facebook, calls, texts or walk-ins.</HelpLine>
           : <HelpLine more="Tap Arriving when the client is on the way and Arrived when they come in. After they pay, tap Log the sale on their booking (or their name) so the sale is tied to the booking. Add a new Service log entry only for walk-ins who aren't in Bookings. Close out everyone (Arrived or Did not arrive) by 7 PM.">Run client receiving from here: Arriving, then Arrived, then Log the sale.</HelpLine>}
+        {notTimedIn && (
+          <div className="notice info">Time in first to see your branch&apos;s bookings. You&apos;ll see the bookings of the branch you timed in at today. <Link href="/time">Go to Time in ›</Link></div>
+        )}
         {error && <div className="notice info">{error.code === "42P01" ? "The owner needs to run update-0040 in Supabase first." : "Could not load. Try again."}</div>}
 
         {/* v0.98.1 (CHRIS Nov 27): the Service log pattern. Branch tabs and the day picker in one bar, counts as cards,
             actions as buttons, and "Add a booking" as a real button. */}
         <ControlBar>
-          <Tabs tabs={[{ href: `/bookings?d=${day}`, label: "All branches", on: !only },
-            ...clinics.map((b) => ({ href: `/bookings?d=${day}&b=${b.code}`, label: b.name, on: only?.id === b.id }))]} />
+          {allowed === null
+            ? <Tabs tabs={[{ href: `/bookings?d=${day}`, label: "All branches", on: !only },
+                ...clinics.map((b) => ({ href: `/bookings?d=${day}&b=${b.code}`, label: b.name, on: only?.id === b.id }))]} />
+            : clinics.length > 1 && <Tabs tabs={[{ href: `/bookings?d=${day}`, label: "My branches", on: !only },
+                ...clinics.map((b) => ({ href: `/bookings?d=${day}&b=${b.code}`, label: b.name, on: only?.id === b.id }))]} />}
           <DayPicker name="d" value={day} prev={href(addDays(day, -1))} next={href(addDays(day, 1))} today={day !== today ? href(today) : null}
             keep={sp.b ? { b: sp.b } : {}} />
         </ControlBar>
 
         <Stats>
-          <Stat hero label={`${only?.name ?? "All branches"} · ${fmt(day)}${day === today ? " (today)" : ""}`} value={`${live.length} booked`}
+          <Stat hero label={`${only?.name ?? (allowed === null ? "All branches" : "My branches")} · ${fmt(day)}${day === today ? " (today)" : ""}`} value={`${live.length} booked`}
             note={seesValue && live.length > 0 ? <>Expected {peso(worth(open(live)))}{noValue > 0 ? ` · ${noValue} without a value` : ""}</> : undefined} />
           <Stat label="Arrived or done" value={count("ARRIVED") + count("DONE")} tone={count("ARRIVED") + count("DONE") > 0 ? "good" : undefined}
             note={seesValue && live.length > 0 ? <>{peso(worth(came(live)))} so far</> : undefined} />
