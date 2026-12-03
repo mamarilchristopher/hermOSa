@@ -61,7 +61,7 @@ export type AuditInput = {
   /** Declared sales per branch per day (centavos); a typed ₱0 day is 0, an untyped day is missing. */
   sales: Map<string, Map<string, number>>;
   /** Playbook audience per "BRANCH|SERVICE" (genders "all" | "female" | …, age_min). */
-  plan: (branch: string, service: string) => { genders: string; ageMin: number; ageMax?: number } | null;
+  plan: (branch: string, service: string) => { genders: string; ageMin: number; ageMax?: number; keep?: boolean; keepNote?: string } | null;
   /** Day marks per branch: NO_SALES = declared ₱0 day (tagged), CLOSED = clinic closed. Untagged ₱0 days have none. */
   marks?: Map<string, Map<string, "NO_SALES" | "CLOSED">>;
 };
@@ -71,7 +71,19 @@ export function audit(inp: AuditInput): Finding[] {
   const out: Finding[] = [];
   const tagOf = (l: LineView) => `${SHORT[l.branch] ?? l.branch} · ${SERVICE_LABEL[l.service]}`;
   const w7 = addDay(end, -6), w21a = addDay(end, -20), w21b = addDay(end, -14), w28 = addDay(end, -27);
-  const sets = lines.flatMap((l) => l.adsets.map((s) => ({ l, s })));
+  const all = lines.flatMap((l) => l.adsets.map((s) => ({ l, s })));
+  // A live winner the plan keeps as is (refresh rule: never edit a winner; Dec 3, Marikina "BROAD ADVANTAGE +") gets no
+  // settings fixes (pin, circle, location, age, gender), only a note.
+  const kept = (l: LineView) => !!inp.plan(l.branch, l.service)?.keep;
+  const sets = all.filter(({ l }) => !kept(l));
+  for (const { l, s } of all.filter(({ l }) => kept(l))) {
+    out.push({
+      id: `keep-${s.id}`, name: s.name, check: "area", sev: "info", line: l.key, tag: tagOf(l), title: `Kept as is: "${s.name}"`,
+      short: inp.plan(l.branch, l.service)?.keepNote ?? "Live winner: the plan keeps its settings; no edits.",
+      why: "The ads plan marks this ad set as a live winner to keep as is. Editing it would restart learning, so the advisor doesn't suggest settings changes for it.",
+      action: "Open ad set", target: { kind: "adset", id: s.id, cid: s.cid, view: "edit" }, approve: "",
+    });
+  }
 
   // 1. Pin in the wrong branch's area.
   for (const { l, s } of sets) {
@@ -349,7 +361,7 @@ export function audit(inp: AuditInput): Finding[] {
     if (into && n(r.im) > 0) { into.im += n(r.im); into.cl += n(r.cl); into.fq += n(r.fq) * n(r.im); into.k += n(r.im); }
     wk.set(r.sid, x);
   }
-  for (const { l, s } of sets) {
+  for (const { l, s } of all) {
     const x = wk.get(s.id);
     if (!x || x.now.im < 5000 || x.then.im < 5000) continue;
     const fNow = x.now.fq / x.now.k, fThen = x.then.fq / x.then.k, cNow = x.now.cl / x.now.im, cThen = x.then.cl / x.then.im;
