@@ -144,19 +144,27 @@ export function NoteForm({ id, note }: { id: string; note: string | null }) {
 }
 
 /** Builds the same text the team posts in the CSR group chat, for while both are in use. */
-export function CopyForGc({ text }: { text: string }) {
+export function CopyForGc({ text, label = "Copy for GC" }: { text: string; label?: string }) {
   const [done, setDone] = useState(false);
   return (
     <button type="button" className="secondary small" onClick={async () => {
       try { await navigator.clipboard.writeText(text); setDone(true); setTimeout(() => setDone(false), 2000); } catch { window.prompt("Copy this:", text); }
-    }}>{done ? "Copied" : "Copy for GC"}</button>
+    }}>{done ? "Copied" : label}</button>
   );
 }
 
 /** update-0081: Sales follow-ups. How they were contacted, then what happened. */
-export function FollowUpForm({ id, today }: { id: string; today: string }) {
+export type FollowUpMatch = { log_id: string; log_no: string | null; service_date: string; branch: string; service: string; amount_cents: number; client_name: string };
+
+/** update-0081 + update-0112 (CHRIS Dec 3): what happened after a follow-up. "Booked after follow-up" asks for the new
+ *  visit date; "Already served" asks for the day served and offers to link the Service log entry (optional): entries
+ *  whose client name matches are suggested, or an SL no. can be typed. */
+export function FollowUpForm({ id, today, matches = [] }: { id: string; today: string; matches?: FollowUpMatch[] }) {
   const [s, action, pending] = useActionState(logFollowUp, undefined);
-  const [rebook, setRebook] = useState(false);
+  const [open, setOpen] = useState<"" | "REBOOKED" | "SERVED">("");
+  const [log, setLog] = useState(matches[0]?.log_id ?? "NONE");
+  const toggle = (k: "REBOOKED" | "SERVED") => setOpen(open === k ? "" : k);
+  const day = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-PH", { timeZone: "UTC", month: "short", day: "numeric" });
   return (
     <form action={action} className="fu-form">
       <input type="hidden" name="id" value={id} />
@@ -169,14 +177,44 @@ export function FollowUpForm({ id, today }: { id: string; today: string }) {
       <input name="note" maxLength={300} placeholder="Note (required if Cancelled: client's reason)" />
       <div className="status-pick">
         <button onClick={pick("STILL_UNRESPONSIVE")} disabled={pending}>Still unresponsive</button>
-        <button type="button" className={rebook ? "on" : ""} onClick={() => setRebook(!rebook)}>Rebooked…</button>
+        <button type="button" className={open === "REBOOKED" ? "on" : ""} onClick={() => toggle("REBOOKED")}>Booked after follow-up…</button>
+        <button type="button" className={open === "SERVED" ? "on" : ""} onClick={() => toggle("SERVED")}>Already served…</button>
         <button onClick={pick("CANCELLED")} disabled={pending}>Cancelled</button>
       </div>
-      {rebook && (
+      {open === "REBOOKED" && (
         <span className="booking-resched">
           <input type="date" name="new_date" min={today} aria-label="New visit date" />
           <button className="small" onClick={pick("REBOOKED")} disabled={pending}>Save new date</button>
         </span>
+      )}
+      {open === "SERVED" && (
+        <div className="fu-served">
+          <label className="small">Day they were served
+            <input type="date" name="served_date" max={today} defaultValue={matches[0]?.service_date ?? today} />
+          </label>
+          <fieldset className="fu-link">
+            <legend className="small">Link to their Service log entry <span className="muted">(optional)</span></legend>
+            {matches.length > 0 && <p className="small muted fu-hint">Same client name found:</p>}
+            {matches.map((m) => (
+              <label key={m.log_id} className="fu-opt">
+                <input type="radio" name="log" value={m.log_id} checked={log === m.log_id} onChange={() => setLog(m.log_id)} />
+                <span><strong>{m.log_no ?? "Entry"}</strong> · {m.client_name} · {m.service} · {m.branch.replace(/ \(.*\)$/, "")} · {day(m.service_date)} · ₱{(m.amount_cents / 100).toLocaleString("en-PH", { maximumFractionDigits: 2 })}</span>
+              </label>
+            ))}
+            <label className="fu-opt">
+              <input type="radio" name="log" value="TYPED" checked={log === "TYPED"} onChange={() => setLog("TYPED")} />
+              <span>{matches.length ? "Another entry: " : "SL no.: "}
+                <input name="sl_no" maxLength={24} placeholder="SL-031226-004" autoComplete="off" className="fu-slno"
+                  onFocus={() => setLog("TYPED")} aria-label="SL no. of the entry" />
+              </span>
+            </label>
+            <label className="fu-opt">
+              <input type="radio" name="log" value="NONE" checked={log === "NONE"} onChange={() => setLog("NONE")} />
+              <span>Don&apos;t link</span>
+            </label>
+          </fieldset>
+          <button className="small" onClick={pick("SERVED")} disabled={pending}>Mark served</button>
+        </div>
       )}
       {s?.error && <span className="small" style={{ color: "var(--bad)" }}>{s.error}</span>}
       {s?.ok && <span className="small" style={{ color: "var(--good)" }}>{s.ok}</span>}

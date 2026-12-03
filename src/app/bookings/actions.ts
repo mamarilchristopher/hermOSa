@@ -57,24 +57,43 @@ export async function setStatus(_prev: BookingState, fd: FormData): Promise<Book
   return { ok: "Saved." };
 }
 
-/** update-0081: log one follow-up of an Unresponsive booking, with its outcome. CSRs, owners and the GM. */
+/** update-0081: log one follow-up of an Unresponsive booking, with its outcome. CSRs, owners and the GM.
+ *  update-0112 (CHRIS Dec 3): "Booked after follow-up" (REBOOKED, a new visit date) and "Already served" (SERVED: the
+ *  client came in; the booking becomes Done on that day and can be linked to its Service log entry, optional). */
 export async function logFollowUp(_prev: BookingState, fd: FormData): Promise<BookingState> {
   const id = z.uuid().safeParse(fd.get("id"));
   const outcome = String(fd.get("decision") ?? "");
   const channel = String(fd.get("channel") ?? "");
   const newDate = String(fd.get("new_date") ?? "");
+  const servedDate = String(fd.get("served_date") ?? "");
   const note = String(fd.get("note") ?? "").trim();
+  // The entry to link: a suggested one (its id), or an SL no. typed in. Both empty = no link.
+  const picked = String(fd.get("log") ?? "");
+  const typed = String(fd.get("sl_no") ?? "").trim().toUpperCase();
+  const logRef = picked === "TYPED" ? typed : picked === "NONE" ? "" : picked;
   if (!id.success) return { error: "Refresh the page and try again." };
   if (!["CALL", "FACEBOOK", "SMS", "OTHER"].includes(channel)) return { error: "Choose how you contacted them." };
-  if (!["STILL_UNRESPONSIVE", "REBOOKED", "CANCELLED"].includes(outcome)) return { error: "Tap what happened." };
+  if (!["STILL_UNRESPONSIVE", "REBOOKED", "SERVED", "CANCELLED"].includes(outcome)) return { error: "Tap what happened." };
   if (outcome === "REBOOKED" && !isIsoDate(newDate)) return { error: "Choose the new visit date first." };
+  if (outcome === "SERVED" && servedDate && !isIsoDate(servedDate)) return { error: "Check the date they were served." };
+  if (outcome === "SERVED" && picked === "TYPED" && !/^SL-[0-9A-Z-]{4,20}$/.test(typed)) return { error: "Type the SL no. as it shows on the Service log, like SL-031226-004, or choose Don't link." };
   if (outcome === "CANCELLED" && note.length < 3) return { error: "Write the client's reason for cancelling in the note first." };
   const supabase = await createClient();
-  const { data, error } = await supabase.rpc("log_booking_followup", { p_booking: id.data, p_channel: channel, p_outcome: outcome, p_new_date: outcome === "REBOOKED" ? newDate : null, p_note: note || null });
-  if (error) return { error: missing(error.code) ? "The owner needs to run update-0081 in Supabase first." : "Could not save. Try again." };
-  if (!data?.ok) return { error: data?.error === "NOT_UNRESPONSIVE" ? "Someone already updated this booking. Refresh the page." : errorText(data?.error) };
+  const args: Record<string, unknown> = { p_booking: id.data, p_channel: channel, p_outcome: outcome, p_note: note || null,
+    p_new_date: outcome === "REBOOKED" ? newDate : outcome === "SERVED" ? (servedDate || null) : null };
+  if (outcome === "SERVED") args.p_log = logRef || null; // only sent for Served, so the older database still takes the rest
+  const { data, error } = await supabase.rpc("log_booking_followup", args);
+  if (error) return { error: missing(error.code) ? `The owner needs to run update-${outcome === "SERVED" ? "0112" : "0081"} in Supabase first.` : "Could not save. Try again." };
+  if (!data?.ok) return { error:
+    data?.error === "NOT_UNRESPONSIVE" ? "Someone already updated this booking. Refresh the page."
+    : data?.error === "BAD_REQUEST" && outcome === "SERVED" ? "Already served needs database update-0112. Ask the owner to run it."
+    : data?.error === "LOG_NOT_FOUND" ? `No Service log entry ${typed || "like that"} was found. Check the SL no., or choose Don't link.`
+    : data?.error === "LOG_TAKEN" ? "That entry is already linked to another booking. Pick another one, or choose Don't link."
+    : data?.error === "SERVED_DATE" ? "The day they were served can't be in the future, or more than 60 days before the booking."
+    : errorText(data?.error) };
   revalidatePath("/bookings"); revalidatePath("/bookings/followups"); revalidatePath("/me");
-  return { ok: outcome === "REBOOKED" ? "Rebooked." : outcome === "CANCELLED" ? "Cancelled." : "Follow-up logged." };
+  return { ok: outcome === "REBOOKED" ? "Booked after follow-up." : outcome === "SERVED" ? (data?.linked ? "Marked served and linked to the entry." : "Marked served.")
+    : outcome === "CANCELLED" ? "Cancelled." : "Follow-up logged." };
 }
 
 /** v0.106.6 (CHRIS Nov 28): link an arrived booking to a Service log entry already saved for that client (the sale
