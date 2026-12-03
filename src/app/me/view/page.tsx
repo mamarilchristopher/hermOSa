@@ -58,6 +58,17 @@ export default async function ViewAsPage({ searchParams }: { searchParams: Promi
         .eq("employee_id", v.employee.id).eq("service_logs.service_date", today).neq("service_logs.state", "REJECTED")
     : { data: [] };
   const todayCents = ((todayLines ?? []) as { amount_cents: number }[]).reduce((s, l) => s + Number(l.amount_cents), 0);
+  // v1.3.3 (CHRIS Dec 4): View as reads with the owner's access, so apply the viewed person's Bookings rule here
+  // (update-0116): CSRs, owners and the GM see every branch; everyone else only today's time-in branch (plus a branch
+  // they manage). Before they time in, none.
+  const viewedBooker = v.roles.some((r) => r.role === "CSR" || r.role === "OWNER" || (r.role === "MANAGER" && r.branch_id === null));
+  const { data: punches } = !viewedBooker && v.employee
+    ? await supabase.from("time_punches").select("branch_id").eq("employee_id", v.employee.id).eq("work_date", today).eq("kind", "IN")
+    : { data: [] };
+  const viewedBranches = viewedBooker ? null : [...new Set([
+    ...((punches ?? []) as { branch_id: string }[]).map((p) => p.branch_id),
+    ...v.roles.filter((r) => r.role === "MANAGER" && r.branch_id).map((r) => r.branch_id as string),
+  ])];
   const todos: Todo[] = [];
   if (v.details_state === "RETURNED") todos.push({ text: "Employee details were sent back to fix", href: "/admin/details", urgent: true });
   else if (v.details_state !== "APPROVED" && v.details_state !== "PENDING") todos.push({ text: "Employee details not filled in yet", href: "/admin/details", urgent: true });
@@ -102,7 +113,7 @@ export default async function ViewAsPage({ searchParams }: { searchParams: Promi
             )}
           </details>
         )}
-        {bookings && <HomeBookings rows={bookings.rows} who={bookings.who} toFollow={0}
+        {bookings && <HomeBookings rows={bookings.rows} who={bookings.who} toFollow={0} allowed={viewedBranches}
           branches={sortBranches(branches.filter((b) => b.kind === "CLINIC")).map((b) => ({ id: b.id, name: branchShort(b.name), code: b.code }))} />}
         {v.employee?.commission_eligible && (
           <div className="grid">
