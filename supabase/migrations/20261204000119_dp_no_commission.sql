@@ -15,6 +15,18 @@
 
 BEGIN;
 
+-- Safety check: this update rewrites the "save a service" function, so it first makes sure the one on this database
+-- is exactly the one it was built from (update-0080), or the new one (already run). If not, it stops and changes nothing.
+DO $g$
+DECLARE h text;
+BEGIN
+  SELECT md5(replace(prosrc, E'\r', '')) INTO h FROM pg_catalog.pg_proc
+  WHERE oid = to_regprocedure('public.log_service(uuid,date,uuid,bigint,text,uuid,uuid,text,text)');
+  IF h IS NULL OR h NOT IN ('52b0cad48f792782210ee51f7489c061', 'b26cc2423822dbb494022c51a791394c') THEN
+    RAISE EXCEPTION 'STOP: the save-a-service function here is not the one update-0119 was built from (%). Nothing was changed. Send this message to Claude.', coalesce(h, 'missing');
+  END IF;
+END $g$;
+
 -- Is this service a down payment? Same rule as isDpService() in the app (src/lib/commission.ts).
 CREATE OR REPLACE FUNCTION private.is_dp_service(p_name text) RETURNS boolean
 LANGUAGE sql IMMUTABLE SET search_path = '' AS $$
