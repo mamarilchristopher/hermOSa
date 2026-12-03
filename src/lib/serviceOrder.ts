@@ -4,11 +4,11 @@
 // another spelling of the same service).
 const TOP = [
   ["Hiko Deluxe"], ["Ultra Max Hiko"], ["Ultra VLift"], ["Lux Queen 10+3"], ["Lux Queen 5+1"], ["Brilliant 10+3"], ["Brilliant 5+1"],
-  ["Barbie Arms Trio"], ["Face Botox (per area)", "Face Botox Package", "Face Botox"], ["Lemon Bottle Face", "Lemon Bottle Face Single Session"],
+  ["Barbie Arms Trio"], ["Barbie Arms Trio (All Doses)"], ["Face Botox (per area)", "Face Botox Package", "Face Botox"], ["Lemon Bottle Face", "Lemon Bottle Face Single Session"],
 ];
 const ORDER = [
   "Hiko Deluxe", "Hiko Pro", "Ultra Max Hiko", "Diamond Tip (No Alartox)", "Diamond Tip (with Alartox)", "Additional per Thread",
-  "Alar Botox", "Fox Eye", "Hexalift", "Ultra VLift", "Barbie Arms Trio",
+  "Alar Botox", "Fox Eye", "Hexalift", "Ultra VLift", "Barbie Arms Trio", "Barbie Arms Trio (All Doses)",
   "Additional Mono Thread (20pcs)", "Additional Mono Thread (30pcs)", "Additional Mono Thread (50pcs)", "Fillers", "Signature facial",
   "Diamond Peel", "Acne Control", "Glass Skin Hydrafacial", "Carbon Laser Face", "Acne Control + PDT", "Acne Control + PDT + Kanolone",
   "Kanolone", "Hifu Face and Neck", "Hifu Arms", "Hifu Tummy", "Hifu Back Fat", "Microshading", "Lip Blushing", "BB Glow",
