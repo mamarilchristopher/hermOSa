@@ -210,7 +210,7 @@ export default async function Me({ searchParams }: { searchParams: Promise<{ day
             <a className="button secondary small" href="/chat">Open Chat</a>
           </div>
         )}
-        {staffBookings && <HomeBookings rows={staffBookings.rows} who={staffBookings.who} toFollow={staffBookings.toFollow} sold={staffBookings.sold} markable={markable} loggable={loggable} mine={emp?.branch_id ?? null}
+        {staffBookings && <HomeBookings rows={staffBookings.rows} who={staffBookings.who} toFollow={staffBookings.toFollow} sold={staffBookings.sold} markable={markable} loggable={loggable} mine={emp?.branch_id ?? null} allowed={staffBookings.allowed}
           branches={sortBranches(branches.filter((b) => b.kind === "CLINIC")).map((b) => ({ id: b.id, name: branchShort(b.name), code: b.code }))} />}
         {home && <ManagerHome me={access.user_id} canLogSale={ownerLevel} counts={home.counts} g={home.g} view={home.view} duty={home.duty} faces={home.faces} branches={homeBranches}
           bookings={home.bookings && <HomeBookings rows={home.bookings.rows} who={home.bookings.who} toFollow={home.bookings.toFollow} sold={home.bookings.sold} markable={markable} loggable={loggable} branches={home.g.branches.map((x) => homeBranches.find((b) => b.id === x.id) ?? { id: x.id, name: x.name })} />}
