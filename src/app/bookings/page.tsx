@@ -4,6 +4,7 @@ import { can, requireAccess } from "@/lib/access";
 import { TopBar, preloadTopBar } from "@/components/TopBar";
 import { isIsoDate, manilaToday } from "@/lib/dates";
 import { AddBookingForm, CancelReasonForm, CopyForGc, NoteForm, StatusForm } from "./Forms";
+import { followUpGcText, type FollowUpGcRow } from "@/lib/followupGc";
 import { LiveBookings } from "./LiveBookings";
 import { LogSale, type LinkChoice } from "./Receive";
 import { nameScore } from "@/lib/arrivals";
@@ -51,14 +52,16 @@ export default async function BookingsPage({ searchParams }: { searchParams: Pro
   const forDay = (withMoves: boolean) => supabase.from("bookings").select(cols)
     .or(`appointment_date.eq.${day},rescheduled_from.eq.${day}${withMoves ? `,moved_from.cs.{${day}}` : ""}`)
     .order("appointment_time", { ascending: true, nullsFirst: false }).order("created_at").limit(500);
-  const [first, { data: emps }, { data: madeToday }, { data: svcs }, { data: ppl }, { count: toFollow }] = await Promise.all([
+  const [first, { data: emps }, { data: madeToday }, { data: svcs }, { data: ppl }, { data: unresp }] = await Promise.all([
     forDay(true),
     supabase.from("employees").select("id, full_name"),
     booker ? supabase.from("bookings").select("csr_employee_id, expected_cents").eq("booked_on", day).limit(2000) : Promise.resolve({ data: [] }),
     booker ? supabase.from("services").select("name, price_cents").eq("active", true).order("name") : Promise.resolve({ data: [] }),
     supabase.rpc("chat_people"), // names, for "Arrived · by Ana, 3:05 PM"
     // update-0081: Unresponsive bookings waiting on Sales follow-ups (CSRs, owners and the GM).
-    booker ? supabase.from("bookings").select("id", { count: "exact", head: true }).in("status", ["UNRESPONSIVE", "NO_SHOW"]) : Promise.resolve({ count: 0 }),
+    // v1.2.0 (CHRIS Dec 3): the list itself too, for the "Copy follow-up text for GC" post.
+    booker ? supabase.from("bookings").select("client_name, contact, services, appointment_date, branch_id")
+      .in("status", ["UNRESPONSIVE", "NO_SHOW"]).order("appointment_date", { ascending: false }).limit(500) : Promise.resolve({ data: [] }),
   ]);
   const who = new Map(((Array.isArray(ppl) ? ppl : []) as { id: string; name: string }[]).map((x) => [x.id, x.name]));
   const at = (ts: string) => new Date(ts).toLocaleTimeString("en-PH", { timeZone: "Asia/Manila", hour: "numeric", minute: "2-digit" });
@@ -122,6 +125,10 @@ export default async function BookingsPage({ searchParams }: { searchParams: Pro
     "",
   ])).join("\n").trim();
 
+  // v1.2.0 (CHRIS Dec 3): every unresponsive client, for the CSR team GC, grouped by branch.
+  const fu = (unresp ?? []) as FollowUpGcRow[];
+  const toFollow = fu.length;
+  const fuText = followUpGcText(fu, branches);
   const href = (d: string, b?: string) => `/bookings?d=${d}${(b ?? sp.b) ? `&b=${b ?? sp.b}` : ""}`;
   return (
     <>
@@ -162,7 +169,8 @@ export default async function BookingsPage({ searchParams }: { searchParams: Pro
         {(rows.length > 0 || (booker && (toFollow ?? 0) > 0)) && (
           <div className="action-row">
             {rows.length > 0 && <CopyForGc text={gc} />}
-            {booker && (toFollow ?? 0) > 0 && <Link className="button secondary small" href="/bookings/followups">{toFollow} unresponsive to follow up ›</Link>}
+            {booker && toFollow > 0 && <CopyForGc text={fuText} label="Copy follow-up text for GC" />}
+            {booker && toFollow > 0 && <Link className="button secondary small" href="/bookings/followups">{toFollow} unresponsive to follow up ›</Link>}
           </div>
         )}
 
