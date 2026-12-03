@@ -47,6 +47,15 @@ describe("ad tagging", () => {
     expect(await adOf(id)).toBe("AD2");
   });
 
+  it("a partial name tags only when it has 2+ words and just one chat fits; one word never does", async () => {
+    await chat(QC, "P5", "AD5", "DEMO Liza Mae Cruz");
+    await chat(QC, "P6", "AD6", "DEMO Liza Gomez");
+    expect(await adOf(await book("DEMO Liza", "QC_MAIN"))).toBeNull(); // 2 chats fit
+    expect(await adOf(await book("Liza Mae", "QC_MAIN"))).toBe("AD5"); // the only fit
+    await chat(QC, "P7", "AD7", "Joy");
+    expect(await adOf(await book("DEMO Joy Ann", "QC_MAIN"))).toBeNull(); // the shorter name is one word
+  });
+
   it("chats older than 30 days don't count", async () => {
     await chat(QC, "P3", "AD4", "DEMO Old Client", new Date(Date.now() - 40 * 86400_000).toISOString());
     expect(await adOf(await book("DEMO Old Client", "QC_MAIN"))).toBeNull();
