@@ -8,6 +8,7 @@ Before launch the numbering was **v0.NN.P**: NN = the latest database update (`u
 
 | Version | Date (Manila) | Needs SQL | What changed |
 | --- | --- | --- | --- |
+| 1.3.10 | Dec 4, 2026 | No | Service log and Home: the "entries look logged twice" check no longer flags the same service added twice inside one entry (for example a second Additional per Thread), since that is done on purpose; separate entries of the same client, service and day are still flagged |
 | 1.3.8 | Dec 4, 2026 | Yes (update-0120) | Service log: down payment services are now named "Downpayment: <Service>" (Hiko DP is now "Downpayment: Hiko") and sit right after the top sellers in the Service list, so they are easy to find. Past entries keep their service, shown with the new name |
 | 1.3.7 | Dec 4, 2026 | No | Home (owners, GM and branch managers): the red "entries look logged twice" alert now sits at the very top of Home whenever the Service log has entries that look logged twice in the last 7 days, with a Check the first one button that opens the entry; it disappears once they are fixed |
 | 1.3.5 | Dec 4, 2026 | No | Service log: the "entries look logged twice" check is now a red alert with a warning icon and a Check the first one button, so it stands out (same check as before) |

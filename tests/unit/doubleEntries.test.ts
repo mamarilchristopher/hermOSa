@@ -23,3 +23,22 @@ describe("doubleEntries", () => {
     expect(d.get("ccc")?.map((x) => x.id)).toEqual(["a", "bb"]);
   });
 });
+
+describe("doubleEntries: the same service twice in one entry (CHRIS Dec 4, a second thread)", () => {
+  it("doesn't flag a 'Same visit' line saved with its main line, or lines sharing the entry's photo folder", () => {
+    const main = row("a", { created_by: "u1", created_at: "2026-11-27T02:19:00Z" });
+    const extra = row("bb", { created_by: "u1", note: "Same visit", created_at: "2026-11-27T02:19:05Z" });
+    expect(doubleEntries([main, extra]).size).toBe(0);
+    expect(doubleEntries([row("a", { photo_folder: "f1" }), row("bb", { photo_folder: "f1" })]).size).toBe(0);
+  });
+  it("still flags a separate entry of the same service, by someone else or much later", () => {
+    const main = row("a", { created_by: "u1", created_at: "2026-11-27T02:19:00Z" });
+    const extra = row("bb", { created_by: "u1", note: "Same visit", created_at: "2026-11-27T02:19:05Z" });
+    const again = row("ccc", { created_by: "u2", created_at: "2026-11-27T05:00:00Z" });
+    const d = doubleEntries([main, extra, again]);
+    expect(d.get("ccc")?.map((x) => x.id)).toEqual(["a", "bb"]);
+    expect(d.get("a")?.map((x) => x.id)).toEqual(["ccc"]);
+    expect(d.get("a")?.[0].first).toBe(false);
+    expect(doubleEntries([main, row("bb", { created_by: "u2", note: "Same visit", created_at: "2026-11-27T02:19:05Z" })]).size).toBe(2);
+  });
+});

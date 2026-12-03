@@ -95,7 +95,7 @@ export default async function Me({ searchParams }: { searchParams: Promise<{ day
   // top of Home for owners, the GM and branch managers. Only branches they can see (RLS); shown only while there are any.
   const approverHome = access.grants.some((g) => g.role === "OWNER" || g.role === "MANAGER");
   const doublesP = approverHome
-    ? startNow(supabase.from("service_logs").select("id, client_name, service_id, session_no, service_date, state, created_at, log_no, merged_into, branch_id")
+    ? startNow(supabase.from("service_logs").select("id, client_name, service_id, session_no, service_date, state, created_at, log_no, merged_into, branch_id, note, created_by, photo_folder")
       .gte("service_date", addDays(today, -6)).lte("service_date", today).neq("state", "REJECTED"))
     : Promise.resolve({ data: null });
   const [{ data: emp }, { data: user }, { data: subs }, { data: noticeData }] = await Promise.all([
@@ -166,7 +166,7 @@ export default async function Me({ searchParams }: { searchParams: Promise<{ day
   const markable = clinicIds.filter((id) => bookerAll || can(access, ["MANAGER", "CLINICIAN", "CASHIER"], id));
   const loggable = clinicIds.filter((id) => can(access, ["OWNER", "FINANCE", "MANAGER", "CASHIER", "CLINICIAN"], id));
   const homeBranches = branches.filter((b) => b.kind === "CLINIC" || b.kind === "WFH").map((b) => ({ id: b.id, name: branchShort(b.name), code: b.code }));
-  const dupRows = ((await doublesP).data ?? []) as { id: string; client_name: string | null; service_id: string | null; session_no: number | null; service_date: string; state: string; created_at: string; log_no: string | null; merged_into: string | null; branch_id: string }[];
+  const dupRows = ((await doublesP).data ?? []) as { id: string; client_name: string | null; service_id: string | null; session_no: number | null; service_date: string; state: string; created_at: string; log_no: string | null; merged_into: string | null; branch_id: string; note: string | null; created_by: string | null; photo_folder: string | null }[];
   const dupIds = new Set(dupRows.map((r) => r.id));
   const dupMap = doubleEntries(dupRows.filter((r) => !(r.merged_into && dupIds.has(r.merged_into)))); // merged visit lines aren't entries of their own
   const dupList = dupRows.filter((r) => dupMap.has(r.id)).sort((a, b) => b.service_date.localeCompare(a.service_date) || a.created_at.localeCompare(b.created_at));
