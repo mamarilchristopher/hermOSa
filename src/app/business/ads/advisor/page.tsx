@@ -142,7 +142,13 @@ export default async function AdAdvisor() {
     if (!top) return { href: `https://adsmanager.facebook.com/adsmanager/manage/campaigns`, external: true };
     return go(l.budgetSource === "campaign" ? { kind: "campaign", id: top.cid, cid: top.cid, view: "edit" } : { kind: "adset", id: top.id, cid: top.cid, view: "edit" });
   }
-  const findings = audit({ feed, lines, end: res.end, sales, marks, plan: (b, sv) => { const p = playLine(b, sv); return p ? { genders: p.audience.genders, ageMin: p.audience.age_min, ageMax: p.audience.age_max } : null; } });
+  const findings = audit({ feed, lines, end: res.end, sales, marks, plan: (b, sv) => {
+    const p = playLine(b, sv);
+    if (!p) return null;
+    const keep = p.audience.mode === "keep_live_winner_as_is";
+    return { genders: p.audience.genders, ageMin: p.audience.age_min, ageMax: p.audience.age_max, keep,
+      keepNote: keep ? `Live winner kept as is (${p.geo.include[0]?.replace(/\s*\(.*\)\s*$/, "") ?? "its current settings"}); its gender choice is pending with you.` : undefined };
+  } });
   const SETTINGS = new Set(["pin", "overlap", "area", "age", "gender"]);
   const setOf = new Map(lines.flatMap((l) => l.adsets.map((s) => [s.id, { l, s }] as const)));
   const audiencePlan = (b: string, sv: string) => {

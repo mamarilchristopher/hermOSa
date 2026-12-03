@@ -1,6 +1,6 @@
 {
  "_note": "Synced from the ads thread playbook (adset-playbook.json + radar.json). Budgets pre-VAT. Live numbers come from the daily feed.",
- "updated": "2026-11-28",
+ "updated": "2026-12-03",
  "master_plan": "https://claude.ai/artifact/Sf3SGgnZBBm9rQuqtJJH9r",
  "catalog_sheet": "https://docs.google.com/spreadsheets/d/1uJy4S4bM96H0zmS3EzWlAgCfHz8-yvMHi0doaQEitlM/edit",
  "month_total_pre_vat": 320000,
@@ -415,23 +415,18 @@
   {
    "branch": "MARIKINA",
    "service": "HIKO",
-   "ad_set_name": "MK_HIKO_3MI_BROAD_21-54_F_AUTO",
+   "ad_set_name": "MK_HIKO_5MI_BROAD_ADV+_25+_KEEP",
    "status": "keep_untouched",
    "audience": {
-    "mode": "original_audience_women",
-    "age_min": 21,
-    "age_max": 54,
-    "genders": "women",
-    "interests": [
-     "Beauty",
-     "Cosmetics",
-     "Make-up",
-     "K-beauty / Korean dramas",
-     "Selfies",
-     "Online shopping (Shopee, Lazada)"
-    ],
+    "mode": "keep_live_winner_as_is",
+    "advantage_plus_audience": true,
+    "age_min_hard": 25,
+    "age_suggested": "25-47",
+    "age_max": 65,
+    "genders": "all (no gender set) - gender decision pending with CHRIS (Dec 3 analysis)",
+    "interests": [],
     "behaviors": [],
-    "note": "CHRIS rule (Nov 28): women only, as a HARD limit. Advantage+ audience can only 'suggest' gender, so use original audience controls: gender Women, age 21+, location as set, Advantage+ audience off. Interests stay off (broad)."
+    "note": "Dec 3 analysis: this is the live winner '2026.06.12 HIKO D. LAST WORKING' / BROAD ADVANTAGE +. Refresh rule = winner, never edit. Only age_min 25 is enforced; 25-47 is a suggestion (37% of 90-day spend went to 45+). Men got 18% of spend at the same cost per chat as women."
    },
    "creatives": [
     {
@@ -446,14 +441,14 @@
      "why": "The 2-year clip also runs here (OLD- HIKO NOSE 2 YEARS)"
     }
    ],
-   "rationale": "The live '2026.06.12 HIKO D. LAST WORKING' Broad Adv+ ad set gets ₱30.1* per chat, and Marikina Hiko returned 4.9x. It moves into the main account in January by reusing post IDs, so it keeps its social proof.",
+   "rationale": "Live winner: ₱31.4* per chat over 90 days, ₱24.4* since Nov 16, no fatigue. Same OLD video cost ₱77.5* in the interest ad set vs ₱33.5* in broad (June). Analysis doc https://claude.ai/artifact/Fvg8ccd2nY1gqSJNuLL6zt",
    "review_after_days": 7,
    "daily_budget_pre_vat": 1645,
    "service_name": "Hiko nose lift",
    "objective": "Engagement > Messages (Messenger), campaign ALL_MIX_AON_MSG, ad set budget",
    "geo": {
     "include": [
-     "Marikina clinic address, 3 mi radius"
+     "Marikina page pin, 5 mi radius (live winner setting, keep)"
     ],
     "exclude": []
    },
@@ -790,7 +785,7 @@
   }
  ],
  "proposed_note": "Lines with status 'proposed' (Ultra Max ₱1,000, Botox family ₱600, NovoForm ₱300 per day) wait on CHRIS's OK. They take the ALL_TEST ₱495/day. Total ₱11,940/day, about ₱363k a month pre-VAT, still under the 2026 average of ~₱367k pre-VAT (₱411k*).",
- "version": "1.9",
+ "version": "1.10",
  "radar": {
   "note": "Outside sources are mostly US agency or vendor blogs. Treat their numbers as directional. Our own ad log and the Hermosa OS sales numbers win.",
   "untapped": [
@@ -1464,6 +1459,1421 @@
    "kind": "finished_ad",
    "cpc": null,
    "running": null
+  },
+  "V058": {
+   "title": "hiko consultation raw 01",
+   "kind": "raw_footage",
+   "sec": 13.6
+  },
+  "V059": {
+   "title": "hiko nose consultation assessment raw",
+   "kind": "raw_footage",
+   "sec": 26.6
+  },
+  "V060": {
+   "title": "hermosa hiko consult raw 01",
+   "kind": "raw_footage",
+   "sec": 23.1
+  },
+  "V061": {
+   "title": "hiko raw prep nose 01",
+   "kind": "procedure_clip",
+   "sec": 55.1
+  },
+  "V062": {
+   "title": "hiko raw procedure injection 01",
+   "kind": "procedure_clip",
+   "sec": 43.6
+  },
+  "V063": {
+   "title": "hiko raw procedure closeup 01",
+   "kind": "procedure_clip",
+   "sec": 53.1
+  },
+  "V064": {
+   "title": "hiko raw procedure closeup 01",
+   "kind": "procedure_clip",
+   "sec": 32.1
+  },
+  "V065": {
+   "title": "hiko raw procedure closeup 01",
+   "kind": "procedure_clip",
+   "sec": 34.1
+  },
+  "V066": {
+   "title": "hiko raw procedure closeup 01",
+   "kind": "procedure_clip",
+   "sec": 7.1
+  },
+  "V067": {
+   "title": "hiko raw procedure closeup 01",
+   "kind": "procedure_clip",
+   "sec": 30.1
+  },
+  "V068": {
+   "title": "hiko raw procedure blood wipe 01",
+   "kind": "procedure_clip",
+   "sec": 14.6
+  },
+  "V069": {
+   "title": "hiko raw procedure blood 01",
+   "kind": "procedure_clip",
+   "sec": 15.6
+  },
+  "V070": {
+   "title": "hiko raw procedure injection 01",
+   "kind": "procedure_clip",
+   "sec": 6.5
+  },
+  "V071": {
+   "title": "hiko raw procedure wipe 01",
+   "kind": "procedure_clip",
+   "sec": 13.0
+  },
+  "V072": {
+   "title": "hiko raw procedure closeup 01",
+   "kind": "procedure_clip",
+   "sec": 19.1
+  },
+  "V073": {
+   "title": "hiko raw procedure closeup 01",
+   "kind": "procedure_clip",
+   "sec": 42.1
+  },
+  "V074": {
+   "title": "hiko raw procedure closeup 01",
+   "kind": "procedure_clip",
+   "sec": 27.1
+  },
+  "V075": {
+   "title": "hiko raw procedure closeup 01",
+   "kind": "procedure_clip",
+   "sec": 8.6
+  },
+  "V076": {
+   "title": "hiko raw procedure wipe 01",
+   "kind": "procedure_clip",
+   "sec": 34.1
+  },
+  "V077": {
+   "title": "client consultation raw closeup 01",
+   "kind": "raw_footage",
+   "sec": 16.1
+  },
+  "V078": {
+   "title": "hiko raw client profile 01",
+   "kind": "raw_footage",
+   "sec": 42.1
+  },
+  "V079": {
+   "title": "hermosa client mirror check raw 01",
+   "kind": "raw_footage",
+   "sec": 10.6
+  },
+  "V080": {
+   "title": "hiko raw model profile angles 01",
+   "kind": "raw_footage",
+   "sec": 38.6
+  },
+  "V081": {
+   "title": "hiko raw face cleaning 01",
+   "kind": "procedure_clip",
+   "sec": 29.6
+  },
+  "V082": {
+   "title": "procedure raw closeup needle 01",
+   "kind": "procedure_clip",
+   "sec": 19.1
+  },
+  "V083": {
+   "title": "hiko raw procedure closeup 01",
+   "kind": "procedure_clip",
+   "sec": 11.6
+  },
+  "V084": {
+   "title": "hiko raw procedure closeup 01",
+   "kind": "procedure_clip",
+   "sec": 11.1
+  },
+  "V085": {
+   "title": "hiko raw procedure closeup 01",
+   "kind": "procedure_clip",
+   "sec": 27.6
+  },
+  "V086": {
+   "title": "hiko raw procedure closeup 01",
+   "kind": "procedure_clip",
+   "sec": 9.6
+  },
+  "V087": {
+   "title": "hiko raw procedure closeup 01",
+   "kind": "procedure_clip",
+   "sec": 4.6
+  },
+  "V088": {
+   "title": "hiko raw procedure needles 01",
+   "kind": "procedure_clip",
+   "sec": 18.1
+  },
+  "V089": {
+   "title": "hiko procedure closeup 01",
+   "kind": "procedure_clip",
+   "sec": 20.6
+  },
+  "V090": {
+   "title": "hiko raw prep closeup 01",
+   "kind": "procedure_clip",
+   "sec": 29.1
+  },
+  "V091": {
+   "title": "hiko raw procedure closeup 01",
+   "kind": "procedure_clip",
+   "sec": 9.1
+  },
+  "V092": {
+   "title": "hiko raw procedure closeup 01",
+   "kind": "procedure_clip",
+   "sec": 31.6
+  },
+  "V093": {
+   "title": "hiko raw procedure closeup 01",
+   "kind": "procedure_clip",
+   "sec": 27.1
+  },
+  "V094": {
+   "title": "hiko raw procedure closeup 01",
+   "kind": "procedure_clip",
+   "sec": 20.6
+  },
+  "V095": {
+   "title": "hiko raw procedure closeup 01",
+   "kind": "procedure_clip",
+   "sec": 41.6
+  },
+  "V096": {
+   "title": "hiko raw procedure closeup 01",
+   "kind": "procedure_clip",
+   "sec": 26.6
+  },
+  "V097": {
+   "title": "hiko raw procedure blood 01",
+   "kind": "procedure_clip",
+   "sec": 8.1
+  },
+  "V098": {
+   "title": "hiko raw procedure injection 01",
+   "kind": "procedure_clip",
+   "sec": 9.1
+  },
+  "V099": {
+   "title": "hiko raw procedure closeup 01",
+   "kind": "procedure_clip",
+   "sec": 13.6
+  },
+  "V100": {
+   "title": "hiko raw procedure closeup 01",
+   "kind": "procedure_clip",
+   "sec": 7.1
+  },
+  "V101": {
+   "title": "hiko raw procedure closeup 01",
+   "kind": "procedure_clip",
+   "sec": 41.1
+  },
+  "V102": {
+   "title": "hiko raw prep closeup 01",
+   "kind": "procedure_clip",
+   "sec": 9.1
+  },
+  "V103": {
+   "title": "hiko nose mirror check 01",
+   "kind": "procedure_clip",
+   "sec": 24.1
+  },
+  "V104": {
+   "title": "client mirror check reaction broll 01",
+   "kind": "b_roll",
+   "sec": 17.1
+  },
+  "V105": {
+   "title": "hiko mirror check raw 01",
+   "kind": "procedure_clip",
+   "sec": 37.1
+  },
+  "V106": {
+   "title": "hiko raw procedure injection 01",
+   "kind": "procedure_clip",
+   "sec": 9.1
+  },
+  "V107": {
+   "title": "hiko raw face wipe 01",
+   "kind": "procedure_clip",
+   "sec": 16.1
+  },
+  "V108": {
+   "title": "hiko raw procedure closeup 01",
+   "kind": "procedure_clip",
+   "sec": 19.6
+  },
+  "V109": {
+   "title": "hiko raw procedure prep 01",
+   "kind": "procedure_clip",
+   "sec": 14.1
+  },
+  "V110": {
+   "title": "hiko raw procedure closeup 01",
+   "kind": "procedure_clip",
+   "sec": 21.6
+  },
+  "V111": {
+   "title": "iv drip consultation raw broll 01",
+   "kind": "raw_footage",
+   "sec": 11.6
+  },
+  "V112": {
+   "title": "iv drip consultation raw 01",
+   "kind": "raw_footage",
+   "sec": 25.6
+  },
+  "V113": {
+   "title": "iv drip lounge brill 01",
+   "kind": "b_roll",
+   "sec": 5.1
+  },
+  "V114": {
+   "title": "iv lounge room broll 01",
+   "kind": "b_roll",
+   "sec": 9.1
+  },
+  "V115": {
+   "title": "iv lounge b roll 01",
+   "kind": "b_roll",
+   "sec": 17.1
+  },
+  "V116": {
+   "title": "iv drip injection raw 01",
+   "kind": "procedure_clip",
+   "sec": 30.6
+  },
+  "V117": {
+   "title": "iv injection procedure closeup 01",
+   "kind": "procedure_clip",
+   "sec": 11.1
+  },
+  "V118": {
+   "title": "iv injection procedure raw 01",
+   "kind": "procedure_clip",
+   "sec": 14.1
+  },
+  "V119": {
+   "title": "iv injection raw procedure 01",
+   "kind": "procedure_clip",
+   "sec": 17.6
+  },
+  "V120": {
+   "title": "iv drip procedure raw 01",
+   "kind": "procedure_clip",
+   "sec": 15.1
+  },
+  "V121": {
+   "title": "gluta injection procedure raw 01",
+   "kind": "procedure_clip",
+   "sec": 9.6
+  },
+  "V122": {
+   "title": "iv drip setup broll 01",
+   "kind": "procedure_clip",
+   "sec": 5.1
+  },
+  "V123": {
+   "title": "iv drip tourniquet prep 01",
+   "kind": "procedure_clip",
+   "sec": 10.6
+  },
+  "V124": {
+   "title": "iv drip insertion procedure 01",
+   "kind": "procedure_clip",
+   "sec": 23.1
+  },
+  "V125": {
+   "title": "iv drip procedure raw 01",
+   "kind": "procedure_clip",
+   "sec": 33.1
+  },
+  "V126": {
+   "title": "iv drip prep broll 01",
+   "kind": "procedure_clip",
+   "sec": 24.1
+  },
+  "V127": {
+   "title": "iv drip procedure raw 01",
+   "kind": "procedure_clip",
+   "sec": 64.1
+  },
+  "V128": {
+   "title": "iv drip prep broll 01",
+   "kind": "procedure_clip",
+   "sec": 2.6
+  },
+  "V129": {
+   "title": "iv drip prep broll 01",
+   "kind": "procedure_clip",
+   "sec": 1.0
+  },
+  "V130": {
+   "title": "iv drip prep broll 01",
+   "kind": "procedure_clip",
+   "sec": 5.1
+  },
+  "V131": {
+   "title": "ultra v lift procedure closeup 01",
+   "kind": "procedure_clip",
+   "sec": 2.0
+  },
+  "V132": {
+   "title": "ultrav lift mapping prep 01",
+   "kind": "procedure_clip",
+   "sec": 42.1
+  },
+  "V133": {
+   "title": "ultra v lift raw procedure 01",
+   "kind": "procedure_clip",
+   "sec": 12.1
+  },
+  "V134": {
+   "title": "ultra v lift raw procedure 01",
+   "kind": "procedure_clip",
+   "sec": 14.1
+  },
+  "V135": {
+   "title": "ultrav lift needle removal closeup 01",
+   "kind": "procedure_clip",
+   "sec": 17.6
+  },
+  "V136": {
+   "title": "diode hair removal underarm prep 01",
+   "kind": "procedure_clip",
+   "sec": 7.1
+  },
+  "V137": {
+   "title": "diode raw underarm prep 01",
+   "kind": "procedure_clip",
+   "sec": 13.0
+  },
+  "V138": {
+   "title": "diode underarm prep broll 01",
+   "kind": "procedure_clip",
+   "sec": 11.1
+  },
+  "V139": {
+   "title": "diode raw procedure underarm 01",
+   "kind": "procedure_clip",
+   "sec": 16.6
+  },
+  "V140": {
+   "title": "diode underarm prep raw 01",
+   "kind": "procedure_clip",
+   "sec": 4.1
+  },
+  "V141": {
+   "title": "diode hair removal prep 01",
+   "kind": "procedure_clip",
+   "sec": 3.6
+  },
+  "V142": {
+   "title": "diode hair removal procedure 01",
+   "kind": "procedure_clip",
+   "sec": 17.6
+  },
+  "V143": {
+   "title": "diode hair removal raw prep 01",
+   "kind": "procedure_clip",
+   "sec": 11.6
+  },
+  "V144": {
+   "title": "diode underarm prep raw 01",
+   "kind": "procedure_clip",
+   "sec": 8.6
+  },
+  "V145": {
+   "title": "diode hair removal underarm 01",
+   "kind": "procedure_clip",
+   "sec": 1.0
+  },
+  "V146": {
+   "title": "diode hair removal underarm raw 01",
+   "kind": "procedure_clip",
+   "sec": 8.1
+  },
+  "V147": {
+   "title": "hermosa facial mask application broll 01",
+   "kind": "procedure_clip",
+   "sec": 36.1
+  },
+  "V148": {
+   "title": "hermosa facial prep b roll 01",
+   "kind": "procedure_clip",
+   "sec": 21.1
+  },
+  "V149": {
+   "title": "facials raw procedure brush application 01",
+   "kind": "procedure_clip",
+   "sec": 30.1
+  },
+  "V150": {
+   "title": "facial procedure closeup 01",
+   "kind": "procedure_clip",
+   "sec": 7.5
+  },
+  "V151": {
+   "title": "facials raw procedure brush 01",
+   "kind": "procedure_clip",
+   "sec": 8.1
+  },
+  "V152": {
+   "title": "facials raw mask application 01",
+   "kind": "procedure_clip",
+   "sec": 26.1
+  },
+  "V153": {
+   "title": "facial mask application raw 01",
+   "kind": "procedure_clip",
+   "sec": 18.6
+  },
+  "V154": {
+   "title": "facial prep raw 01",
+   "kind": "procedure_clip",
+   "sec": 16.1
+  },
+  "V155": {
+   "title": "hermosa facial device procedure 01",
+   "kind": "procedure_clip",
+   "sec": 23.6
+  },
+  "V156": {
+   "title": "facial procedure raw 01",
+   "kind": "procedure_clip",
+   "sec": 21.6
+  },
+  "V157": {
+   "title": "hermosa facial procedure broll 01",
+   "kind": "procedure_clip",
+   "sec": 9.6
+  },
+  "V158": {
+   "title": "facials raw procedure wiping 01",
+   "kind": "procedure_clip",
+   "sec": 27.1
+  },
+  "V159": {
+   "title": "facials raw procedure wipe 01",
+   "kind": "procedure_clip",
+   "sec": 13.6
+  },
+  "V160": {
+   "title": "hermosa facial cream application 01",
+   "kind": "procedure_clip",
+   "sec": 30.6
+  },
+  "V161": {
+   "title": "facial procedure broll 01",
+   "kind": "procedure_clip",
+   "sec": 21.6
+  },
+  "V162": {
+   "title": "facial rf procedure broll 01",
+   "kind": "procedure_clip",
+   "sec": 21.6
+  },
+  "V163": {
+   "title": "facials raw procedure device 01",
+   "kind": "procedure_clip",
+   "sec": 9.1
+  },
+  "V164": {
+   "title": "hermosa facial prep broll 01",
+   "kind": "procedure_clip",
+   "sec": 5.6
+  },
+  "V165": {
+   "title": "hermosa facial wipe raw 01",
+   "kind": "procedure_clip",
+   "sec": 11.6
+  },
+  "V166": {
+   "title": "hermosa facial procedure broll 01",
+   "kind": "procedure_clip",
+   "sec": 9.1
+  },
+  "V167": {
+   "title": "facial cleaning raw procedure 01",
+   "kind": "procedure_clip",
+   "sec": 32.1
+  },
+  "V168": {
+   "title": "facials procedure broll 01",
+   "kind": "procedure_clip",
+   "sec": 11.6
+  },
+  "V169": {
+   "title": "facial procedure wipe 01",
+   "kind": "procedure_clip",
+   "sec": 16.1
+  },
+  "V170": {
+   "title": "facials raw procedure closeup 01",
+   "kind": "procedure_clip",
+   "sec": 18.1
+  },
+  "V171": {
+   "title": "facial procedure closeup 01",
+   "kind": "procedure_clip",
+   "sec": 17.1
+  },
+  "V172": {
+   "title": "fillers raw procedure closeup 01",
+   "kind": "procedure_clip",
+   "sec": 15.1
+  },
+  "V173": {
+   "title": "fillers procedure closeup 01",
+   "kind": "procedure_clip",
+   "sec": 10.6
+  },
+  "V174": {
+   "title": "lip filler procedure closeup 01",
+   "kind": "procedure_clip",
+   "sec": 9.1
+  },
+  "V175": {
+   "title": "fillers procedure closeup 01",
+   "kind": "procedure_clip",
+   "sec": 29.1
+  },
+  "V176": {
+   "title": "fillers raw procedure closeup 01",
+   "kind": "procedure_clip",
+   "sec": 14.6
+  },
+  "V177": {
+   "title": "fillers procedure raw 01",
+   "kind": "procedure_clip",
+   "sec": 8.6
+  },
+  "V178": {
+   "title": "fillers raw procedure closeup 01",
+   "kind": "procedure_clip",
+   "sec": 11.1
+  },
+  "V179": {
+   "title": "hifu machine startup raw 01",
+   "kind": "raw_footage",
+   "sec": 14.6
+  },
+  "V180": {
+   "title": "hifu machine prep broll 01",
+   "kind": "procedure_clip",
+   "sec": 20.1
+  },
+  "V181": {
+   "title": "hifu raw procedure facial 01",
+   "kind": "raw_footage",
+   "sec": 32.6
+  },
+  "V182": {
+   "title": "hifu raw procedure neck jaw 01",
+   "kind": "procedure_clip",
+   "sec": 29.1
+  },
+  "V183": {
+   "title": "hifu neck treatment b roll 01",
+   "kind": "procedure_clip",
+   "sec": 11.6
+  },
+  "V184": {
+   "title": "hifu raw neck procedure 01",
+   "kind": "procedure_clip",
+   "sec": 34.6
+  },
+  "V185": {
+   "title": "hifu raw procedure closeup 01",
+   "kind": "procedure_clip",
+   "sec": 3.1
+  },
+  "V186": {
+   "title": "hifu raw procedure chin 01",
+   "kind": "procedure_clip",
+   "sec": 35.6
+  },
+  "V187": {
+   "title": "hifu raw procedure jawline 01",
+   "kind": "procedure_clip",
+   "sec": 43.6
+  },
+  "V188": {
+   "title": "hifu raw procedure closeup 01",
+   "kind": "procedure_clip",
+   "sec": 16.1
+  },
+  "V189": {
+   "title": "hifu raw procedure closeup 01",
+   "kind": "procedure_clip",
+   "sec": 20.1
+  },
+  "V190": {
+   "title": "hifu raw procedure neck 01",
+   "kind": "procedure_clip",
+   "sec": 7.1
+  },
+  "V191": {
+   "title": "hifu raw procedure neck jawline 01",
+   "kind": "procedure_clip",
+   "sec": 17.6
+  },
+  "V192": {
+   "title": "hifu raw procedure 01",
+   "kind": "procedure_clip",
+   "sec": 3.1
+  },
+  "V193": {
+   "title": "hifu raw procedure neck 01",
+   "kind": "procedure_clip",
+   "sec": 19.1
+  },
+  "V194": {
+   "title": "hifu raw procedure neck 01",
+   "kind": "procedure_clip",
+   "sec": 12.1
+  },
+  "V195": {
+   "title": "hifu raw procedure closeup 01",
+   "kind": "procedure_clip",
+   "sec": 20.1
+  },
+  "V196": {
+   "title": "hifu raw procedure facial 01",
+   "kind": "procedure_clip",
+   "sec": 15.1
+  },
+  "V197": {
+   "title": "hifu procedure closeup 01",
+   "kind": "procedure_clip",
+   "sec": 33.1
+  },
+  "V198": {
+   "title": "hifu raw procedure closeup 01",
+   "kind": "procedure_clip",
+   "sec": 39.1
+  },
+  "V199": {
+   "title": "underarm injection procedure 01",
+   "kind": "procedure_clip",
+   "sec": 5.6
+  },
+  "V200": {
+   "title": "laser underarm procedure raw 01",
+   "kind": "procedure_clip",
+   "sec": 8.6
+  },
+  "V201": {
+   "title": "laser underarm procedure closeup 01",
+   "kind": "procedure_clip",
+   "sec": 17.1
+  },
+  "V202": {
+   "title": "laser underarm procedure b roll 01",
+   "kind": "procedure_clip",
+   "sec": 15.1
+  },
+  "V203": {
+   "title": "laser underarm procedure broll 01",
+   "kind": "procedure_clip",
+   "sec": 14.6
+  },
+  "V204": {
+   "title": "hermosa clinic reception broll 01",
+   "kind": "b_roll",
+   "sec": 10.1
+  },
+  "V205": {
+   "title": "hermosa aesthetics sign b roll 01",
+   "kind": "b_roll",
+   "sec": 9.6
+  },
+  "V206": {
+   "title": "hermosa signage broll 01",
+   "kind": "b_roll",
+   "sec": 10.6
+  },
+  "V207": {
+   "title": "hermosa aesthetics signage broll 01",
+   "kind": "b_roll",
+   "sec": 6.1
+  },
+  "V208": {
+   "title": "hermosa aesthetics logo broll 01",
+   "kind": "b_roll",
+   "sec": 9.1
+  },
+  "V209": {
+   "title": "hermosa aesthetics signage broll 01",
+   "kind": "b_roll",
+   "sec": 10.1
+  },
+  "V210": {
+   "title": "hermosa logo broll 01",
+   "kind": "b_roll",
+   "sec": 2.6
+  },
+  "V211": {
+   "title": "hermosa aesthetics logo broll 01",
+   "kind": "b_roll",
+   "sec": 11.1
+  },
+  "V212": {
+   "title": "hermosa aesthetics signage b roll 01",
+   "kind": "b_roll",
+   "sec": 10.1
+  },
+  "V213": {
+   "title": "hermosa logo broll 01",
+   "kind": "b_roll",
+   "sec": 13.6
+  },
+  "V214": {
+   "title": "hermosa clinic reception entry raw 01",
+   "kind": "raw_footage",
+   "sec": 18.6
+  },
+  "V215": {
+   "title": "hermosa client entering reception 01",
+   "kind": "raw_footage",
+   "sec": 21.6
+  },
+  "V216": {
+   "title": "hermosa reception b roll 01",
+   "kind": "raw_footage",
+   "sec": 22.1
+  },
+  "V217": {
+   "title": "waiting area raw 01",
+   "kind": "raw_footage",
+   "sec": 2.0
+  },
+  "V218": {
+   "title": "hermosa waiting area b roll 01",
+   "kind": "raw_footage",
+   "sec": 11.1
+  },
+  "V219": {
+   "title": "consultation raw 01",
+   "kind": "raw_footage",
+   "sec": 14.1
+  },
+  "V220": {
+   "title": "consultation paperwork broll 01",
+   "kind": "raw_footage",
+   "sec": 15.6
+  },
+  "V221": {
+   "title": "consultation lounge raw 01",
+   "kind": "raw_footage",
+   "sec": 12.1
+  },
+  "V222": {
+   "title": "hermosa consultation raw 01",
+   "kind": "raw_footage",
+   "sec": 12.6
+  },
+  "V223": {
+   "title": "consultation raw footage 01",
+   "kind": "raw_footage",
+   "sec": 8.6
+  },
+  "V224": {
+   "title": "hermosa clinic room iv lounge broll",
+   "kind": "b_roll",
+   "sec": 7.5
+  },
+  "V225": {
+   "title": "hermosa client clinic entry 01",
+   "kind": "raw_footage",
+   "sec": 18.1
+  },
+  "V226": {
+   "title": "hermosa reception greeting 01",
+   "kind": "raw_footage",
+   "sec": 8.6
+  },
+  "V227": {
+   "title": "reception intake broll 01",
+   "kind": "raw_footage",
+   "sec": 5.6
+  },
+  "V228": {
+   "title": "consultation birdcage chair 01",
+   "kind": "raw_footage",
+   "sec": 54.1
+  },
+  "V229": {
+   "title": "client entrance lifestyle raw 01",
+   "kind": "testimonial_raw",
+   "sec": 7.1
+  },
+  "V230": {
+   "title": "diliman branch walk in raw 01",
+   "kind": "raw_footage",
+   "sec": 12.6
+  },
+  "V231": {
+   "title": "model walk hallway broll 01",
+   "kind": "raw_footage",
+   "sec": 17.1
+  },
+  "V232": {
+   "title": "hermosa receptionist greeting 01",
+   "kind": "raw_footage",
+   "sec": 14.1
+  },
+  "V233": {
+   "title": "reception welcome raw 01",
+   "kind": "raw_footage",
+   "sec": 34.1
+  },
+  "V234": {
+   "title": "hermosa consultation assessment raw 01",
+   "kind": "raw_footage",
+   "sec": 23.6
+  },
+  "V235": {
+   "title": "hermosa waiting area broll 01",
+   "kind": "raw_footage",
+   "sec": 7.5
+  },
+  "V236": {
+   "title": "hermosa waiting area broll 01",
+   "kind": "b_roll",
+   "sec": 24.1
+  },
+  "V237": {
+   "title": "hermosa client testimonial jawline nose",
+   "kind": "testimonial_raw",
+   "sec": 36.1
+  },
+  "V238": {
+   "title": "hermosa model broll 01",
+   "kind": "raw_footage",
+   "sec": 14.1
+  },
+  "V239": {
+   "title": "hermosa client raw broll 01",
+   "kind": "raw_footage",
+   "sec": 22.1
+  },
+  "V240": {
+   "title": "hermosa client profile turn 01",
+   "kind": "raw_footage",
+   "sec": 5.1
+  },
+  "V241": {
+   "title": "client profile broll 01",
+   "kind": "raw_footage",
+   "sec": 4.1
+  },
+  "V242": {
+   "title": "body measurement raw broll 01",
+   "kind": "procedure_clip",
+   "sec": 8.6
+  },
+  "V243": {
+   "title": "hermosa aesthetics arm measure raw 01",
+   "kind": "procedure_clip",
+   "sec": 9.6
+  },
+  "V244": {
+   "title": "hermosa prep robe broll",
+   "kind": "procedure_clip",
+   "sec": 26.1
+  },
+  "V245": {
+   "title": "client smiling raw 01",
+   "kind": "raw_footage",
+   "sec": 22.1
+  },
+  "V246": {
+   "title": "client profile to camera raw 01",
+   "kind": "raw_footage",
+   "sec": 10.6
+  },
+  "V247": {
+   "title": "client portrait smile raw 01",
+   "kind": "testimonial_raw",
+   "sec": 8.1
+  },
+  "V248": {
+   "title": "raw client profile front view 01",
+   "kind": "testimonial_raw",
+   "sec": 16.6
+  },
+  "V249": {
+   "title": "broll woman looking 01",
+   "kind": "b_roll",
+   "sec": 0.6
+  },
+  "V250": {
+   "title": "model broll neutral gaze 01",
+   "kind": "raw_footage",
+   "sec": 33.1
+  },
+  "V251": {
+   "title": "model broll posing 01",
+   "kind": "raw_footage",
+   "sec": 24.1
+  },
+  "V252": {
+   "title": "model neck touch broll 01",
+   "kind": "raw_footage",
+   "sec": 6.1
+  },
+  "V253": {
+   "title": "model aesthetic broll 01",
+   "kind": "b_roll",
+   "sec": 15.1
+  },
+  "V254": {
+   "title": "client profile pan raw 01",
+   "kind": "raw_footage",
+   "sec": 57.1
+  },
+  "V255": {
+   "title": "client neck check raw 01",
+   "kind": "raw_footage",
+   "sec": 55.1
+  },
+  "V256": {
+   "title": "hermosa prep headband raw 01",
+   "kind": "procedure_clip",
+   "sec": 12.6
+  },
+  "V257": {
+   "title": "client prep b roll 01",
+   "kind": "procedure_clip",
+   "sec": 3.6
+  },
+  "V258": {
+   "title": "hermosa prep neck tissue 01",
+   "kind": "procedure_clip",
+   "sec": 18.1
+  },
+  "V259": {
+   "title": "client waiting raw 01",
+   "kind": "raw_footage",
+   "sec": 10.1
+  },
+  "V260": {
+   "title": "hermosa facial prep broll 01",
+   "kind": "procedure_clip",
+   "sec": 9.6
+  },
+  "V261": {
+   "title": "hermosa face mapping procedure 01",
+   "kind": "procedure_clip",
+   "sec": 20.6
+  },
+  "V262": {
+   "title": "hermosa procedure marking broll 01",
+   "kind": "procedure_clip",
+   "sec": 4.6
+  },
+  "V263": {
+   "title": "facial prep b roll 01",
+   "kind": "procedure_clip",
+   "sec": 8.1
+  },
+  "V264": {
+   "title": "face mapping procedure b roll 01",
+   "kind": "procedure_clip",
+   "sec": 26.6
+  },
+  "V265": {
+   "title": "hermosa procedure broll 01",
+   "kind": "procedure_clip",
+   "sec": 14.1
+  },
+  "V266": {
+   "title": "body slimming rf machine operation 01",
+   "kind": "procedure_clip",
+   "sec": 20.6
+  },
+  "V267": {
+   "title": "facial machine treatment b roll",
+   "kind": "procedure_clip",
+   "sec": 43.1
+  },
+  "V268": {
+   "title": "hermosa facial procedure raw 01",
+   "kind": "procedure_clip",
+   "sec": 14.6
+  },
+  "V269": {
+   "title": "client selfie prep raw 01",
+   "kind": "procedure_clip",
+   "sec": 13.6
+  },
+  "V270": {
+   "title": "hermosa device setup b roll 01",
+   "kind": "procedure_clip",
+   "sec": 16.1
+  },
+  "V271": {
+   "title": "rf machine setup broll 01",
+   "kind": "procedure_clip",
+   "sec": 7.1
+  },
+  "V272": {
+   "title": "hermosa facial procedure raw 01",
+   "kind": "procedure_clip",
+   "sec": 17.6
+  },
+  "V273": {
+   "title": "hermosa aesthetics prep client mirror 01",
+   "kind": "procedure_clip",
+   "sec": 10.1
+  },
+  "V274": {
+   "title": "hermosa client mirror testimonial 01",
+   "kind": "testimonial_raw",
+   "sec": 13.0
+  },
+  "V275": {
+   "title": "hermosa client mirror reaction 01",
+   "kind": "testimonial_raw",
+   "sec": 23.6
+  },
+  "V276": {
+   "title": "hermosa client mirror reaction raw",
+   "kind": "raw_footage",
+   "sec": 23.6
+  },
+  "V277": {
+   "title": "client mirror check raw 01",
+   "kind": "raw_footage",
+   "sec": 9.6
+  },
+  "V278": {
+   "title": "hermosa facial procedure raw 01",
+   "kind": "procedure_clip",
+   "sec": 18.6
+  },
+  "V279": {
+   "title": "client waiting treatment bed 01",
+   "kind": "procedure_clip",
+   "sec": 1.6
+  },
+  "V280": {
+   "title": "client selfie prep raw 01",
+   "kind": "raw_footage",
+   "sec": 7.1
+  },
+  "V281": {
+   "title": "hermosa numbing cream application 01",
+   "kind": "procedure_clip",
+   "sec": 41.1
+  },
+  "V282": {
+   "title": "client using phone broll 01",
+   "kind": "raw_footage",
+   "sec": 4.1
+  },
+  "V283": {
+   "title": "patient chair raw 01",
+   "kind": "procedure_clip",
+   "sec": 5.1
+  },
+  "V284": {
+   "title": "testimonial client talking 01",
+   "kind": "testimonial_raw",
+   "sec": 13.0
+  },
+  "V285": {
+   "title": "client mirror reaction raw 01",
+   "kind": "raw_footage",
+   "sec": 31.6
+  },
+  "V286": {
+   "title": "client admiring results mirror 01",
+   "kind": "testimonial_raw",
+   "sec": 16.6
+  },
+  "V287": {
+   "title": "face mapping raw procedure 01",
+   "kind": "procedure_clip",
+   "sec": 15.1
+  },
+  "V288": {
+   "title": "hermosa facial mapping raw 01",
+   "kind": "procedure_clip",
+   "sec": 14.6
+  },
+  "V289": {
+   "title": "hermosa body treatment procedure 01",
+   "kind": "procedure_clip",
+   "sec": 22.6
+  },
+  "V290": {
+   "title": "underarm treatment procedure raw 01",
+   "kind": "procedure_clip",
+   "sec": 27.6
+  },
+  "V291": {
+   "title": "hermosa procedure arm marking 01",
+   "kind": "procedure_clip",
+   "sec": 16.1
+  },
+  "V292": {
+   "title": "hermosa aesthetics arm injection raw",
+   "kind": "procedure_clip",
+   "sec": 16.6
+  },
+  "V293": {
+   "title": "procedure numbing cream closeup 01",
+   "kind": "procedure_clip",
+   "sec": 3.6
+  },
+  "V294": {
+   "title": "hermosa procedure neck injection 01",
+   "kind": "procedure_clip",
+   "sec": 8.6
+  },
+  "V295": {
+   "title": "hermosa procedure facial broll 01",
+   "kind": "procedure_clip",
+   "sec": 14.6
+  },
+  "V296": {
+   "title": "post procedure cleaning raw 01",
+   "kind": "procedure_clip",
+   "sec": 10.1
+  },
+  "V297": {
+   "title": "facial prep raw procedure 01",
+   "kind": "procedure_clip",
+   "sec": 35.1
+  },
+  "V298": {
+   "title": "hermosa prep numbing cream 01",
+   "kind": "procedure_clip",
+   "sec": 12.6
+  },
+  "V299": {
+   "title": "hermosa facial prep broll 01",
+   "kind": "procedure_clip",
+   "sec": 7.5
+  },
+  "V300": {
+   "title": "facial procedure broll 01",
+   "kind": "procedure_clip",
+   "sec": 17.6
+  },
+  "V301": {
+   "title": "hermosa raw client mirror 01",
+   "kind": "raw_footage",
+   "sec": 42.6
+  },
+  "V302": {
+   "title": "model profile turn raw 01",
+   "kind": "raw_footage",
+   "sec": 17.1
+  },
+  "V303": {
+   "title": "lip procedure marking broll",
+   "kind": "procedure_clip",
+   "sec": 9.1
+  },
+  "V304": {
+   "title": "clinic prep broll 01",
+   "kind": "procedure_clip",
+   "sec": 1.6
+  },
+  "V305": {
+   "title": "hermosa facial marking procedure 01",
+   "kind": "procedure_clip",
+   "sec": 11.6
+  },
+  "V306": {
+   "title": "hermosa procedure wiping 01",
+   "kind": "procedure_clip",
+   "sec": 12.6
+  },
+  "V307": {
+   "title": "client mirror reaction raw 01",
+   "kind": "testimonial_raw",
+   "sec": 12.6
+  },
+  "V308": {
+   "title": "client mirror inspection raw 01",
+   "kind": "raw_footage",
+   "sec": 5.1
+  },
+  "V309": {
+   "title": "consultation prep broll 01",
+   "kind": "procedure_clip",
+   "sec": 7.1
+  },
+  "V310": {
+   "title": "procedure facial marking broll 01",
+   "kind": "procedure_clip",
+   "sec": 29.6
+  },
+  "V311": {
+   "title": "procedure raw injection closeup 01",
+   "kind": "procedure_clip",
+   "sec": 26.1
+  },
+  "V312": {
+   "title": "procedure injection closeup 01",
+   "kind": "procedure_clip",
+   "sec": 10.6
+  },
+  "V313": {
+   "title": "procedure prep cleanup broll 01",
+   "kind": "procedure_clip",
+   "sec": 1.6
+  },
+  "V314": {
+   "title": "consultation prep face cleaning 01",
+   "kind": "procedure_clip",
+   "sec": 21.6
+  },
+  "V315": {
+   "title": "prep cleansing procedure broll 01",
+   "kind": "procedure_clip",
+   "sec": 12.1
+  },
+  "V316": {
+   "title": "hermosa client robe b roll 01",
+   "kind": "raw_footage",
+   "sec": 7.1
+  },
+  "V317": {
+   "title": "model robe broll 01",
+   "kind": "raw_footage",
+   "sec": 53.6
+  },
+  "V318": {
+   "title": "hermosa client broll face touch 01",
+   "kind": "raw_footage",
+   "sec": 30.1
+  },
+  "V319": {
+   "title": "hermosa model br 01",
+   "kind": "b_roll",
+   "sec": 27.6
+  },
+  "V320": {
+   "title": "hermosa b roll model arm 01",
+   "kind": "b_roll",
+   "sec": 12.6
+  },
+  "V321": {
+   "title": "hermosa model robbed broll 01",
+   "kind": "raw_footage",
+   "sec": 76.1
+  },
+  "V322": {
+   "title": "hermosa client robe broll 01",
+   "kind": "raw_footage",
+   "sec": 21.6
+  },
+  "V323": {
+   "title": "hermosa client pose broll 01",
+   "kind": "raw_footage",
+   "sec": 7.5
+  },
+  "V324": {
+   "title": "hermosa model posing broll 01",
+   "kind": "raw_footage",
+   "sec": 34.6
+  },
+  "V325": {
+   "title": "hermosa client spa robe broll 01",
+   "kind": "raw_footage",
+   "sec": 21.1
+  },
+  "V326": {
+   "title": "hermosa model robe pose 01",
+   "kind": "raw_footage",
+   "sec": 15.6
+  },
+  "V327": {
+   "title": "client face check raw 01",
+   "kind": "testimonial_raw",
+   "sec": 23.6
+  },
+  "V328": {
+   "title": "model broll robe 01",
+   "kind": "b_roll",
+   "sec": 33.6
+  },
+  "V329": {
+   "title": "hermosa model robbed brand intro 01",
+   "kind": "raw_footage",
+   "sec": 25.6
+  },
+  "V330": {
+   "title": "hermosa staff group pose 01",
+   "kind": "raw_footage",
+   "sec": 14.6
+  },
+  "V331": {
+   "title": "hermosa aesthetics group robe broll 01",
+   "kind": "b_roll",
+   "sec": 53.6
+  },
+  "V332": {
+   "title": "hermosa staff group pose raw",
+   "kind": "raw_footage",
+   "sec": 29.1
+  },
+  "V333": {
+   "title": "hermosa clinic arrival broll 01",
+   "kind": "raw_footage",
+   "sec": 21.6
+  },
+  "V334": {
+   "title": "client entrance room broll 01",
+   "kind": "raw_footage",
+   "sec": 5.1
+  },
+  "V335": {
+   "title": "hallway walkaway broll 01",
+   "kind": "raw_footage",
+   "sec": 14.6
+  },
+  "V336": {
+   "title": "hermosa clinic lounge broll 01",
+   "kind": "raw_footage",
+   "sec": 15.6
+  },
+  "V337": {
+   "title": "tattooed model b roll 01",
+   "kind": "b_roll",
+   "sec": 5.6
+  },
+  "V338": {
+   "title": "client raw adjusting hair 01",
+   "kind": "testimonial_raw",
+   "sec": 7.1
+  },
+  "V339": {
+   "title": "underarm marking procedure 01",
+   "kind": "procedure_clip",
+   "sec": 12.6
+  },
+  "V340": {
+   "title": "model portrait broll 01",
+   "kind": "raw_footage",
+   "sec": 5.6
   }
  }
 }

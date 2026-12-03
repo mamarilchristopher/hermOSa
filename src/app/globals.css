@@ -2356,8 +2356,15 @@ a.tdy-row:hover { background: var(--pearl); }
 .tdy-ring .track { stroke: var(--line); }
 .tdy-ring.good .fill { stroke: var(--good); }
 .tdy-ring.mid .fill { stroke: var(--gold); }
-.tdy-ring.bad .fill { stroke: var(--bad); }
 .tdy-ring.none .fill { stroke: transparent; }
+/* CHRIS Dec 3: 0% drew no arc, so it looked calmer than 67%. Below 85% the ring shows the LATE share in solid red
+   (the on-time share stays plain), so more red always means worse: 0% is a full red ring. */
+.tdy-ring.bad .track { stroke: var(--bad); }
+.tdy-ring.bad .fill { stroke: var(--line); }
+.tdy-ring.mid .track { stroke: color-mix(in srgb, var(--gold) 30%, transparent); }
+.tdy-ring.bad::before { content: ""; position: absolute; inset: 5px; border-radius: 50%; background: color-mix(in srgb, var(--bad) 12%, transparent); }
+.tdy-ring.bad span { color: var(--bad); }
+.tdy-ring > span { position: relative; }
 .tdy-ring span.full { font-size: 0.6rem; letter-spacing: -0.02em; }
 .tdy-ring span { font-size: 0.7rem; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--ink); }
 .tdy-bar { display: flex; flex-direction: column; gap: 4px; }
