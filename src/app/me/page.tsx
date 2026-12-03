@@ -24,7 +24,8 @@ import { tracker, type NteList, nteId } from "@/lib/nte";
 import { NteDeadline, NteExplainForm } from "../nte/Forms";
 import { HomeBookings, loadHomeBookings } from "./HomeBookings";
 import { HomeTardiness } from "./HomeTardiness";
-import { IconCamera, IconMegaphone } from "@/components/Icons";
+import { IconCamera, IconMegaphone, IconWarning } from "@/components/Icons";
+import { doubleEntries } from "@/lib/doubleEntries";
 
 type Signoffs = { to_sign: { count: number; oldest: string | null }; mine: { count: number; oldest: string | null } };
 type DailyStatus = { ok: boolean; branches?: { id: string; code: string; name: string }[]; days?: StatusDay[];
@@ -89,6 +90,14 @@ export default async function Me({ searchParams }: { searchParams: Promise<{ day
   // this page changes them, so they start now and run alongside the rest.
   const homeP = management ? managementHome(supabase, today, viewDay) : Promise.resolve(null);
   homeP.catch(() => {}); // awaited below; this only stops an early failure being reported as unhandled
+  // CHRIS Dec 4 (v1.3.6): "this should be top notif on home of management. this is big problem if unchecked": the Service
+  // log's logged-twice check (same client, service, session and day; last 7 days, the Service log's default) at the very
+  // top of Home for owners, the GM and branch managers. Only branches they can see (RLS); shown only while there are any.
+  const approverHome = access.grants.some((g) => g.role === "OWNER" || g.role === "MANAGER");
+  const doublesP = approverHome
+    ? startNow(supabase.from("service_logs").select("id, client_name, service_id, session_no, service_date, state, created_at, log_no, merged_into, branch_id")
+      .gte("service_date", addDays(today, -6)).lte("service_date", today).neq("state", "REJECTED"))
+    : Promise.resolve({ data: null });
   const [{ data: emp }, { data: user }, { data: subs }, { data: noticeData }] = await Promise.all([
     supabase.from("employees").select("id, uid, full_name, branch_id, position, commission_eligible, active").eq("app_user_id", access.user_id).maybeSingle(),
     supabase.from("app_users").select("uid, email, joined_at").eq("id", access.user_id).maybeSingle(),
@@ -157,6 +166,13 @@ export default async function Me({ searchParams }: { searchParams: Promise<{ day
   const markable = clinicIds.filter((id) => bookerAll || can(access, ["MANAGER", "CLINICIAN", "CASHIER"], id));
   const loggable = clinicIds.filter((id) => can(access, ["OWNER", "FINANCE", "MANAGER", "CASHIER", "CLINICIAN"], id));
   const homeBranches = branches.filter((b) => b.kind === "CLINIC" || b.kind === "WFH").map((b) => ({ id: b.id, name: branchShort(b.name), code: b.code }));
+  const dupRows = ((await doublesP).data ?? []) as { id: string; client_name: string | null; service_id: string | null; session_no: number | null; service_date: string; state: string; created_at: string; log_no: string | null; merged_into: string | null; branch_id: string }[];
+  const dupIds = new Set(dupRows.map((r) => r.id));
+  const dupMap = doubleEntries(dupRows.filter((r) => !(r.merged_into && dupIds.has(r.merged_into)))); // merged visit lines aren't entries of their own
+  const dupList = dupRows.filter((r) => dupMap.has(r.id)).sort((a, b) => b.service_date.localeCompare(a.service_date) || a.created_at.localeCompare(b.created_at));
+  const dupFirst = dupList[0];
+  const dupBranches = [...new Set(dupList.map((r) => r.branch_id))];
+  const dupHref = dupFirst ? `/services?date=${dupFirst.service_date}${dupBranches.length === 1 ? `&branch=${branches.find((b) => b.id === dupFirst.branch_id)?.code ?? ""}` : ""}&entry=${dupFirst.id}#entry-${dupFirst.id}` : "";
   const tardy = trackData ? tracker((trackData as NteList).ntes, (trackData as NteList).ir_minutes) : [];
 
   return (
@@ -166,6 +182,16 @@ export default async function Me({ searchParams }: { searchParams: Promise<{ day
         <h1>Hi, {first}</h1>
         <p className="muted small">{emp?.position ?? (isOwner ? "Owner" : "Staff")}{emp && ` · ${branchName[emp.branch_id]}`} · {dayLabel(today)}</p>
 
+        {dupFirst && (
+          <div className="double-alert" role="alert">
+            <span className="double-alert-icon"><IconWarning size={26} /></span>
+            <div className="double-alert-body">
+              <strong>{dupList.length} Service log entries look logged twice</strong>
+              <span>Same client, service and day in the last 7 days{dupBranches.length === 1 ? ` at ${branchName[dupFirst.branch_id] ?? "one branch"}` : `, across ${dupBranches.length} branches`}. Check the waiver and proof on each, then {ownerLevel ? "remove" : "reject"} the extra copy.</span>
+            </div>
+            <Link className="button danger small double-alert-go" href={dupHref}>Check the first one</Link>
+          </div>
+        )}
         <HermosappCard />
         {photosDue.length > 0 && (
           <div className="card nte-urgent">
