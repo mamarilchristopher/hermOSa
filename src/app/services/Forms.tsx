@@ -3,7 +3,7 @@ import { pick } from "@/lib/decision";
 import { BACKJOB_REASONS } from "@/lib/backjobs";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { changePaidTo, addService, approveMany, changeBranch, changeDate, fixPackageSession, renameClient, voidEntry, renumberMonth, decideLog, logService, toggleAfterDp, mergeEntry, separateEntry, type ActionState } from "./actions";
-import { previewCommission, type CommissionType } from "@/lib/commission";
+import { isDpService, previewCommission, type CommissionType } from "@/lib/commission";
 import { serviceLabel } from "@/lib/visit";
 import { centsToPhp } from "@/lib/csv";
 import { PhotoGroup, usePhotoSlots } from "./PhotoSlots";
@@ -213,8 +213,10 @@ export function EntryForm({ branch, date, today, services, employees, noCommissi
   // CHRIS Nov 27 (update-0085): a balance paid after a DP earns 5% of the whole package (list) price.
   const dpPossible = paid && !svc?.sessions?.length && !!svc?.price && svc.price > 0 && cents > 0 && cents < svc.price;
   const dpOn = afterDp && dpPossible;
+  // CHRIS Dec 4 (update-0119): a down payment entry itself earns no commission (the client is only reserved).
+  const svcDp = isDpService(svc?.name);
   const raw = dpOn ? previewCommission(svc!.price!, effType, null, null)
-    : previewCommission(paid ? cents : 0, paid ? effType : "NONCOMMI", svc?.commission, svc?.price);
+    : previewCommission(paid ? cents : 0, paid ? effType : "NONCOMMI", svc?.commission, svc?.price, svcDp);
   // Only commission-based people get a share; someone not on commission is never mentioned (CHRIS Nov 26).
   const leadEmp = person, assistEmp = partnerEmp;
   const shown = {
@@ -234,7 +236,7 @@ export function EntryForm({ branch, date, today, services, employees, noCommissi
   const moreRows = paid ? more.filter((x) => x.service) : [];
   for (const x of moreRows) {
     const s = moreChoices.find((o) => o.id === x.service);
-    const c = previewCommission(toCents(x.amount), effType, s?.commission ?? null, s?.price ?? null);
+    const c = previewCommission(toCents(x.amount), effType, s?.commission ?? null, s?.price ?? null, isDpService(s?.name));
     extra.lead += leadEmp?.eligible === false ? 0 : c.lead; extra.assist += assistEmp?.eligible === false ? 0 : c.assist; extra.solo += person?.eligible === false ? 0 : c.solo;
   }
   // update-0095: a double dose adds the next session's set commission (split like the main one).
@@ -654,7 +656,7 @@ export function EntryForm({ branch, date, today, services, employees, noCommissi
               {needsPartner && effType !== "SOLO" && shown.lead > 0 && shown.assist > 0 && <span className="muted">lead {centsToPhp(p.lead)} · assist {centsToPhp(p.assist)}</span>}
             </>
           ) : (
-            <span className="muted">{backjob ? (cents > 0 ? `Backjob ${centsToPhp(cents)}: no commission` : "Backjob: no commission") : !paid ? "Unpaid visit: no commission" : effType === "NONCOMMI" ? "" : cents > 0 ? "" : "Enter the amount paid to see the commission"}</span>
+            <span className="muted">{backjob ? (cents > 0 ? `Backjob ${centsToPhp(cents)}: no commission` : "Backjob: no commission") : !paid ? "Unpaid visit: no commission" : svcDp ? "Down payment: no commission. The balance day earns 5% of the full price." : effType === "NONCOMMI" ? "" : cents > 0 ? "" : "Enter the amount paid to see the commission"}</span>
           )}
         </div>
         <button type="submit" disabled={pending || photos.uploading || proofs.uploading || !!missing} title={missing ?? undefined}>
