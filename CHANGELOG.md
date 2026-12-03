@@ -8,6 +8,7 @@ Before launch the numbering was **v0.NN.P**: NN = the latest database update (`u
 
 | Version | Date (Manila) | Needs SQL | What changed |
 | --- | --- | --- | --- |
+| 1.2.4 | Dec 3, 2026 | No | Ad advisor follows ads plan v1.10: the Marikina Hiko live winner ("BROAD ADVANTAGE +") is kept as is, so it no longer gets circle, location, age or gender fixes (gender choice pending with CHRIS); it shows as a note instead. Ads plan re-synced (video titles V025–V340). |
 | 1.2.3 | Dec 3, 2026 | Yes (update-0115) | Service log: staff who timed in today can still add entries after they time out (for example a client they forgot to log before leaving); staff who haven't timed in today still can't, and owners and the GM always can |
 | 1.2.2 | Dec 3, 2026 | Yes (update-0114) | Time clock: a shift that runs past midnight (e.g. CSRs 5 PM to 1 AM) now stays one shift; after midnight the app still shows the time-in from the day before and Time out closes it on that day, instead of starting a new day with no time-in (a time-in more than 20 hours old with no time-out counts as forgotten, so the next day starts fresh); Bookings: the Service search list is now an in-app list in Hermosa colours with prices on the right, replacing the small dark browser popup on PC |
 | 1.2.1 | Dec 3, 2026 | No | Service log: a rejected entry's reason now shows in its own shaded line under "Rejected by …" (Reason: …) instead of squeezing into the right column, where on phones it ran over the service name |

@@ -164,3 +164,11 @@ describe("Ads Manager links", () => {
     expect(adsManagerUrl({ kind: "adset", id: "9", cid: "c", view: "ads" }, null)).toBe("https://adsmanager.facebook.com/adsmanager/manage/ads?selected_adset_ids=9");
   });
 });
+
+describe("kept winners (Dec 3)", () => {
+  it("a line the plan keeps as is gets a note, not settings fixes", () => {
+    const f = run(base(), { s1: tg({ ageMin: 18, genders: [1, 2], radius: 3 }) }, { plan: { genders: "all", ageMin: 25, keep: true } as never });
+    expect(f.filter((x) => ["pin", "overlap", "area", "age", "gender"].includes(x.check) && x.sev !== "info")).toEqual([]);
+    expect(f.find((x) => x.id === "keep-s1")?.sev).toBe("info");
+  });
+});
