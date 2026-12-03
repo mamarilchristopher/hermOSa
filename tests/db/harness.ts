@@ -75,6 +75,26 @@ export class TestDb {
     return { appUserId: rows[0].id, authSubject, name };
   }
 
+  /**
+   * update-0116: clinic staff see only the bookings of the branch they timed in at today (Manila). Gives the person an
+   * employee record if they have none, then a time-in today at that branch.
+   */
+  async timeIn(who: Person, branchCode: string) {
+    const branch = this.branches[branchCode];
+    await this.sql(
+      `INSERT INTO public.employees (organization_id, branch_id, full_name, app_user_id, created_by)
+       SELECT '00000000-0000-4000-8000-000000000001', $2, $3, $1, $1
+       WHERE NOT EXISTS (SELECT 1 FROM public.employees WHERE app_user_id = $1)`,
+      [who.appUserId, branch, `DEMO ${who.name}`],
+    );
+    await this.sql(
+      `INSERT INTO public.time_punches (organization_id, employee_id, user_id, branch_id, kind, punched_at, work_date)
+       SELECT organization_id, id, $1, $2, 'IN', now(), (now() AT TIME ZONE 'Asia/Manila')::date
+       FROM public.employees WHERE app_user_id = $1`,
+      [who.appUserId, branch],
+    );
+  }
+
   /** Run one statement as a signed-in user (role `authenticated`, RLS on). */
   async as<T extends pg.QueryResultRow = any>(who: Person | null, aal: Aal, text: string, params: unknown[] = []) {
     const client = await this.pool.connect();

@@ -15,6 +15,7 @@ beforeAll(async () => {
   staff = await db.person("Fairview Staff", [["CLINICIAN", "FAIRVIEW"]]);
   csr = await db.person("Csr", [["CSR", null]]);
   ana = (await db.rpc(owner, "aal2", "save_employee", [null, db.branches.FAIRVIEW, "DEMO Ana", "CMA", true, staff.appUserId, true])).id;
+  await db.timeIn(staff, "FAIRVIEW"); // update-0116: clinic staff see the bookings of the branch they timed in at today
   arms = (await db.rpc(owner, "aal2", "save_service", [null, "DEMO Hifu Arms", 300000, null, true])).id;
 }, 60_000);
 afterAll(async () => db?.close());
