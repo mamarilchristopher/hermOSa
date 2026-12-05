@@ -35,6 +35,8 @@ export function menuFor(grants: MenuGrant[], c: MenuCounts = {}): Hub[] {
     { key: "chat", label: "Chat", short: "Chat", icon: "chat", tabs: [{ href: "/chat", label: "Chat", badge: n(c.chat) }] },
     // CHRIS Nov 27 (v0.89.1): its own Business hub: the Business page, the Dashboard and the promo generator.
     { key: "business", label: "Business", short: "Business", icon: "briefcase", tabs: [
+      // CHRIS Dec 5: the Founder dashboard, owners only.
+      ...(owner ? [{ href: "/business/founder", label: "Founder" }] : []),
       ...(management ? [{ href: "/business", label: "Business" }, { href: "/business/ads", label: "Ads" }, { href: "/business/ads/advisor", label: "Ad advisor" }, { href: "/business/expenses", label: "Expenses" }, { href: "/", label: "Sales history" }] : []),
       // update-0100 (CHRIS Nov 28): Finance and Auditors see Expenses too.
       ...(!management && has(["FINANCE", "AUDITOR"]) ? [{ href: "/business/expenses", label: "Expenses" }] : []),
