@@ -290,6 +290,15 @@ export function EntryForm({ branch, date, today, services, employees, noCommissi
       setExtras(rows); snap.addons = JSON.stringify(rows);
       if (rows.length) filled.push(LABEL.addons);
     }
+    // Other services of the visit (update-0093 rows), the package session, and what the papers say about payment.
+    const moreRows = f.more.filter((m) => services.some((o) => o.id === m.id)).map((m) => ({ service: m.id, amount: String(m.amount), note: "" }));
+    if (moreRows.length) { setMore(moreRows); filled.push("More services"); }
+    const sv = f.serviceId ? services.find((x) => x.id === f.serviceId) : undefined;
+    if (f.sessionNo && sv?.sessions?.length && f.sessionNo <= sv.sessions.length) { setSession(String(f.sessionNo)); filled.push("Session No."); }
+    if (f.packagePaid) info.push("The waiver says this package was already paid. If so, choose \"Fully paid package\" above.");
+    if (f.payments) info.push(`Paid by: ${f.payments}${f.dpBefore ? ` (after a ₱${f.dpBefore.toLocaleString("en-PH")} down payment paid before)` : ""}.`);
+    else if (f.dpBefore) info.push(`The waiver subtracts a ₱${f.dpBefore.toLocaleString("en-PH")} down payment paid before.`);
+    for (const c of f.checks) warnings.push(c);
     if (f.date && photosOptional && !ask.includes("date")) { setDay(f.date); filled.push(LABEL.date); }
     else if (f.date && f.date !== day) warnings.push(`The waiver is dated ${fmt(f.date)}, but this entry is for ${fmt(day)}.`);
     if (f.branch && branchName) {
