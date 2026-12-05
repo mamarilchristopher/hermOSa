@@ -93,6 +93,9 @@ export default async function BookingsPage({ searchParams }: { searchParams: Pro
   const { data: reasonRows, error: reasonErr } = cancelledIds.length ? await supabase.from("bookings").select("id, cancel_reason").in("id", cancelledIds) : { data: [], error: null };
   const reasonOf = new Map(((reasonRows ?? []) as { id: string; cancel_reason: string | null }[]).map((x) => [x.id, x.cancel_reason]));
   const reasonsLive = !reasonErr;
+  // update-0118 (CHRIS Dec 4): the Facebook ad a booking came from (matched automatically). Before the update, nothing.
+  const { data: adRows } = booker && rows.length ? await supabase.from("bookings").select("id, ad_title, ad_id").in("id", rows.map((r) => r.id)).not("ad_id", "is", null) : { data: [] };
+  const adOf = new Map(((adRows ?? []) as { id: string; ad_title: string | null; ad_id: string }[]).map((x) => [x.id, x.ad_title || `ad ${x.ad_id}`]));
   const codeOf = new Map(clinics.map((b) => [b.id, b.code]));
   const canLog = (branchId: string) => can(access, [...LOG_ROLES], branchId);
   // Clinic hours end at 7 PM: after that (or for an earlier day) anyone still Booked, Confirmed or Arriving needs closing out.
@@ -222,6 +225,7 @@ export default async function BookingsPage({ searchParams }: { searchParams: Pro
                   {r.status_by && r.status_at && r.status !== "BOOKED" && !moved(r) && <>{STATUS[r.status]?.[0] ?? r.status} by {firstName(who.get(r.status_by)) || "staff"}, {at(r.status_at)} · </>}
                   Logged {fmt(r.booked_on)}{r.csr_employee_id && name.get(r.csr_employee_id) ? ` by ${name.get(r.csr_employee_id)}` : r.csr_employee_id ? "" : " by owner / GM"}
                   {r.platform !== "FACEBOOK" && ` · ${r.platform.replace("_", "-").toLowerCase()}`}
+                  {adOf.get(r.id) && <> · From ad: {adOf.get(r.id)}</>}
                 </p>
                 {r.status === "CANCELLED" && !moved(r) && reasonOf.get(r.id) && <p className="small" style={{ margin: "0 0 6px" }}><strong>Client reason:</strong> {reasonOf.get(r.id)}</p>}
                 {r.status === "CANCELLED" && !moved(r) && reasonsLive && !reasonOf.get(r.id) && booker && <CancelReasonForm id={r.id} />}
