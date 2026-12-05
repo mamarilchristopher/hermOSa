@@ -74,12 +74,12 @@ export function usePhotoSlots(branch: string, fixedFolder?: string | null) {
 
 type Api = ReturnType<typeof usePhotoSlots>;
 
-export function PhotoGroup({ api, kinds, title, hint, max }: { api: Api; kinds: { kind: PhotoKind | "AUTO" | "CARD"; label: string }[]; title: string; hint?: string; max?: number }) {
+export function PhotoGroup({ api, kinds, title, hint, max, scan = true }: { api: Api; kinds: { kind: PhotoKind | "AUTO" | "CARD"; label: string }[]; title: string; hint?: string; max?: number; scan?: boolean }) {
   const auto = kinds.some((k) => k.kind === "AUTO");
   const cardGroup = kinds.some((k) => k.kind === "CARD");
   const mine = api.slots.filter((s) => (cardGroup ? !!s.card : s.card ? false : auto ? s.kind !== "WAIVER" : kinds.some((k) => k.kind === s.kind)));
   // v1.4.0 (CHRIS Dec 5): waiver groups get a scanner (find edges, straighten, clean) next to the plain photo picker.
-  const scans = !cardGroup && kinds.some((k) => k.kind === "WAIVER");
+  const scans = scan && !cardGroup && kinds.some((k) => k.kind === "WAIVER");
   const [scanning, setScanning] = useState(false);
   const waivers = mine.filter((s) => s.kind === "WAIVER" && s.status !== "error").length;
   return (

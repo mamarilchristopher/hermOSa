@@ -7,6 +7,8 @@ import { isDpService, previewCommission, type CommissionType } from "@/lib/commi
 import { serviceLabel } from "@/lib/visit";
 import { centsToPhp } from "@/lib/csv";
 import { PhotoGroup, usePhotoSlots } from "./PhotoSlots";
+import { WaiverAutofill } from "./WaiverAutofill";
+import { matchBooking, nameKey, type WaiverFill } from "@/lib/waiverRead";
 import { ProofGroup, useProofSlots } from "./PaymentProof";
 import { PAID_TO, PAID_TO_WARNING } from "@/lib/paidTo";
 import { promoItemLabel, promoOf, promoServiceIds, type PromoOptions } from "@/lib/promoTrack";
@@ -82,8 +84,8 @@ function medsChoices(meds: MedsOpt[]): { v: string; label: string }[] {
 
 /** CHRIS Nov 26 (v0.80.1): on "All branches" the entry form asks which branch first. Photos upload into the branch's
  *  folder, so switching the branch starts the form over (the key). Staff at one branch never see the picker. */
-export function BranchEntryForm({ branches, start, employees, ...rest }: Omit<Parameters<typeof EntryForm>[0], "branch" | "employees"> & {
-  branches: { id: string; name: string }[]; start: string; employees: (Opt & { branch: string })[];
+export function BranchEntryForm({ branches, start, employees, waiting = [], ...rest }: Omit<Parameters<typeof EntryForm>[0], "branch" | "employees" | "waiting" | "branchName"> & {
+  branches: { id: string; name: string }[]; start: string; employees: (Opt & { branch: string })[]; waiting?: (FromBooking & { branch: string })[];
 }) {
   const [picked, setB] = useState(start);
   // One branch to log for: always that one (the state can be stale after switching from All branches).
@@ -103,7 +105,7 @@ export function BranchEntryForm({ branches, start, employees, ...rest }: Omit<Pa
           {!b && <span className="small muted">Pick the branch where the service was done.</span>}
         </div>
       )}
-      {b && <EntryForm key={b} branch={b} employees={people} {...rest} />}
+      {b && <EntryForm key={b} branch={b} employees={people} branchName={branches.find((x) => x.id === b)?.name} waiting={waiting.filter((w) => w.branch === b)} {...rest} />}
     </>
   );
 }
@@ -118,6 +120,7 @@ type MoreRow = { service: string; amount: string; note: string };
 export type FromBooking = { id: string; fbName: string; waiverName: string | null; serviceId: string | null };
 
 export function EntryForm({ branch, date, today, services, employees, noCommission = false, photosOptional = false, meds = [], addons = [], promos = null, booking = null, packages = [], downPayments = [] }: { branch: string; date: string; today?: string; services: Opt[]; employees: Opt[]; noCommission?: boolean; photosOptional?: boolean; meds?: MedsOpt[]; addons?: AddonOpt[]; promos?: PromoOptions | null; booking?: FromBooking | null; packages?: PackageLine[]; downPayments?: OpenDp[] }) {
+export function EntryForm({ branch, date, today, services, employees, noCommission = false, photosOptional = false, meds = [], addons = [], promos = null, booking = null, packages = [], waiting = [], branchName }: { branch: string; date: string; today?: string; services: Opt[]; employees: Opt[]; noCommission?: boolean; photosOptional?: boolean; meds?: MedsOpt[]; addons?: AddonOpt[]; promos?: PromoOptions | null; booking?: FromBooking | null; packages?: PackageLine[]; waiting?: FromBooking[]; branchName?: string }) {
   // CHRIS Nov 26: owners and the GM pick the service date (default today) to batch-log older days; it stays set between saves.
   const [day, setDay] = useState(today ?? date);
   const [state, action, pending] = useActionState(logService, undefined);
@@ -158,6 +161,15 @@ export function EntryForm({ branch, date, today, services, employees, noCommissi
   const photos = usePhotoSlots(branch);
   const proofs = useProofSlots(branch); // update-0075: optional proof of payment
   const form = useRef<HTMLFormElement>(null);
+  // v1.4.0 (CHRIS Dec 5): Scan waiver fills what it can read; unclear fields stay blank, marked "Please confirm", and the
+  // entry can't be saved until each is filled in (or confirmed as is). A walk-in whose waiver names an arrived booking is
+  // linked to that booking (booking-centric receiving).
+  const [asks, setAsks] = useState<string[]>([]);
+  const [scanWritten, setScanWritten] = useState<Record<string, string>>({});
+  const [scanSum, setScanSum] = useState<{ filled: string[]; confirm: string[]; info: string[]; warnings: string[] } | null>(null);
+  const [scanBooking, setScanBooking] = useState<FromBooking | null>(null);
+  const [scanKey, setScanKey] = useState(0);
+  const askSnap = useRef<Record<string, string>>({});
   useEffect(() => {
     if (state?.ok) {
       form.current?.reset();
@@ -168,8 +180,16 @@ export function EntryForm({ branch, date, today, services, employees, noCommissi
       setService(""); setPartner(""); setClient(booking ? (sameName ? booking.fbName : client) : ""); setPriceNote(""); setShare(false); setNote(""); setSession("1"); setMed(""); setExtras([]); setMore([]); setAfterDp(false); setDpForSvc(""); setUseDp(true); setDouble(false); setPromoClient(""); setContact(""); setPayPlan("1"); setHasBa(true);
       photos.reset();
       proofs.reset();
+      setAsks([]); setScanWritten({}); setScanSum(null); setScanBooking(null); setScanKey((k) => k + 1);
     }
   }, [state]);
+  // A field marked "Please confirm" is confirmed once staff change it.
+  const askNow: Record<string, string> = { client, service, amount, lead: who, assist: partner, addons: JSON.stringify(extras), date: day };
+  useEffect(() => {
+    if (!asks.length) return;
+    const left = asks.filter((k) => askNow[k] === askSnap.current[k]);
+    if (left.length !== asks.length) setAsks(left);
+  }, [client, service, amount, who, partner, extras, day]);
   const person = employees.find((e) => e.id === who);
   const partnerEmp = employees.find((e) => e.id === partner);
   const cents = fullyPaid ? 0 : Math.round(Number(amount.replace(/[,₱\s]/g, "")) * 100) || 0;
@@ -215,6 +235,88 @@ export function EntryForm({ branch, date, today, services, employees, noCommissi
     if (sv.sessions?.length) { const n = Math.min(sv.sessions.length, used + 1); setSession(String(n)); setAmount(String((sv.sessions[n - 1] ?? 0) / 100)); return; }
     setSession("1"); setAmount("0");
   }
+  /** Picking a service: list price, the client's next bundle session, or the promo's session (also used by Scan waiver). */
+  function chooseService(id: string, name = client) {
+    setService(id);
+    const next = services.find((x) => x.id === id);
+    // A promo item: the client's promo decides the session and amount (update-0087).
+    setPromoClient("");
+    const nm = next ? promoOf(next.id, promos) : null;
+    if (nm) {
+      const list = (promos?.clients ?? []).filter((c) => c.promo_id === nm.promo.id);
+      if (list.length === 0 && nm.promo.state === "APPROVED") pickPromoClient("new", next);
+      else { setAmount(nm.pay ? "" : nm.part && next?.sessions?.length ? "" : "0"); }
+      return;
+    }
+    // A bundle: the client's next session if they already have a package record, else session 1.
+    // CHRIS Nov 27: the amount is left empty: staff type what this client paid (it varies by promo).
+    if (next?.sessions?.length) {
+      const rec = packageRecord(packages, name, next.id);
+      setSession(String(rec ? Math.min(next.sessions.length, rec.last + 1) : Number(session) <= next.sessions.length ? Number(session) : 1));
+      setAmount("");
+      return;
+    }
+    // Fill in the list price (it can still be changed, e.g. for a discount).
+    const pr = next?.price;
+    if (pr != null) setAmount(pr > 0 ? String(pr / 100) : "");
+  }
+  /** Scan waiver (v1.4.0): fill what the waiver shows clearly; leave unclear fields blank and mark them to confirm. */
+  function applyFill(f: WaiverFill) {
+    const LABEL: Record<string, string> = { client: "Client name", service: "Service", amount: "Amount paid", lead: "Done by", assist: "Assisted by", addons: "Add-ons", date: "Date" };
+    const fmt = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-PH", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+    const filled: string[] = [], info: string[] = [], warnings: string[] = [];
+    let ask = f.confirm.filter((k) => ["client", "service", "amount", "lead", "assist", "addons"].includes(k) || (k === "date" && photosOptional));
+    const snap: Record<string, string> = { ...askNow };
+    // Client: from a booking, the booking already names the client; a clearly different waiver name becomes the waiver name.
+    let name = client;
+    if (booking) {
+      ask = ask.filter((k) => k !== "client");
+      if (f.client && nameKey(f.client) !== nameKey(booking.fbName) && nameKey(f.client) !== nameKey(booking.waiverName ?? "")) {
+        setSameName(false); setClient(f.client); name = f.client; filled.push("Waiver name");
+      }
+    } else {
+      name = f.client ?? ""; setClient(name); snap.client = name;
+      if (f.client) filled.push(LABEL.client);
+      const m = matchBooking(waiting, f);
+      setScanBooking(m);
+      if (m) info.push(`This client has an arrived booking (${m.fbName}${m.waiverName ? `, waiver name ${m.waiverName}` : ""}). Saving links the sale to it, so it isn't recorded twice.`);
+    }
+    if (f.serviceId && services.some((x) => x.id === f.serviceId)) { chooseService(f.serviceId, name); filled.push(LABEL.service); }
+    else if (ask.includes("service")) { setService(""); snap.service = ""; }
+    if (f.amount !== null && !ask.includes("amount")) { setAmount(String(f.amount)); filled.push(LABEL.amount); }
+    else if (ask.includes("amount")) { setAmount(""); snap.amount = ""; }
+    const lead = f.leadId ? employees.find((e) => e.id === f.leadId) : undefined;
+    if (lead) { setWho(lead.id); filled.push(LABEL.lead); }
+    else if (ask.includes("lead")) { setWho(""); snap.lead = ""; }
+    // Only a commission-based lead has an "Assisted by".
+    if (lead?.eligible === false) ask = ask.filter((k) => k !== "assist");
+    else if (f.assistId !== null && !ask.includes("assist") && (f.assistId === "" || employees.some((e) => e.id === f.assistId))) {
+      setPartner(f.assistId); filled.push(f.assistId ? LABEL.assist : "Assisted by (none)");
+    } else if (ask.includes("assist")) { setPartner(""); snap.assist = ""; }
+    if (f.addons.length || ask.includes("addons")) {
+      const rows = f.addons.filter((a) => addons.some((o) => o.id === a.id)).map((a) => ({ service: a.id, amount: String(a.amount) }));
+      setExtras(rows); snap.addons = JSON.stringify(rows);
+      if (rows.length) filled.push(LABEL.addons);
+    }
+    if (f.date && photosOptional && !ask.includes("date")) { setDay(f.date); filled.push(LABEL.date); }
+    else if (f.date && f.date !== day) warnings.push(`The waiver is dated ${fmt(f.date)}, but this entry is for ${fmt(day)}.`);
+    if (f.branch && branchName) {
+      const a = nameKey(f.branch), b = nameKey(branchName.replace(/ \(.*\)$/, ""));
+      if (!(b.startsWith(a) || a.startsWith(b))) warnings.push(`The waiver ticks ${f.branch}, but you're logging for ${branchName.replace(/ \(.*\)$/, "")}.`);
+    }
+    if (f.unsigned.length) warnings.push(`No client signature found on page ${f.unsigned.join(" and ")}. Have the client sign before saving.`);
+    if (f.note) warnings.push(f.note);
+    askSnap.current = snap;
+    setAsks(ask);
+    setScanWritten(f.written);
+    setScanSum({ filled, confirm: ask.map((k) => LABEL[k] ?? k), info, warnings });
+  }
+  /** The gold "Please confirm" line under a field the waiver didn't show clearly. okLabel: confirm it as it is. */
+  const askTag = (k: string, okLabel?: string) => asks.includes(k) ? (
+    <span className="ask-tag"><IconWarning />Please confirm{scanWritten[k] ? <> · the waiver seems to say <q>{scanWritten[k]}</q></> : null}
+      {okLabel && <button type="button" className="link-button small" onClick={() => setAsks(asks.filter((x) => x !== k))}>{okLabel}</button>}</span>
+  ) : null;
+  const asked = (k: string) => (asks.includes(k) ? " needs-confirm" : "");
   // Lead with "Assisted by: None" is saved as Solo; the 60/40 split applies only once an assistant is chosen (CHRIS Nov 26).
   // v1.17.1 (CHRIS Dec 11): someone not on commission can still be assisted. With an assistant it is saved as Lead +
   // assist: the lead (not on commission) gets nothing and a commissioned assistant still gets the 40% assist share.
@@ -330,6 +432,10 @@ export function EntryForm({ branch, date, today, services, employees, noCommissi
       <input type="hidden" name="addons" value={addonsJson} />
       <input type="hidden" name="more" value={moreJson} />
       {needsPhotos && !hasBa && <input type="hidden" name="no_ba" value="1" />}
+      {!booking && scanBooking && <input type="hidden" name="booking" value={scanBooking.id} />}
+      <WaiverAutofill key={scanKey} result={scanSum} onFill={applyFill} onPage={(f) => { void photos.add("WAIVER", [f]); }}
+        services={services.map((x) => ({ id: x.id, name: promoItemLabel(x.id, promos) ?? x.name }))}
+        staff={employees.map((e) => ({ id: e.id, name: e.name }))} addons={addons.map((a) => ({ id: a.id, name: a.name }))} />
       <div className="field">
         <span className="field-label">Did the client pay?</span>
         <div className="segmented choice branch-choice" role="radiogroup" aria-label="Did the client pay?">
@@ -383,14 +489,15 @@ export function EntryForm({ branch, date, today, services, employees, noCommissi
             {sameName ? (
               <label>Client name<input name="client" readOnly value={booking.fbName} /></label>
             ) : (
-              <label><span>Waiver name <span className="muted">(used in all records; the booking keeps {booking.fbName} as the Facebook name)</span></span>
+              <label className={asked("client").trim()}><span>Waiver name <span className="muted">(used in all records; the booking keeps {booking.fbName} as the Facebook name)</span></span>
                 <input name="client" required minLength={2} maxLength={120} autoComplete="off" placeholder="Full name, as on the waiver" value={client} onChange={(e) => setClient(e.target.value)} autoFocus={!client} />
               </label>
             )}
           </div>
         ) : (
-          <label className="span2">Client name
+          <label className={`span2${asked("client")}`}>Client name
             <input name="client" required minLength={2} maxLength={120} autoComplete="off" placeholder="Full name, as on the waiver" value={client} onChange={(e) => setClient(e.target.value)} />
+            {askTag("client")}
           </label>
         )}
         {/* CHRIS Nov 26: Session No. – Service – Amount paid on one row. Most services are session 1; packages (e.g. Gluta) go up to 15. */}
@@ -436,6 +543,8 @@ export function EntryForm({ branch, date, today, services, employees, noCommissi
             const pr = next?.price;
             if (pr != null) setAmount(pr > 0 ? String(pr / 100) : "");
           }}>
+        <label className={asked("service").trim() || undefined}>Service
+          <select name="service" required value={service} onChange={(e) => chooseService(e.target.value)}>
             <option value="" disabled>Choose a service…</option>
             {svcList.filter((s) => !promoIds.has(s.id)).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
             {/* v1.18.0: one group per promo (the Glow Up Year plans add many items), payment line first. */}
@@ -450,6 +559,7 @@ export function EntryForm({ branch, date, today, services, employees, noCommissi
               );
             })}
           </select>
+          {askTag("service")}
         </label>
         {fullyPaid ? (
           <label>Amount paid (₱)
@@ -464,6 +574,9 @@ export function EntryForm({ branch, date, today, services, employees, noCommissi
         ) : paid && (
           <label>{dpUse ? "Total bill (₱)" : svcDp ? "Down payment (₱)" : "Amount paid (₱)"}
             <input name={dpUse ? "bill" : "amount"} inputMode="decimal" placeholder={svc?.sessions?.length && !pm ? "What the client paid (0 if none)" : dpUse ? "Full price of the service" : "e.g. 2500"} required value={amount} readOnly={!!pm?.part && !!pm.promo.pay_service_id} onChange={(e) => setAmount(e.target.value)} />
+          <label className={asked("amount").trim() || undefined}>Amount paid (₱)
+            <input name="amount" inputMode="decimal" placeholder={svc?.sessions?.length && !pm ? "What the client paid (0 if none)" : "e.g. 2500"} required value={amount} readOnly={!!pm?.part && !!pm.promo.pay_service_id} onChange={(e) => setAmount(e.target.value)} />
+            {askTag("amount")}
           </label>
         )}
         </div>
@@ -604,7 +717,8 @@ export function EntryForm({ branch, date, today, services, employees, noCommissi
           </label>
         )}
         {paid && !fullyPaid && addons.length > 0 && (
-          <div className="span2 addons">
+          <div className={`span2 addons${asked("addons")}`}>
+            {askTag("addons", "No other add-ons")}
             {extras.map((x, i) => (
               <div className="addon-row" key={i}>
                 <label><span>Add-on{!noCommission && <span className="muted"> (5% commission)</span>}</span>
@@ -680,7 +794,7 @@ export function EntryForm({ branch, date, today, services, employees, noCommissi
           <PhotoGroup api={photos} title="Upload session card (add waivers if available)" max={1}
             hint={photosOptional ? "One clear photo of the client's Hermosa session card (optional for owners and the GM)." : "Required: one clear photo of the client's Hermosa session card. No before and after photos needed."}
             kinds={[{ kind: "CARD", label: "Add session card photo" }]} />
-          <PhotoGroup api={photos} title="Waiver pages (optional)" hint="If the client signed a waiver this visit, add its pages too."
+          <PhotoGroup api={photos} scan={false} title="Waiver pages (optional)" hint="If the client signed a waiver this visit, add its pages too."
             kinds={[{ kind: "WAIVER", label: "Add waiver page" }]} />
         </>
       ) : (<>
@@ -696,20 +810,24 @@ export function EntryForm({ branch, date, today, services, employees, noCommissi
         <input type="checkbox" name="share" value="1" checked={share} onChange={(e) => setShare(e.target.checked)} />
         <span>Did the client allow sharing of their photos? <span className="muted">(adds them to Social media)</span></span>
       </label>
-      <PhotoGroup api={photos} title="Waiver (2 pages)" hint={needsPhotos ? "A clear photo of each page of the signed waiver." : "Optional for this visit."}
+      <PhotoGroup api={photos} scan={false} title="Waiver (2 pages)" hint={needsPhotos ? "A clear photo of each page of the signed waiver." : "Optional for this visit."}
         kinds={[{ kind: "WAIVER", label: "Add waiver page" }]} />
       </>)}
       {!fullyPaid && <ProofGroup api={proofs} />}
       <div className="entry-grid">
         <label className={needsPartner ? "" : "span2"}>{!paid ? "Handled by" : "Done by"}
           <select name="employee" required value={who} onChange={(e) => { setWho(e.target.value); if (e.target.value === partner) setPartner(""); }}>{people}</select>
+        <label className={`${needsPartner ? "" : "span2"}${asked("lead")}`.trim() || undefined}>{!paid ? "Handled by" : "Done by"}
+          <select name="employee" required value={who} onChange={(e) => { setWho(e.target.value); if (e.target.value === partner || employees.find((x) => x.id === e.target.value)?.eligible === false) setPartner(""); }}>{people}</select>
+          {askTag("lead")}
         </label>
         {needsPartner && (
-          <label><span>Assisted by <span className="muted">(optional)</span></span>
+          <label className={asked("assist").trim() || undefined}><span>Assisted by <span className="muted">(optional)</span></span>
               <select name="partner" value={partner} onChange={(e) => setPartner(e.target.value)}>
                 <option value="">None</option>
                 {opts(who)}
               </select>
+              {askTag("assist", "None is right")}
           </label>
         )}
         <label className="span2"><span>Note <span className="muted">(optional)</span></span>
@@ -732,9 +850,11 @@ export function EntryForm({ branch, date, today, services, employees, noCommissi
           )}
         </div>
         <button type="submit" disabled={pending || photos.uploading || proofs.uploading || !!missing || dpBlocked} title={missing ?? undefined}>
+        <button type="submit" disabled={pending || photos.uploading || proofs.uploading || !!missing || asks.length > 0} title={asks.length ? "Confirm the fields marked in gold first." : missing ?? undefined}>
           {pending ? "Saving…" : photos.uploading || proofs.uploading ? "Uploading photos…" : today && day !== today ? `Add to the ${new Date(`${day}T00:00:00Z`).toLocaleDateString("en-PH", { month: "short", day: "numeric", timeZone: "UTC" })} log` : "Add to today's log"}
         </button>
       </div>
+      {asks.length > 0 && <p className="small entry-missing ask-left">Confirm the {asks.length === 1 ? "field" : `${asks.length} fields`} marked in gold first (the waiver wasn&apos;t clear there).</p>}
       {missing && !photos.uploading && (!!service || !!client || photos.slots.length > 0) && <p className="small muted entry-missing">{missing}</p>}
       {state?.duplicate && (
         <div className="notice warn dup-check">
