@@ -51,7 +51,7 @@ const nextFrame = () => new Promise<void>((ok) => requestAnimationFrame(() => se
  * The full-screen scanner. have = waiver pages already on the entry (so labels say "page 2"); onPage gets each saved
  * page as a JPEG file; onPlain gets a photo the phone can't read (e.g. HEIC outside Safari) to add as is.
  */
-export function WaiverScanner({ have, onPage, onPlain, onClose }: { have: number; onPage: (f: File) => void; onPlain: (f: File) => void; onClose: () => void }) {
+export function WaiverScanner({ have, onPage, onPlain, onClose, max = 2 }: { have: number; onPage: (f: File) => void; onPlain: (f: File) => void; onClose: () => void; /** pages to scan before it closes by itself (3 = waiver pages + payment slip) */ max?: number }) {
   const [stage, setStage] = useState<Stage>("shoot");
   const [saved, setSaved] = useState(0);
   const [busy, setBusy] = useState<string | null>(null);
@@ -144,8 +144,8 @@ export function WaiverScanner({ have, onPage, onPlain, onClose }: { have: number
     setSaved((n) => n + 1);
     pages.current = null; source.current = null;
     setResult(null); setView(null); setQuad(null); setBusy(null);
-    if (total >= 2) { onClose(); return; }
-    setNote(`Page ${total} saved. Now scan page ${total + 1}.`);
+    if (total >= max) { onClose(); return; }
+    setNote(total >= 2 ? `Page ${total} saved. Scan the payment slip too if there is one, or tap Done.` : `Page ${total} saved. Now scan page ${total + 1}.`);
     setStage("shoot");
   };
 
@@ -177,6 +177,7 @@ export function WaiverScanner({ have, onPage, onPlain, onClose }: { have: number
             <ul className="small muted scan-tips">
               <li>Lay the page flat on a darker table, in good light.</li>
               <li>Hold the phone straight above it so the whole page fits, with a little table around it.</li>
+              <li>One paper per photo: page 1, then page 2{max > 2 ? ", then the payment slip if there is one" : ""}.</li>
             </ul>
             <label className="button scan-big">
               <input type="file" accept="image/*" capture="environment" hidden onChange={(e) => { void pick(e.target.files?.[0]); e.target.value = ""; }} />
@@ -186,8 +187,11 @@ export function WaiverScanner({ have, onPage, onPlain, onClose }: { have: number
               <input type="file" accept="image/*,.heic,.heif" hidden onChange={(e) => { void pick(e.target.files?.[0]); e.target.value = ""; }} />
               <IconImage size={22} />Choose a photo
             </label>
+            {max > 2 && have + saved >= 2 && (
+              <button type="button" className="secondary" onClick={onClose} disabled={!!busy}>Done, no payment slip</button>
+            )}
             {badFile && (
-              <button type="button" className="secondary" onClick={() => { onPlain(badFile); setBadFile(null); setNote(null); setSaved((n) => n + 1); if (have + saved + 1 >= 2) onClose(); }}>
+              <button type="button" className="secondary" onClick={() => { onPlain(badFile); setBadFile(null); setNote(null); setSaved((n) => n + 1); if (have + saved + 1 >= max) onClose(); }}>
                 Add it as a plain page</button>
             )}
           </div>

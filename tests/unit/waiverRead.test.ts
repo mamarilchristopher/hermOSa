@@ -81,3 +81,38 @@ describe("finding the arrived booking", () => {
     expect(matchBooking(list, { client: null, fbName: null })).toBeNull();
   });
 });
+
+// Cases from the 10 real waiver samples CHRIS sent on Dec 5, 2026 (hermosa-os/waiver-samples/).
+describe("waiver scan: what the real samples need", () => {
+  const svc2 = [...services, { id: "s-meso", name: "Mesolipo 3+1" }, { id: "s-barbie", name: "Barbie Arms Trio" }, { id: "s-lux10", name: "Lux Queen 10+3" }];
+  const l2 = { ...lists, services: svc2 };
+  it("a 2nd service on the Facial line goes to More services, and the payment split is kept", () => {
+    const f = waiverFill({ ...base, service_id: r("s-meso"), amount: r(2250), addons: [], session_no: r(2),
+      more_services: [{ written: "Barbie arms trio (1st dose)", service_id: "s-barbie", amount: 6000, clear: true }],
+      paid_today: r(8250), payments: [{ method: "Cash", amount: 3000 }, { method: "GCash", amount: 5250 }], mismatches: [] }, l2);
+    expect(f.more).toEqual([{ id: "s-barbie", amount: 6000 }]);
+    expect(f.sessionNo).toBe(2);
+    expect(f.payments).toBe("Cash ₱3,000 + GCash ₱5,250");
+    expect(f.checks).toEqual([]);
+  });
+  it("papers that disagree, and amounts that don't add up to paid today, are shown to check", () => {
+    const f = waiverFill({ ...base, amount: r(8500), addons: [{ written: "Meds", addon_id: "a-mup", amount: 800, clear: true }], paid_today: r(9800), dp_before: 500,
+      mismatches: ["Slip says ₱9,800 paid; page 2 works out to ₱9,300 after the ₱500 DP."] }, lists);
+    expect(f.dpBefore).toBe(500);
+    expect(f.checks[0]).toContain("Slip says");
+    expect(f.checks[1]).toContain("add up to ₱9,300");
+  });
+  it("an unclear extra service is never filled, only listed to check; a paid package is flagged", () => {
+    const f = waiverFill({ ...base, service_id: r("s-lux10"), amount: r(0), addons: [], package_already_paid: true,
+      more_services: [{ written: "ICARN", service_id: null, amount: 500, clear: false }] }, l2);
+    expect(f.more).toEqual([]);
+    expect(f.packagePaid).toBe(true);
+    expect(f.checks[0]).toContain('"ICARN" (₱500)');
+  });
+  it("tells the reader about the payment slip, branch shorthand and nicknames", () => {
+    const s = waiverSystem(services, staff, addons);
+    expect(s).toContain("Client Payment Confirmation");
+    expect(s).toContain("SMB");
+    expect(s).toContain("FORM V2");
+  });
+});

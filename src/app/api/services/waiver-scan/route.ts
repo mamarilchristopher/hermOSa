@@ -8,7 +8,7 @@ import { manilaToday } from "@/lib/dates";
 import { WAIVER_BRANCHES, waiverFill, waiverSystem, waiverUser, type Choice, type RawWaiver } from "@/lib/waiverRead";
 
 /**
- * Service log › Scan waiver (v1.4.0, CHRIS Dec 5): reads the 1–2 scanned pages of a client's signed waiver and returns what
+ * Service log › Scan waiver (v1.4.0, CHRIS Dec 5): reads the 1–3 scanned pages (waiver pages 1 and 2, and the payment slip) of a client's signed waiver and returns what
  * can be filled into the Add a service form. Unclear fields come back blank, flagged for staff to confirm. Nothing is saved
  * here: staff check the form and save it as usual. Same reader and key as Expenses › Scan receipt (ANTHROPIC_API_KEY).
  * The lists (services, staff, add-ons) are the ones the person's form shows; they only steer the reader, the save checks
@@ -29,7 +29,7 @@ export async function POST(req: Request) {
   if (!key) return json({ ok: false, error: "NO_KEY" });
 
   const fd = await req.formData().catch(() => null);
-  const pages = (fd?.getAll("page") ?? []).filter((f): f is File => f instanceof Blob && f.size > 100).slice(0, 2);
+  const pages = (fd?.getAll("page") ?? []).filter((f): f is File => f instanceof Blob && f.size > 100).slice(0, 3);
   if (!pages.length) return json({ ok: false, error: "NO_FILE" }, 400);
   if (pages.some((f) => !["image/jpeg", "image/png", "image/webp"].includes(f.type) || f.size > 5 * 1024 * 1024)) return json({ ok: false, error: "BAD_TYPE" });
   const parse = (k: string) => { try { return Choices.parse(JSON.parse(String(fd?.get(k) ?? "[]"))); } catch { return null; } };
@@ -56,6 +56,13 @@ export async function POST(req: Request) {
     assist_written: z.string().nullable(),
     assist_id: read(pick(staff, ["NONE"])),
     addons: z.array(z.object({ written: z.string(), addon_id: pick(addons).nullable(), amount: z.number().nullable(), clear: z.boolean() })),
+    more_services: z.array(z.object({ written: z.string(), service_id: pick(services).nullable(), amount: z.number().nullable(), clear: z.boolean() })),
+    session_no: read(z.number()),
+    package_already_paid: z.boolean(),
+    paid_today: read(z.number()),
+    dp_before: z.number().nullable(),
+    payments: z.array(z.object({ method: z.string(), amount: z.number().nullable() })),
+    mismatches: z.array(z.string()),
     signed_page1: z.boolean(),
     signed_page2: z.boolean(),
     note: z.string(),
@@ -64,7 +71,7 @@ export async function POST(req: Request) {
   const today = manilaToday();
   const images: Anthropic.Beta.Messages.BetaContentBlockParam[] = [];
   for (const [i, f] of pages.entries()) {
-    images.push({ type: "text", text: `Page ${i + 1}:` });
+    images.push({ type: "text", text: `Photo ${i + 1}:` });
     images.push({ type: "image", source: { type: "base64", media_type: f.type as "image/jpeg" | "image/png" | "image/webp", data: Buffer.from(await f.arrayBuffer()).toString("base64") } });
   }
   const client = new Anthropic({ apiKey: key, timeout: 90_000, maxRetries: 1 });

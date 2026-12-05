@@ -101,7 +101,7 @@ export function WaiverAutofill({ services, staff, addons, onPage, onFill, result
         </div>
       )}
       {mode === "scan" && (
-        <WaiverScanner have={0}
+        <WaiverScanner have={0} max={3}
           onPage={(f) => { scanned.current.push(f); onPage(f); }}
           onPlain={(f) => { scanned.current.push(f); onPage(f); }}
           onClose={() => { const list = [...scanned.current]; if (list.length) setPages(list); void read(list); }} />
