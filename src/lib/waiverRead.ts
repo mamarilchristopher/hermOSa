@@ -64,7 +64,7 @@ export function waiverSystem(services: Choice[], staff: Choice[], addons: Choice
     "      The branch is usually written after the FB/IG name: \"(main)\" or \"MAIN\" or \"QC\" = QC Main, \"(Fairview)\" or \"FV\" = Fairview, \"SMB\" or \"Sta. Maria\" or",
     "      \"Bulacan\" = Sta. Maria, \"MKN\" or \"Marikina\" = Marikina. Don't put that branch word in fb_username.",
     "  (b) FORM V2 (marked \"PAGE 2 · V2\", black squares in the corners): one grid of boxes: Branch (tick), Date (MM/DD/YY), Client name,",
-    "      FB / IG name, Lead, Assist (or \"None\" ticked), SL code; 2 service rows each with Session no. \"__ of __\" and ₱ today; an add-ons row",
+    "      FB / IG name, Lead, Assist (or \"None\" ticked), SL code; up to 5 service rows each with Session no. \"__ of __\" and ₱ today; an add-ons row",
     "      (ticks for Meds, Facial, Diamond tip, Alartox, Other) with one ₱ today amount for all ticked add-ons; Total ₱, Less DP paid before ₱, Paid today ₱;",
     "      payment boxes Cash ₱, GCash ₱, Maya ₱, Card ₱, Bank transfer ₱, Bank / ref. no.; ticks for Package already paid (₱0 today), Backjob,",
     "      Session card stamped; then the client's payment confirmation signature (so there is no separate payment slip).",
