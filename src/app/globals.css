@@ -3658,3 +3658,27 @@ details.card.sl-day > summary::after { content: none; display: none; }
 .gy-plan { display: grid; gap: 4px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
 .gy-plan b { color: var(--brown-dark); }
 .gy-papers { display: flex; flex-wrap: wrap; gap: 8px; }
+/* Waiver scanner (v1.4.0): full screen on phones, a wide dialog on PC; the photo is always fitted. */
+.scan-modal { position: relative; width: min(760px, 100%); display: grid; gap: 12px; margin: 0; }
+.scan-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.scan-head h2 { margin: 0; display: flex; align-items: center; gap: 8px; }
+.scan-shoot { display: grid; gap: 10px; }
+.scan-tips { margin: 0; padding-left: 18px; display: grid; gap: 2px; }
+.scan-big { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 56px; font-size: 1rem; cursor: pointer; }
+.scan-stage { display: grid; gap: 10px; justify-items: center; }
+.scan-stage > p, .scan-stage > .fill-row { justify-self: stretch; }
+.scan-frame { position: relative; display: inline-block; line-height: 0; max-width: 100%; touch-action: none; user-select: none; -webkit-user-select: none; }
+.scan-frame img { display: block; max-width: 100%; max-height: min(62vh, 62dvh); width: auto; height: auto; border-radius: var(--radius-sm); }
+.scan-frame.result img { border: 1px solid var(--line); background: #fff; }
+.scan-frame svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.scan-shade { fill: rgba(20, 14, 10, 0.45); }
+.scan-edge { fill: none; stroke: var(--gold); }
+.scan-handle { cursor: grab; }
+.scan-handle circle:last-child { fill: rgba(255, 255, 255, 0.35); stroke: var(--gold); }
+.scan-veil { position: absolute; inset: 0; display: grid; place-items: center; border-radius: inherit; background: color-mix(in srgb, var(--pearl) 45%, transparent); }
+.scan-veil span { background: var(--surface); border: 1px solid var(--gold-line); border-radius: 999px; padding: 8px 16px; font-weight: 600; font-size: 0.9rem; box-shadow: var(--shadow-sm); }
+.photo-add.scan { border-style: solid; border-color: var(--gold); font-family: inherit; min-height: 96px; box-shadow: none; }
+.photo-add.scan .ic { color: var(--gold); width: 26px; height: 26px; }
+  .scan-back { padding: 0; place-items: stretch; }
+  .scan-modal { width: 100%; max-height: 100dvh; min-height: 100dvh; border-radius: 0; align-content: start; }
+  .scan-frame img { max-height: min(58vh, 58dvh); }
