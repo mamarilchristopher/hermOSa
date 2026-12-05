@@ -3,7 +3,8 @@
 // the ORIGINAL file, untouched (no compression), plus a small preview for the archive grid.
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/browser";
-import { IconCamera } from "@/components/Icons";
+import { IconCamera, IconScan } from "@/components/Icons";
+import { WaiverScanner } from "./WaiverScanner";
 
 export type PhotoKind = "BEFORE" | "AFTER" | "WAIVER";
 /** card (update-0104, CHRIS Nov 28): the client's session card for a fully paid package, saved as a WAIVER page named sessioncard-…. */
@@ -36,7 +37,7 @@ export function usePhotoSlots(branch: string, fixedFolder?: string | null) {
    * taken; the earlier half become Before, the later half After. One photo alone fills whichever is still missing.
    * Staff tap a photo's label to switch it.
    */
-  const add = async (pick: PhotoKind | "AUTO" | "CARD", files: FileList | null) => {
+  const add = async (pick: PhotoKind | "AUTO" | "CARD", files: FileList | File[] | null) => {
     const list = Array.from(files ?? []).sort((a, b) => a.lastModified - b.lastModified);
     const haveBefore = slots.some((x) => x.kind === "BEFORE");
     const kindAt = (i: number): PhotoKind => pick === "CARD" ? "WAIVER" : pick !== "AUTO" ? pick
@@ -77,6 +78,10 @@ export function PhotoGroup({ api, kinds, title, hint, max }: { api: Api; kinds: 
   const auto = kinds.some((k) => k.kind === "AUTO");
   const cardGroup = kinds.some((k) => k.kind === "CARD");
   const mine = api.slots.filter((s) => (cardGroup ? !!s.card : s.card ? false : auto ? s.kind !== "WAIVER" : kinds.some((k) => k.kind === s.kind)));
+  // v1.4.0 (CHRIS Dec 5): waiver groups get a scanner (find edges, straighten, clean) next to the plain photo picker.
+  const scans = !cardGroup && kinds.some((k) => k.kind === "WAIVER");
+  const [scanning, setScanning] = useState(false);
+  const waivers = mine.filter((s) => s.kind === "WAIVER" && s.status !== "error").length;
   return (
     <div className="field photo-group">
       <span className="field-label">{title}</span>
@@ -95,6 +100,9 @@ export function PhotoGroup({ api, kinds, title, hint, max }: { api: Api; kinds: 
             <button type="button" className="photo-x" aria-label="Remove photo" onClick={() => api.remove(s.key)}>×</button>
           </figure>
         ))}
+        {scans && (max === undefined || mine.length < max) && (
+          <button type="button" className="photo-add scan" onClick={() => setScanning(true)}><IconScan size={24} />Scan waiver</button>
+        )}
         {(max === undefined || mine.length < max) && kinds.map((k) => (
           <label key={k.kind} className="photo-add">
             <input type="file" accept="image/*,.heic,.heif" multiple={max !== 1} hidden
@@ -103,6 +111,10 @@ export function PhotoGroup({ api, kinds, title, hint, max }: { api: Api; kinds: 
           </label>
         ))}
       </div>
+      {scanning && (
+        <WaiverScanner have={waivers} onClose={() => setScanning(false)}
+          onPage={(f) => { void api.add("WAIVER", [f]); }} onPlain={(f) => { void api.add("WAIVER", [f]); }} />
+      )}
     </div>
   );
 }

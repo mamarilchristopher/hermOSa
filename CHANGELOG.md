@@ -8,6 +8,7 @@ Before launch the numbering was **v0.NN.P**: NN = the latest database update (`u
 
 | Version | Date (Manila) | Needs SQL | What changed |
 | --- | --- | --- | --- |
+| 1.4.0 | Dec 5, 2026 | No | Service log: new Scan waiver button next to Add waiver page (new entries, Add photos, and Edit photos). Take a photo of each signed page and the app finds the page's edges, straightens it and cleans it up like a scanner (white paper, no shadows, ink and signatures kept in colour), then saves it as waiver page 1 and 2, same as before. Drag the gold corners if the edges are off, Rotate a sideways page, or keep the Plain photo instead of the clean scan. Works on phones and PC, all on the device; Add waiver page still works as before |
 | 1.3.8 | Dec 4, 2026 | Yes (update-0120) | Service log: down payment services are now named "Downpayment: <Service>" (Hiko DP is now "Downpayment: Hiko") and sit right after the top sellers in the Service list, so they are easy to find. Past entries keep their service, shown with the new name |
 | 1.3.7 | Dec 4, 2026 | No | Home (owners, GM and branch managers): the red "entries look logged twice" alert now sits at the very top of Home whenever the Service log has entries that look logged twice in the last 7 days, with a Check the first one button that opens the entry; it disappears once they are fixed |
 | 1.3.5 | Dec 4, 2026 | No | Service log: the "entries look logged twice" check is now a red alert with a warning icon and a Check the first one button, so it stands out (same check as before) |
