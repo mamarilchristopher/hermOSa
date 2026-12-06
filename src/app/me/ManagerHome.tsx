@@ -104,7 +104,7 @@ export function ManagerHome({ g, view, duty, faces = {}, branches, me, bookings,
               : <div key={b.id} className={`glance-branch ${b.cell.kind === "empty" && !b.pending ? "missing" : ""}`}>{inner}</div>;
           })}
         </div>}
-        {counts && <ArrivalCheck date={view.date} rows={view.branches.map((b) => ({ id: b.id, name: b.name, code: branches.find((x) => x.id === b.id)?.code, c: counts[b.id] ?? NONE }))} />}
+        {counts && <ArrivalCheck date={view.date} when={view.isToday ? `Today, ${dayLabel(view.date)}` : dayLabel(view.date)} rows={view.branches.map((b) => ({ id: b.id, name: b.name, code: branches.find((x) => x.id === b.id)?.code, c: counts[b.id] ?? NONE }))} />}
       </div>
 
       {/* CHRIS Nov 26: Today so far > live Bookings > On duty today > Yesterday > month so far > Tardiness tracker. */}
