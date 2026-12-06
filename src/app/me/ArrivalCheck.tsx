@@ -7,8 +7,8 @@ const shortName = (n: string) => n.replace(/ \(.*\)$/, "");
 
 /** CHRIS Nov 28 (v0.106.5): under the sales figures, a check of bookings marked Arrived vs the Service log.
  *  v1.6.1 (CHRIS Dec 6, "can't extract insights quickly"): one headline, then branches worst-first as one line each
- *  (logged-of-arrived bar + status); the missing names open with a tap. */
-export function ArrivalCheck({ rows, date }: { rows: { id: string; name: string; code?: string; c: BranchCount }[]; date: string }) {
+ *  (logged-of-arrived bar + status); the missing names open with a tap. v1.6.2: the day it covers is named on top. */
+export function ArrivalCheck({ rows, date, when }: { rows: { id: string; name: string; code?: string; c: BranchCount }[]; date: string; when: string }) {
   const all = rows.reduce((a, r) => ({ ...a, clients: a.clients + r.c.clients, arrived: a.arrived + r.c.arrived, notLogged: a.notLogged + r.c.notLogged }), NONE);
   const sorted = [...rows].sort((x, y) => y.c.notLogged - x.c.notLogged || y.c.arrived - x.c.arrived);
   const missing = all.notLogged;
@@ -19,6 +19,7 @@ export function ArrivalCheck({ rows, date }: { rows: { id: string; name: string;
       <div className={`arr-head ${missing > 0 ? "bad" : all.arrived > 0 ? "ok" : ""}`}>
         {missing > 0 ? <IconWarning className="arr-ic" /> : <IconCheckCircle className="arr-ic" />}
         <div>
+          <span className="arr-when">{when}: bookings marked Arrived</span>
           <strong>{head}</strong>
           <span className="small muted">{all.arrived - missing} of {all.arrived} arrivals logged · {all.clients} clients served in all, walk-ins included</span>
         </div>
