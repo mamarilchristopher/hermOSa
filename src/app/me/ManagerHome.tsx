@@ -7,44 +7,10 @@ import type { DutyRow } from "@/components/OnDuty";
 import { OnDutyFaces, type DutyFace } from "@/components/OnDutyFaces";
 import type { BranchCount } from "@/lib/arrivals";
 import { IconText } from "@/components/IconText";
+import { ArrivalCheck } from "./ArrivalCheck";
 
 export type Todo = { text: string; href: string; urgent?: boolean };
 const NONE: BranchCount = { clients: 0, services: 0, arrived: 0, notLogged: 0, unlogged: [] };
-const shortName = (n: string) => n.replace(/ \(.*\)$/, "");
-/** CHRIS Nov 28 (v0.106.5): under the sales figures, a quiet check of clients served vs bookings marked Arrived.
- *  All branches first, then each branch, with the arrived clients still missing from the Service log. */
-function ArrivalCheck({ rows, date }: { rows: { id: string; name: string; code?: string; c: BranchCount }[]; date: string }) {
-  const all = rows.reduce((a, r) => ({ ...a, clients: a.clients + r.c.clients, services: a.services + r.c.services, arrived: a.arrived + r.c.arrived, notLogged: a.notLogged + r.c.notLogged }), NONE);
-  const gap = (c: BranchCount) => c.notLogged > 0 ? <span className="arr-bad">{c.notLogged} not logged</span> : c.arrived > 0 ? <span className="arr-ok">✓ all logged</span> : <span className="muted">–</span>;
-  return (
-    <div className="arr-check">
-      <div className="arr-check-head">
-        <span className="small"><strong>Clients served vs bookings arrived</strong></span>
-        <span className="small muted">All branches: {all.clients} served · {all.arrived} arrived · {gap(all)}</span>
-      </div>
-      <table className="arr-table">
-        <thead><tr><th>Branch</th><th className="num">Served</th><th className="num">Services</th><th className="num">Arrived</th><th className="num">Mismatch</th></tr></thead>
-        <tbody>
-          {rows.map(({ id, name, code, c }) => {
-            const more = c.unlogged.length - 3;
-            return [
-              <tr key={id} className={c.unlogged.length ? "has-names" : ""}>
-                <td>{shortName(name)}</td><td className="num">{c.clients}</td><td className="num">{c.services}</td><td className="num">{c.arrived}</td><td className="num">{gap(c)}</td>
-              </tr>,
-              c.unlogged.length > 0 && (
-                <tr key={`${id}-n`} className="arr-names-row"><td colSpan={5}>
-                  <span>Arrived, not in the Service log: {c.unlogged.slice(0, 3).join(", ")}{more > 0 ? `, +${more} more` : ""}</span>
-                  {code && <Link href={`/bookings?d=${date}&b=${code}`}>Open Bookings ›</Link>}
-                </td></tr>
-              ),
-            ];
-          })}
-        </tbody>
-      </table>
-    </div>
-  );
-}
-
 const php = (c: number) => centsToPhp(Math.round(c / 100) * 100).replace(/\.00$/, "");
 function Delta({ v, title }: { v: number | null; title?: string }) {
   if (v === null || !Number.isFinite(v)) return null;
