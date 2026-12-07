@@ -42,7 +42,6 @@ const visitText = (l: { visit_kind?: string | null; amount_paid_cents: number | 
   l.visit_kind === "BACKJOB" && Number(l.amount_paid_cents) > 0 ? "Backjob (paid)" : VISIT_TEXT[l.visit_kind ?? ""] ?? l.visit_kind ?? "";
 type Line = { service_log_id: string; employee_id: string; role: string; amount_cents: number };
 
-const topMgmtFor = (access: Parameters<typeof can>[0]) => can(access, ["OWNER"], null) || can(access, ["MANAGER"], null);
 
 export default async function ServiceLog({ searchParams }: { searchParams: Promise<{ date?: string; branch?: string; entry?: string; days?: string; staff?: string; booking?: string; add?: string }> }) {
   const { supabase, access, branches } = await requireAccess();
@@ -99,8 +98,8 @@ export default async function ServiceLog({ searchParams }: { searchParams: Promi
   const bName = Object.fromEntries(branches.map((b) => [b.id, b.name]));
   const LOG_ROLES = ["OWNER", "FINANCE", "MANAGER", "CASHIER", "CLINICIAN"] as const;
   // update-0097 (CHRIS Nov 27): staff log today's services only at the branch(es) they timed in at. Owners and the GM anywhere.
-  const myAt = meRow ? timedIn[meRow.id] ?? [] : [];
-  const logBranches = scope.filter((b) => can(access, [...LOG_ROLES], b.id) && (topMgmtFor(access) || myAt.length === 0 || myAt.includes(b.id)));
+  // update-0121 (CHRIS Dec 7): no time-in branch limit any more; staff log at any branch they have a Service log role for.
+  const logBranches = scope.filter((b) => can(access, [...LOG_ROLES], b.id));
   const approverFor = (id: string | undefined) => !!id && can(access, ["OWNER", "MANAGER"], id);
   const canLog = logBranches.length > 0;
   const approver = scope.some((b) => approverFor(b.id));
@@ -143,7 +142,7 @@ export default async function ServiceLog({ searchParams }: { searchParams: Promi
         .in("branch_id", logBranches.map((b) => b.id)).in("status", ["ARRIVING", "ARRIVED", "DONE"]).order("appointment_time", { ascending: true, nullsFirst: false }).limit(200)
       : Promise.resolve({ data: [] }),
     // update-0054 (CHRIS Nov 26): only staff timed in today add entries; owners and the GM always can.
-    canLog && !topMgmt ? supabase.rpc("can_log_services_now") : Promise.resolve({ data: true }),
+    Promise.resolve({ data: true }), // update-0121 (CHRIS Dec 7): no time-in needed to log
     // update-0093: photo changes waiting for the owners / the GM (errors before the update = none).
     early.photoWaiting,
     // update-0087: promo items and the clients with sessions left (errors before the update mean no promo tracking yet).

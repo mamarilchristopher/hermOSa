@@ -41,18 +41,10 @@ const log = (who: Person, aal: "aal1" | "aal2", kinds: string[]) => {
 
 describe("photos due", () => {
   let id: string;
-  it("only staff timed in today can add entries; owners and the GM always can", async () => {
-    expect((await log(staff, "aal1", ["WAIVER", "WAIVER", "BEFORE", "AFTER"])).error).toBe("NOT_TIMED_IN");
-    expect((await db.rpc(staff, "aal1", "can_log_services_now", []))).toBe(false);
-    // the older entry points are blocked too
-    await expect(db.rpc(staff, "aal1", "log_service", [db.branches.FAIRVIEW, today(), svc, 899900, "SOLO", ana, null, null, null])).rejects.toThrow(/NOT_TIMED_IN/);
-    await timeIn();
+  it("update-0121 (CHRIS Dec 7): staff log without timing in; owners and the GM always can", async () => {
     expect((await db.rpc(staff, "aal1", "can_log_services_now", []))).toBe(true);
-    await timeOut();
-    // update-0115 (CHRIS Dec 3): timed in today, so still allowed after timing out
-    expect((await db.rpc(staff, "aal1", "can_log_services_now", []))).toBe(true);
-    await timeIn();
     expect((await db.rpc(gm, "aal1", "can_log_services_now", []))).toBe(true);
+    await timeIn();
   });
 
   it("staff still need the photos; owners and the GM log without any, approved at once (update-0060)", async () => {
