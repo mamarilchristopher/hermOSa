@@ -3453,3 +3453,4 @@ details.card.sl-day > summary::after { content: none; display: none; }
 .dp-math strong { border-top: 1px solid var(--line); padding-top: 4px; }
 .dp-entry { margin-top: 2px; }
 .tag.dp-open { background: var(--pearl); border: 1px dashed var(--line-strong); }
+.back-to-log { display: inline-flex; gap: 6px; align-items: center; margin: 0 0 10px; }
