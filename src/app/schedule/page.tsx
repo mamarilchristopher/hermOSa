@@ -73,7 +73,7 @@ export default async function SchedulePage({ searchParams }: { searchParams: Pro
         <h1>Schedule</h1>
         <p className="muted small">{scheduler
           ? "Fill the week from everyone's usual schedule, adjust any day, then publish. Staff see the week once it's published."
-          : "Your week and your branch's. Ask here to trade days off or swap a day with a coworker (they accept, then an owner approves), or to move your day off."}</p>
+          : "The approved schedule for every branch, view only. Ask here to trade days off or swap a day with a coworker (they accept, then an owner approves), or to move your day off."}</p>
 
         {answer.length > 0 && (
           <div className="card">
@@ -135,6 +135,7 @@ export default async function SchedulePage({ searchParams }: { searchParams: Pro
               <Link className="nav-arrow" href={link(addDays(monday, 7))} aria-label="Next week">›</Link>
             </div>
             <div className="sched-tools">
+              {!scheduler && <span className="pill">View only</span>}
               {scheduler && (drafts > 0 ? <span className="pill STAGED">{drafts} day{drafts === 1 ? "" : "s"} not published</span> : published > 0 ? <span className="pill PUBLISHED">Published</span> : <span className="pill">Not planned yet</span>)}
               <div className="segmented view-toggle" aria-label="View">
                 <Link className={!byPerson ? "on" : ""} href={link(monday, "")}>By branch</Link>

@@ -377,7 +377,7 @@ export function BranchWeek({ dates, today, people, shifts, branches, me }: { dat
           );
         })}
       </div>
-      <p className="small muted legend">{canEdit && <>Tap a day to change it. </>}<span className="key draft" /> = not published yet. Hours show only when not 10 AM–7 PM.</p>
+      <p className="small muted legend">{canEdit && <>Tap a day to change it. <span className="key draft" /> = not published yet. </>}Hours show only when not 10 AM–7 PM.</p>
       {edit && <DayEditor key={edit} date={edit} people={people.filter((p) => p.can_edit)} shifts={on(edit)} branches={branches} short={short} onClose={() => setEdit(null)} />}
     </>
   );
