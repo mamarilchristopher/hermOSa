@@ -8,6 +8,7 @@ Before launch the numbering was **v0.NN.P**: NN = the latest database update (`u
 
 | Version | Date (Manila) | Needs SQL | What changed |
 | --- | --- | --- | --- |
+| 1.8.3 | Dec 7, 2026 | No | Home: in the Tardiness tracker, tapping an NTE (its date and NTE number, the staff name or the status) opens that NTE on the staff member's NTE page, highlighted, with its review buttons so management can give feedback right away; on phones each NTE has an Open button |
 | 1.8.2 | Dec 7, 2026 | No | Service log: after a booked client's sale is saved, the form no longer stays tied to that booking, so the next client logged from the same screen gets their own name (before, their sale was saved under the first client's name and booking); the screen now says the sale is logged and linked, with a link to it |
 | 1.8.0 | Dec 7, 2026 | No | Sales: new Sales log tab with every Service log entry behind Daily sales, grouped by date of service (newest day first). Each day shows its approved total (the same figure as Daily sales), each branch's share and anything still waiting for sign-off; pick a month or a branch; tap an entry to open it in the Service log. Daily sales links to it. Owners, the GM, Finance and Auditors |
 | 1.7.0 | Dec 7, 2026 | Yes (update-0122) | Schedule: CMAs and other staff now see the whole approved weekly schedule for every branch, view only (before, only coworkers at their own branch). Drafts, usual schedules and editing stay with owners, the GM and branch managers; swap and day-off requests work as before |
