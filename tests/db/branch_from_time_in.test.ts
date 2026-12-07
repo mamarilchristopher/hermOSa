@@ -58,13 +58,10 @@ describe("time in: location beats the pick", () => {
   });
 });
 
-describe("service log follows today's time-in", () => {
-  it("staff can't log today's service at a branch the performer didn't time in at", async () => {
-    await expect(log(ana, FV, anaE)).rejects.toThrow(/WRONG_BRANCH_TODAY/);
-    expect((await log(ana, QC, anaE)).ok).toBe(true);
-  });
-  it("an assistant timed in elsewhere is refused too", async () => {
-    await expect(log(ana, QC, anaE, beaE)).rejects.toThrow(/WRONG_BRANCH_TODAY/);
+describe("update-0121 (CHRIS Dec 7): the Service log no longer follows today's time-in", () => {
+  it("staff log today's service at any branch, whoever timed in where", async () => {
+    expect((await log(ana, FV, anaE)).ok).toBe(true);
+    expect((await log(ana, QC, anaE, beaE)).ok).toBe(true);
   });
   it("someone who hasn't timed in can still be logged; owners and the GM can log anywhere", async () => {
     await db.sql("DELETE FROM public.time_punches WHERE employee_id = $1", [cyE]);

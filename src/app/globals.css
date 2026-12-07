@@ -1621,6 +1621,10 @@ button.chat-with:hover .avatar { box-shadow: 0 0 0 3px var(--gold-soft); }
 .nte-st.bad { background: var(--bad-bg); color: var(--bad); }
 .nte-st.wait { background: var(--cream); color: var(--ink, inherit); border: 1px solid var(--line); }
 .nte-st.muted { color: var(--muted, #888); border: 1px solid var(--line); }
+a.nte-st { text-decoration: none; cursor: pointer; }
+a.nte-st:hover { filter: brightness(0.96); box-shadow: 0 0 0 2px var(--gold-line); }
+.nte-open { color: inherit; text-decoration: none; }
+.nte-open .small { color: var(--brown); text-decoration: underline; text-underline-offset: 2px; }
 .nte-track-list { display: none; }
 .nte-track-list li { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 10px 0; border-top: 1px solid var(--line); }
 @media (max-width: 640px) {

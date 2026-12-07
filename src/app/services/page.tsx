@@ -27,7 +27,7 @@ import { EntryFiles } from "./EntryFiles";
 import { branchShort } from "@/lib/schedule";
 import { doubleEntries } from "@/lib/doubleEntries";
 import type { PromoOptions } from "@/lib/promoTrack";
-import { IconBack, IconCard, IconPackage, IconSearch, IconWarning } from "@/components/Icons";
+import { IconBack, IconCard, IconCheckCircle, IconPackage, IconSearch, IconWarning } from "@/components/Icons";
 import OpenOnHash from "@/components/OpenOnHash";
 
 type Log = {
@@ -42,7 +42,6 @@ const visitText = (l: { visit_kind?: string | null; amount_paid_cents: number | 
   l.visit_kind === "BACKJOB" && Number(l.amount_paid_cents) > 0 ? "Backjob (paid)" : VISIT_TEXT[l.visit_kind ?? ""] ?? l.visit_kind ?? "";
 type Line = { service_log_id: string; employee_id: string; role: string; amount_cents: number };
 
-const topMgmtFor = (access: Parameters<typeof can>[0]) => can(access, ["OWNER"], null) || can(access, ["MANAGER"], null);
 
 export default async function ServiceLog({ searchParams }: { searchParams: Promise<{ date?: string; branch?: string; entry?: string; days?: string; staff?: string; booking?: string; add?: string; back?: string }> }) {
   const { supabase, access, branches } = await requireAccess();
@@ -76,6 +75,11 @@ export default async function ServiceLog({ searchParams }: { searchParams: Promi
     bk: sp.booking && /^[0-9a-f-]{36}$/.test(sp.booking)
       ? startNow(supabase.from("bookings").select("id, client_name, waiver_name, services, branch_id, status, appointment_date").eq("id", sp.booking).maybeSingle())
       : Promise.resolve({ data: null }),
+    // v1.6.4 (Dec 7): the booking's sale already saved? Then the form stops being tied to it, so the next client logged
+    // from the same screen doesn't get this client's name and booking (a staff report on Dec 6: 3 sales under one name).
+    bkLog: sp.booking && /^[0-9a-f-]{36}$/.test(sp.booking)
+      ? startNow(supabase.from("service_logs").select("id, log_no, service_date, branch_id").eq("booking_id", sp.booking).neq("state", "REJECTED").is("merged_into", null).order("created_at").limit(1).maybeSingle())
+      : Promise.resolve({ data: null }),
     services: startNow(supabase.from("services").select("*").eq("active", true).order("name")), // "*": session_prices exists only after update-0068
     emps: startNow(supabase.from("employees").select("id, full_name, branch_id, commission_eligible, app_user_id, position").eq("active", true).order("full_name")),
     logs: startNow(supabase.from("service_logs").select("*, services(name)")
@@ -99,15 +103,15 @@ export default async function ServiceLog({ searchParams }: { searchParams: Promi
   const bName = Object.fromEntries(branches.map((b) => [b.id, b.name]));
   const LOG_ROLES = ["OWNER", "FINANCE", "MANAGER", "CASHIER", "CLINICIAN"] as const;
   // update-0097 (CHRIS Nov 27): staff log today's services only at the branch(es) they timed in at. Owners and the GM anywhere.
-  const myAt = meRow ? timedIn[meRow.id] ?? [] : [];
-  const logBranches = scope.filter((b) => can(access, [...LOG_ROLES], b.id) && (topMgmtFor(access) || myAt.length === 0 || myAt.includes(b.id)));
+  // update-0121 (CHRIS Dec 7): no time-in branch limit any more; staff log at any branch they have a Service log role for.
+  const logBranches = scope.filter((b) => can(access, [...LOG_ROLES], b.id));
   const approverFor = (id: string | undefined) => !!id && can(access, ["OWNER", "MANAGER"], id);
   const canLog = logBranches.length > 0;
   const approver = scope.some((b) => approverFor(b.id));
   const isManager = can(access, ["OWNER", "MANAGER"], null) || branchesFor(access, branches, ["MANAGER"]).length > 0;
 
   // update-0091 (CHRIS Nov 27): "Log the sale" from a booking (Arriving or Arrived): the form starts filled in from it.
-  const [{ data: bk }, { data: services }, { data: emps }, { data: logs }, { data: ppl }] = await Promise.all([early.bk, early.services, early.emps, early.logs, early.ppl]);
+  const [{ data: bk }, { data: bkLog }, { data: services }, { data: emps }, { data: logs }, { data: ppl }] = await Promise.all([early.bk, early.bkLog, early.services, early.emps, early.logs, early.ppl]);
   const allRaw = (logs ?? []) as unknown as Log[];
   // update-0101 (CHRIS Nov 28): meds / add-on lines merged into a main sale show inside it, under its SL number.
   const byId = new Map(allRaw.map((l) => [l.id, l]));
@@ -143,7 +147,7 @@ export default async function ServiceLog({ searchParams }: { searchParams: Promi
         .in("branch_id", logBranches.map((b) => b.id)).in("status", ["ARRIVING", "ARRIVED", "DONE"]).order("appointment_time", { ascending: true, nullsFirst: false }).limit(200)
       : Promise.resolve({ data: [] }),
     // update-0054 (CHRIS Nov 26): only staff timed in today add entries; owners and the GM always can.
-    canLog && !topMgmt ? supabase.rpc("can_log_services_now") : Promise.resolve({ data: true }),
+    Promise.resolve({ data: true }), // update-0121 (CHRIS Dec 7): no time-in needed to log
     // update-0093: photo changes waiting for the owners / the GM (errors before the update = none).
     early.photoWaiting,
     // update-0087: promo items and the clients with sessions left (errors before the update mean no promo tracking yet).
@@ -216,7 +220,7 @@ export default async function ServiceLog({ searchParams }: { searchParams: Promi
   const groups = [...new Set(all.map((l) => l.service_date))].map((d) => [d, all.filter((l) => l.service_date === d)] as const);
   const here = branch?.code ?? "ALL";
   // The booking's sale can be logged only at its own branch, by someone who logs services there.
-  const fromBooking = bk && logBranches.some((b) => b.id === bk.branch_id) && ["ARRIVING", "ARRIVED", "DONE"].includes(bk.status) ? {
+  const fromBooking = bk && !bkLog && logBranches.some((b) => b.id === bk.branch_id) && ["ARRIVING", "ARRIVED", "DONE"].includes(bk.status) ? {
     id: bk.id as string, fbName: bk.client_name as string, waiverName: (bk.waiver_name as string | null) ?? null,
     // The booked service, when it matches a price list name (the CSR may have typed something else).
     serviceId: ((services ?? []) as { id: string; name: string; is_meds?: boolean }[]).find((x) => !x.is_meds && x.name.trim().toLowerCase() === String(bk.services ?? "").trim().toLowerCase())?.id ?? null,
@@ -322,7 +326,13 @@ export default async function ServiceLog({ searchParams }: { searchParams: Promi
               </div>
             </div>
           )}
-          <AddPanel title="Add a service" hint={fromBooking ? "Log this client's sale: service, paid, staff and photos" : "Walk-ins not in Bookings. Booked clients: log from their booking"} open={!!fromBooking || sp.add === "1"} id="add">
+          <AddPanel title="Add a service" hint={fromBooking ? "Log this client's sale: service, paid, staff and photos" : "Walk-ins not in Bookings. Booked clients: log from their booking"} open={!!fromBooking || !!(bk && bkLog) || sp.add === "1"} id="add">
+            {bk && bkLog && (
+              <div className="notice ok booking-from">
+                <IconCheckCircle className="ic-lead" /> <strong>{bk.waiver_name ?? bk.client_name}</strong>&apos;s sale is logged and linked to their booking{bkLog.log_no ? <> ({bkLog.log_no})</> : null}. <Link href={`/services?date=${bkLog.service_date}&branch=${branches.find((b) => b.id === bkLog.branch_id)?.code ?? ""}&entry=${bkLog.id}#entry-${bkLog.id}`}>Open it</Link>
+                <br /><span className="small">Next client? Booked clients: open them from <Link href={`/bookings?d=${bk.appointment_date}`}>Bookings</Link>. Walk-ins: type their name below.</span>
+              </div>
+            )}
             {fromBooking && bk && (
               <div className="notice info booking-from">
                 Logging the sale for <strong>{bk.waiver_name ?? bk.client_name}</strong>{bk.waiver_name ? <span className="muted"> (FB: {bk.client_name})</span> : null}, booked for {bk.services} at {bName[bk.branch_id] ?? "the branch"}. Saving links it to the booking, so it&apos;s not recorded twice. <Link href={`/bookings?d=${bk.appointment_date}&focus=${bk.id}`}>Back to Bookings</Link>

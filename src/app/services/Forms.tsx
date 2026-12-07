@@ -387,7 +387,7 @@ export function EntryForm({ branch, date, today, services, employees, noCommissi
       top: list.filter((e) => e.atHere),
       mid: list.filter((e) => !timed(e)).sort((a, b) => Number(!!b.here) - Number(!!a.here)),
       midLabel: "Not timed in yet",
-      away: photosOptional ? list.filter((e) => timed(e) && !e.atHere) : [],
+      away: list.filter((e) => timed(e) && !e.atHere), // update-0121 (CHRIS Dec 7): anyone may pick them
     };
   };
   const opts = (skip?: string) => {
