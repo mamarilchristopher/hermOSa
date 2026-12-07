@@ -4,7 +4,7 @@ import { MfaForm } from "./MfaForm";
 
 export default async function MfaPage() {
   const { access } = await requireAccess({ allowWithoutMfa: true });
-  if (access.mfa) redirect("/");
+  if (access.mfa) redirect("/start");
   return (
     <div className="center">
       <div className="card auth-card">

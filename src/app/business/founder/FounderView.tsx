@@ -8,7 +8,7 @@ import {
   type Cmp, type Funnel, type Move, type Period, type Win,
 } from "@/lib/founder";
 import { CompareRows, FunnelSteps, ReturnRows, arrow } from "./Charts";
-import { MenuButton } from "./MenuButton";
+import { MenuButton } from "@/components/MenuButton";
 
 const MO = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const md = (d: string) => `${MO[Number(d.slice(5, 7)) - 1]} ${Number(d.slice(8, 10))}`;
@@ -66,7 +66,7 @@ export function FounderView({ period, f, aw, stale, sOk, clinics, only, branchRo
         <header className="fd-top">
           <div className="fd-top-l">
             <MenuButton />
-            <Link href="/me" className="fd-mark" aria-label="Home">
+            <Link href="/business/founder" className="fd-mark" aria-label="Home">
               <img className="logo-light" src="/hermosa-logo-transparent.png" alt="" />
               <img className="logo-dark" src="/hermosa-logo-dark.png" alt="" />
             </Link>
