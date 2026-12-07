@@ -3550,6 +3550,44 @@ body:has(main.fd2) .sidebar ~ .alert-strip { margin-left: 0; }
   .fd-step-row .fd-name { grid-column: 1 / -1; font-weight: 700; }
 }
 @media (max-width: 480px) { .fd2 .fd-row { grid-template-columns: minmax(64px, 5.6rem) minmax(0, 1fr) 4.9rem 3.4rem; gap: 6px; font-size: .78rem; } }
+/* v1.11.0 owner shell (CHRIS Dec 7, owners only for now): the Founder "Decision rail" model on every page. The side menu
+   hides behind the Menu button (it opens over the page and lists every page), the phone bars go, one slim bar on top holds
+   the section's tabs, who's online, chats and the bell, and pages get a wider column. */
+body:has(.ow-top) .sidebar { transform: translateX(-105%); visibility: hidden; z-index: 60; transition: transform .18s ease; }
+html.fd-menu-open body:has(.ow-top) .sidebar { display: flex; transform: none; visibility: visible; box-shadow: 12px 0 40px rgba(0, 0, 0, .22); }
+body:has(.ow-top) .mobile-bar, body:has(.ow-top) .tab-nav, body:has(main.fd2) .ow-top { display: none !important; }
+body:has(.ow-top) .sidebar ~ .alert-strip { margin-left: 0; }
+body:has(.ow-top) main { --page: 1440px; }
+body:has(.ow-top) main.narrow { --page: 880px; }
+body:has(.ow-top) main.chat-main { --page: 1440px; }
+body:has(.ow-top) .sidebar ~ main { margin-left: 0; padding-top: 22px; padding-left: max(24px, calc((100vw - var(--page)) / 2)); padding-right: max(24px, calc((100vw - var(--page)) / 2)); }
+.ow-top { display: flex; align-items: center; gap: 14px; padding: 10px 20px; background: var(--surface); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 30; }
+.ow-top-l { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; }
+.ow-top-r { display: flex; align-items: center; gap: 8px; flex: none; max-width: 46%; font-size: .85rem; }
+.ow-top-r .online-now { display: inline-flex; flex-wrap: nowrap; align-items: center; gap: 6px; overflow-x: auto; scrollbar-width: none; min-width: 0; }
+.ow-hub { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.ow-hub-name { font-weight: 800; font-size: 1.05rem; white-space: nowrap; }
+.ow-hub .hub-tabs a { min-height: 36px; padding: 6px 12px; font-size: .84rem; white-space: nowrap; }
+.ow-hub .hub-tabs { flex-wrap: nowrap; overflow-x: auto; min-width: 0; }
+.ow-top .fd-mark { width: 26px; }
+.side-tree { gap: 0; }
+.side-hub ul { list-style: none; margin: 0 0 6px; padding: 0 0 0 40px; display: grid; gap: 1px; }
+.side-hub li a { display: flex; align-items: center; gap: 6px; min-height: 0; padding: 4px 10px; border-radius: 8px; font-size: .82rem; font-weight: 600; color: var(--muted); }
+.side-hub li a::before { display: none; }
+.side-hub li a:hover { color: var(--ink); background: var(--pearl); }
+.side-hub li a.on { color: var(--brown-dark); background: var(--gold-soft); }
+@media (max-width: 1100px) { .ow-top-r .online-now { display: none; } }
+@media (max-width: 900px) {
+  body:has(.ow-top) .sidebar ~ main { padding: 16px 14px 40px; }
+  html.fd-menu-open body:has(.ow-top) .sidebar { width: min(300px, 86vw); }
+  .ow-top { flex-wrap: wrap; gap: 8px 10px; padding: 8px 12px; }
+  .ow-top-l { display: contents; }
+  .ow-top-r { margin-left: auto; max-width: none; }
+  .ow-hub { order: 3; flex-basis: 100%; gap: 10px; }
+  .ow-hub-name { font-size: .95rem; }
+  .ow-hub .hub-tabs a { min-height: 34px; padding: 5px 10px; }
+}
+
 /* Sales log (CHRIS Dec 7): Service log entries in the Sales tab, by date of service. */
 .sales-log .sl-controls { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; margin: 10px 0 8px; }
 .sl-month { margin: 6px 0 12px; font-variant-numeric: tabular-nums; }

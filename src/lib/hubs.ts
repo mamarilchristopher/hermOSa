@@ -5,6 +5,15 @@ import type { Hub } from "@/components/NavLinks";
 export type MenuGrant = { role: string; branch_id: string | null };
 export type MenuCounts = { chat?: number; overdue?: number; leave?: number; details?: number; photos?: number; joins?: number };
 
+/** Where an account lands (CHRIS Dec 7, v1.11.0): owners (org-wide OWNER grant) start on the Founder dashboard. */
+export const HOME_OWNER = "/business/founder";
+export function isOwnerGrant(grants: MenuGrant[]): boolean {
+  return grants.some((g) => g.role === "OWNER" && g.branch_id === null);
+}
+export function homeFor(grants: MenuGrant[]): string {
+  return isOwnerGrant(grants) ? HOME_OWNER : "/me";
+}
+
 export function menuFor(grants: MenuGrant[], c: MenuCounts = {}): Hub[] {
   const has = (roles: string[]) => grants.some((g) => roles.includes(g.role));
   const orgWide = (role: string) => grants.some((g) => g.role === role && g.branch_id === null);
@@ -29,14 +38,16 @@ export function menuFor(grants: MenuGrant[], c: MenuCounts = {}): Hub[] {
   const ownBookings = booker || archiver;
   return ([
     // CHRIS Nov 27 (v0.89.1): My day sits on Home for the GM and the owners.
-    { key: "home", label: "Home", short: "Home", icon: "home", tabs: [{ href: "/me", label: "Home" }, ...(owner || gm ? [{ href: "/focus", label: "My day" }] : [])] },
+    // CHRIS Dec 7 (v1.11.0): owners' Home is the Founder dashboard; their old Home page stays one tab away as "My page".
+    { key: "home", label: "Home", short: "Home", icon: "home", tabs: owner
+      ? [{ href: HOME_OWNER, label: "Founder" }, { href: "/me", label: "My page" }, { href: "/focus", label: "My day" }]
+      : [{ href: "/me", label: "Home" }, ...(gm ? [{ href: "/focus", label: "My day" }] : [])] },
     { key: "time", label: "Time clock", short: "Clock", icon: "clock", tabs: [{ href: "/time", label: "Time clock" }] },
     // Team chat (v0.49, update-0049): private 1-on-1 and group chats; the badge counts unread messages.
     { key: "chat", label: "Chat", short: "Chat", icon: "chat", tabs: [{ href: "/chat", label: "Chat", badge: n(c.chat) }] },
     // CHRIS Nov 27 (v0.89.1): its own Business hub: the Business page, the Dashboard and the promo generator.
     { key: "business", label: "Business", short: "Business", icon: "briefcase", tabs: [
-      // CHRIS Dec 5: the Founder dashboard, owners only.
-      ...(owner ? [{ href: "/business/founder", label: "Founder" }] : []),
+      // The Founder dashboard (owners only, CHRIS Dec 5) moved to Home on Dec 7 (v1.11.0).
       ...(management ? [{ href: "/business", label: "Business" }, { href: "/business/ads", label: "Ads" }, { href: "/business/ads/advisor", label: "Ad advisor" }, { href: "/business/expenses", label: "Expenses" }, { href: "/", label: "Sales history" }] : []),
       // update-0100 (CHRIS Nov 28): Finance and Auditors see Expenses too.
       ...(!management && has(["FINANCE", "AUDITOR"]) ? [{ href: "/business/expenses", label: "Expenses" }] : []),

@@ -6,7 +6,7 @@ import { PinForm } from "./PinForm";
 export default async function PinPage() {
   const { supabase } = await requireAccess({ allowWithoutPin: true });
   const { data } = await supabase.rpc("my_pin_status");
-  if (!data?.has_pin || data.verified) redirect("/");
+  if (!data?.has_pin || data.verified) redirect("/start");
   return (
     <div className="center">
       <div className="card auth-card">
