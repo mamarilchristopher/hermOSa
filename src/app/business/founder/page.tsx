@@ -12,6 +12,7 @@ import {
 } from "@/lib/founder";
 import { every } from "../load";
 import { FounderView } from "./FounderView";
+import { withoutMeds, type SvcLite } from "@/lib/meds";
 
 /**
  * Founder dashboard (CHRIS Dec 5): owners only. One weekly call: where the ad money goes, which branch needs help and
@@ -41,7 +42,7 @@ export default async function Founder({ searchParams }: { searchParams: Promise<
       .or(`booked_on.gte.${addDays(today, -150)},appointment_date.gte.${addDays(today, -150)}`).lte("appointment_date", addDays(today, 365)).order("id").range(a, b)),
     every<{ branch_id: string; service_date: string; service_id: string; amount_paid_cents: number }>((a, b) => supabase.from("service_logs")
       .select("branch_id, service_date, service_id, amount_paid_cents").eq("state", "APPROVED").gte("service_date", from).lte("service_date", end).order("id").range(a, b)),
-    supabase.from("services").select("id, name"),
+    supabase.from("services").select("id, name, is_meds"),
   ]);
   const s = (st ?? { ok: false }) as { ok: boolean; days?: StatusDay[] };
   const href = (p: Period, b?: string) => `/business/founder?p=${p}${b ? `&b=${b}` : ""}`;
@@ -70,9 +71,9 @@ export default async function Founder({ searchParams }: { searchParams: Promise<
   }) : [];
   const stale = aw && aw.to < end;
 
-  // 4. Services (approved entries), for all branches or the branch picked in chart 1.
+  // 4. Services (approved entries, meds left out: src/lib/meds.ts), for all branches or the branch picked in chart 1.
   const names = new Map(((svc ?? []) as { id: string; name: string }[]).map((x) => [x.id, x.name]));
-  const svcPts: Pt[] = logs.filter((l) => !only || l.branch_id === only.id).map((l) => ({ key: l.service_id, date: l.service_date, cents: Number(l.amount_paid_cents) }));
+  const svcPts: Pt[] = withoutMeds(logs, svc as SvcLite[] | null).filter((l) => !only || l.branch_id === only.id).map((l) => ({ key: l.service_id, date: l.service_date, cents: Number(l.amount_paid_cents) }));
   const sc = compare(svcPts, f);
   const svcRows = [...sc.entries()].map(([k, v]) => ({ key: k, name: names.get(k) ?? "Service", ...v }))
     .filter((r) => r.cur > 0 || r.base > 0).sort((a, b) => b.cur - a.cur || b.base - a.base).slice(0, 6);
