@@ -21,6 +21,7 @@ import { loadIdeas } from "../promos/ideas";
 import { every, promoDue } from "./load";
 import { IconAlarm, IconChat, IconPhoneSlash, IconStar, IconWarning, IconWeek } from "@/components/Icons";
 import { IconText } from "@/components/IconText";
+import { withoutMeds, type SvcLite } from "@/lib/meds";
 
 type DailyStatus = { ok: boolean; branches?: { id: string; code: string; name: string }[]; days?: StatusDay[] };
 
@@ -46,7 +47,7 @@ export default async function Business() {
     supabase.rpc("daily_sales_status", { p_start: monthStart(addMonths(monthStart(today), -25)), p_end: today }),
     every<LogLite>((a, b) => supabase.from("service_logs").select("id, branch_id, service_date, service_id, amount_paid_cents, performer_id, assistant_id, commission_type")
       .gte("service_date", from56).lte("service_date", today).neq("state", "REJECTED").order("id").range(a, b)),
-    supabase.from("services").select("id, name"),
+    supabase.from("services").select("id, name, is_meds"),
     supabase.from("employees").select("id, full_name, branch_id").eq("active", true),
     every<{ employee_id: string; amount_cents: number }>((a, b) => supabase.from("commission_lines").select("employee_id, amount_cents, service_logs!inner(service_date, state)")
       .gte("service_logs.service_date", from28).lte("service_logs.service_date", today).neq("service_logs.state", "REJECTED").order("id").range(a, b)),
@@ -90,7 +91,7 @@ export default async function Business() {
   const calMax = Math.max(1, ...cal.flatMap((w) => w.days.filter((x) => !x.future && x.d < today).map((x) => x.cents ?? 0)));
 
   const names = Object.fromEntries(((svcData ?? []) as { id: string; name: string }[]).map((x) => [x.id, x.name]));
-  const mix = serviceMix(logs, names, today);
+  const mix = serviceMix(withoutMeds(logs, svcData as SvcLite[] | null), names, today);
   const firstLog = logs.reduce<string | null>((m, l) => (m === null || l.service_date < m ? l.service_date : m), null);
   const mixHasPrev = firstLog !== null && firstLog <= addDays(from28, -7);
   const bName = Object.fromEntries(branches.map((b) => [b.id, b.name]));
