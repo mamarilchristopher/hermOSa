@@ -14,6 +14,9 @@ function nteStatus(n: Nte): { label: string; tone: "good" | "bad" | "wait" | "mu
   return { label: "Not explained yet", tone: "wait" };
 }
 
+/** v1.8.3 (CHRIS Dec 7): tapping an NTE opens that NTE (its review / feedback) on the staff member's NTE page. */
+const nteHref = (n: Nte) => `/nte/staff/${n.employee_id}?month=${n.work_date.slice(0, 7)}&nte=${n.id}#nte-${n.id}`;
+
 /** CHRIS Nov 26: the Tardiness tracker on Home lists every Late NTE issued this month with its status and note. */
 export function HomeTardiness({ month, ntes, people }: { month: string; ntes: Nte[]; people: TrackerRow[] }) {
   const list = ntes.filter((n) => n.can_manage);
@@ -41,10 +44,10 @@ export function HomeTardiness({ month, ntes, people }: { month: string; ntes: Nt
                 const s = nteStatus(n);
                 return (
                   <tr key={n.id}>
-                    <td className="nowrap">{dayLabel(n.work_date)}<br /><span className="small muted">{nteId(n.nte_no)}</span></td>
-                    <td><Link href={`/nte/staff/${n.employee_id}`}>{firstName(n.name)}</Link>{n.branch && <><br /><span className="small muted">{n.branch}</span></>}</td>
+                    <td className="nowrap"><Link className="nte-open" href={nteHref(n)}>{dayLabel(n.work_date)}<br /><span className="small">{nteId(n.nte_no)}</span></Link></td>
+                    <td><Link href={nteHref(n)}>{firstName(n.name)}</Link>{n.branch && <><br /><span className="small muted">{n.branch}</span></>}</td>
                     <td className="num">{n.late_minutes} min</td>
-                    <td><span className={`nte-st ${s.tone}`}>{s.label}</span></td>
+                    <td><Link className={`nte-st ${s.tone}`} href={nteHref(n)}>{s.label}</Link></td>
                     <td className="small">
                       {n.explanation ? <>“{n.explanation.length > 140 ? `${n.explanation.slice(0, 140)}…` : n.explanation}”</> : <span className="muted">No reason yet</span>}
                       {n.review_note && <><br /><strong>Note:</strong> {n.review_note}</>}
@@ -63,12 +66,13 @@ export function HomeTardiness({ month, ntes, people }: { month: string; ntes: Nt
               const s = nteStatus(n);
               return (
                 <li key={n.id}>
-                  <span><Link href={`/nte/staff/${n.employee_id}`}><strong>{firstName(n.name)}</strong></Link> · {dayLabel(n.work_date)} · {n.late_minutes} min late</span>
-                  <span className={`nte-st ${s.tone}`}>{s.label}</span>
+                  <span><Link href={nteHref(n)}><strong>{firstName(n.name)}</strong></Link> · {dayLabel(n.work_date)} · {n.late_minutes} min late</span>
+                  <Link className={`nte-st ${s.tone}`} href={nteHref(n)}>{s.label}</Link>
                   {n.explanation && <span className="small">“{n.explanation.length > 140 ? `${n.explanation.slice(0, 140)}…` : n.explanation}”</span>}
                   {n.review_note && <span className="small"><strong>Note:</strong> {n.review_note}</span>}
                   {n.state === "VOID" && n.void_reason && <span className="small"><strong>Voided:</strong> {n.void_reason}</span>}
                   {n.state === "OPEN" && !n.ir_id && <PingNteButton id={n.id} name={firstName(n.name)} />}
+                  <Link className="button secondary small" href={nteHref(n)}>Open {nteId(n.nte_no)}</Link>
                 </li>
               );
             })}
