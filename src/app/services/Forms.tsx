@@ -2,7 +2,7 @@
 import { pick } from "@/lib/decision";
 import { BACKJOB_REASONS } from "@/lib/backjobs";
 import { useActionState, useEffect, useRef, useState } from "react";
-import { changePaidTo, addService, approveMany, changeBranch, changeDate, fixPackageSession, renameClient, voidEntry, renumberMonth, decideLog, logService, toggleAfterDp, mergeEntry, separateEntry, type ActionState } from "./actions";
+import { changePaidTo, addService, approveMany, changeBranch, changeDate, fixPackageSession, renameClient, voidEntry, renumberMonth, decideLog, logService, settleDp, toggleAfterDp, mergeEntry, separateEntry, type ActionState } from "./actions";
 import { isDpService, previewCommission, type CommissionType } from "@/lib/commission";
 import { serviceLabel } from "@/lib/visit";
 import { centsToPhp } from "@/lib/csv";
@@ -12,6 +12,7 @@ import { PAID_TO, PAID_TO_WARNING } from "@/lib/paidTo";
 import { promoItemLabel, promoOf, promoServiceIds, type PromoOptions } from "@/lib/promoTrack";
 import { payStatus, planDues, sessionsUnlocked } from "@/lib/promoPay";
 import { packageRecord, type PackageLine } from "@/lib/packages";
+import { dpDay, dpFor, type OpenDp } from "@/lib/downPayments";
 import { IconCheck, IconCheckCircle, IconPlus, IconWarning, IconX } from "@/components/Icons";
 
 type Opt = { id: string; name: string; eligible?: boolean; here?: boolean; at?: string[]; atHere?: boolean; price?: number | null; commission?: number | null; sessions?: number[] | null };
@@ -115,7 +116,7 @@ type MoreRow = { service: string; amount: string; note: string };
 /** update-0091 (CHRIS Nov 27): the booking this sale is logged from (tapped on Bookings), so the visit isn't recorded twice. */
 export type FromBooking = { id: string; fbName: string; waiverName: string | null; serviceId: string | null };
 
-export function EntryForm({ branch, date, today, services, employees, noCommission = false, photosOptional = false, meds = [], addons = [], promos = null, booking = null, packages = [] }: { branch: string; date: string; today?: string; services: Opt[]; employees: Opt[]; noCommission?: boolean; photosOptional?: boolean; meds?: MedsOpt[]; addons?: AddonOpt[]; promos?: PromoOptions | null; booking?: FromBooking | null; packages?: PackageLine[] }) {
+export function EntryForm({ branch, date, today, services, employees, noCommission = false, photosOptional = false, meds = [], addons = [], promos = null, booking = null, packages = [], downPayments = [] }: { branch: string; date: string; today?: string; services: Opt[]; employees: Opt[]; noCommission?: boolean; photosOptional?: boolean; meds?: MedsOpt[]; addons?: AddonOpt[]; promos?: PromoOptions | null; booking?: FromBooking | null; packages?: PackageLine[]; downPayments?: OpenDp[] }) {
   // CHRIS Nov 26: owners and the GM pick the service date (default today) to batch-log older days; it stays set between saves.
   const [day, setDay] = useState(today ?? date);
   const [state, action, pending] = useActionState(logService, undefined);
@@ -142,6 +143,9 @@ export function EntryForm({ branch, date, today, services, employees, noCommissi
   const [extras, setExtras] = useState<AddonRow[]>([]);
   const [more, setMore] = useState<MoreRow[]>([]);
   const [afterDp, setAfterDp] = useState(false); // update-0085: balance paid after a down payment
+  // update-0123 (CHRIS Dec 7): the service a down payment is for; and whether to take the client's unused DP off this bill.
+  const [dpForSvc, setDpForSvc] = useState("");
+  const [useDp, setUseDp] = useState(true);
   const [double, setDouble] = useState(false); // update-0095: a double dose uses 2 sessions of the package
   // update-0087: the client's promo for a promo item ("" = not picked, "new" = starts the promo with this visit).
   const [promoClient, setPromoClient] = useState("");
@@ -160,7 +164,7 @@ export function EntryForm({ branch, date, today, services, employees, noCommissi
       setAmount(""); setPaidTo("");
       setKind("PAID");
       setWho("");
-      setService(""); setPartner(""); setClient(booking ? (sameName ? booking.fbName : client) : ""); setPriceNote(""); setShare(false); setNote(""); setSession("1"); setMed(""); setExtras([]); setMore([]); setAfterDp(false); setDouble(false); setPromoClient(""); setContact(""); setPayPlan("1"); setHasBa(true);
+      setService(""); setPartner(""); setClient(booking ? (sameName ? booking.fbName : client) : ""); setPriceNote(""); setShare(false); setNote(""); setSession("1"); setMed(""); setExtras([]); setMore([]); setAfterDp(false); setDpForSvc(""); setUseDp(true); setDouble(false); setPromoClient(""); setContact(""); setPayPlan("1"); setHasBa(true);
       photos.reset();
       proofs.reset();
     }
@@ -210,11 +214,20 @@ export function EntryForm({ branch, date, today, services, employees, noCommissi
   }
   // Lead with "Assisted by: None" is saved as Solo; the 60/40 split applies only once an assistant is chosen (CHRIS Nov 26).
   const effType: CommissionType = person?.eligible === false ? "NONCOMMI" : partner ? "LEAD" : "SOLO";
-  // CHRIS Nov 27 (update-0085): a balance paid after a DP earns 5% of the whole package (list) price.
-  const dpPossible = paid && !svc?.sessions?.length && !!svc?.price && svc.price > 0 && cents > 0 && cents < svc.price;
-  const dpOn = afterDp && dpPossible;
   // CHRIS Dec 4 (update-0119): a down payment entry itself earns no commission (the client is only reserved).
   const svcDp = isDpService(svc?.name);
+  // update-0123 (CHRIS Dec 7): the client's unused down payment(s) come off this bill, whatever service they have now.
+  // The amount typed is the total bill (commission on all of it); what is saved and declared today is the bill minus the DP.
+  const serviceDay = photosOptional || backjob ? day : date;
+  const dpList = kind === "PAID" && !svcDp && !pm ? dpFor(downPayments, client, serviceDay) : [];
+  const dpUse = useDp && dpList.length > 0;
+  const dpSum = dpList.reduce((s, d) => s + Number(d.cents), 0);
+  const payToday = cents - dpSum;
+  const dpBlocked = dpUse && cents > 0 && payToday <= 0;
+  const dpChoices = services.filter((s) => !isDpService(s.name) && !promoIds.has(s.id));
+  // CHRIS Nov 27 (update-0085): a balance paid after a DP earns 5% of the whole package (list) price.
+  const dpPossible = paid && !dpUse && !svc?.sessions?.length && !!svc?.price && svc.price > 0 && cents > 0 && cents < svc.price;
+  const dpOn = afterDp && dpPossible;
   const raw = dpOn ? previewCommission(svc!.price!, effType, null, null)
     : previewCommission(paid ? cents : 0, paid ? effType : "NONCOMMI", svc?.commission, svc?.price, svcDp);
   // Only commission-based people get a share; someone not on commission is never mentioned (CHRIS Nov 26).
@@ -411,6 +424,8 @@ export function EntryForm({ branch, date, today, services, employees, noCommissi
               setAmount("");
               return;
             }
+            // update-0123: a down payment has no set amount; staff type what the client paid.
+            if (isDpService(next?.name)) { setAmount(""); return; }
             // Fill in the list price (it can still be changed, e.g. for a discount).
             const pr = next?.price;
             if (pr != null) setAmount(pr > 0 ? String(pr / 100) : "");
@@ -435,13 +450,51 @@ export function EntryForm({ branch, date, today, services, employees, noCommissi
             {svc && amountTyped && cents === 0 && <span className="small backjob-name">Saved as <strong>{serviceLabel(svc.name, "BACKJOB", 0)}</strong></span>}
           </label>
         ) : paid && (
-          <label>Amount paid (₱)
-            <input name="amount" inputMode="decimal" placeholder={svc?.sessions?.length && !pm ? "What the client paid (0 if none)" : "e.g. 2500"} required value={amount} readOnly={!!pm?.part && !!pm.promo.pay_service_id} onChange={(e) => setAmount(e.target.value)} />
+          <label>{dpUse ? "Total bill (₱)" : svcDp ? "Down payment (₱)" : "Amount paid (₱)"}
+            <input name={dpUse ? "bill" : "amount"} inputMode="decimal" placeholder={svc?.sessions?.length && !pm ? "What the client paid (0 if none)" : dpUse ? "Full price of the service" : "e.g. 2500"} required value={amount} readOnly={!!pm?.part && !!pm.promo.pay_service_id} onChange={(e) => setAmount(e.target.value)} />
           </label>
         )}
         </div>
+        {/* update-0123 (CHRIS Dec 7): a down payment says which service it is for. */}
+        {svcDp && paid && !fullyPaid && (
+          <label className="span2 dp-for">Down payment for
+            <select name="dp_for" required value={dpForSvc} onChange={(e) => setDpForSvc(e.target.value)}>
+              <option value="" disabled>Choose the service…</option>
+              {dpChoices.map((s) => <option key={s.id} value={s.id}>{s.name}{s.price ? ` ${centsToPhp(s.price)}` : ""}</option>)}
+            </select>
+            <span className="small muted">When {client.trim() || "the client"} comes back, this down payment comes off the bill, even if they switch to another service.</span>
+          </label>
+        )}
+        {/* update-0123: the client's unused down payment, found by name, comes off this bill. */}
+        {dpList.length > 0 && (
+          <div className={`span2 dp-found${dpUse ? " on" : ""}`}>
+            {dpUse && <input type="hidden" name="amount" value={payToday > 0 ? (payToday / 100).toFixed(2) : "0"} />}
+            {dpUse && <input type="hidden" name="dp_ids" value={JSON.stringify(dpList.map((d) => d.id))} />}
+            <label className="check-row">
+              <input type="checkbox" checked={useDp} onChange={(e) => setUseDp(e.target.checked)} />
+              <span>
+                <strong>Use the down payment of {centsToPhp(dpSum)}</strong>
+                {dpList.map((d) => (
+                  <span key={d.id} className="dp-line small muted">{centsToPhp(Number(d.cents))} paid {dpDay(d.date)}{d.for_name ? ` for ${d.for_name}` : ""}{d.log_no ? ` · ${d.log_no}` : ""}{d.state === "PENDING" ? " · waiting for sign-off" : ""}</span>
+                ))}
+              </span>
+            </label>
+            {dpUse && (cents <= 0
+              ? <span className="small muted">Type the total bill above. The down payment comes off it.</span>
+              : dpBlocked
+              ? <span className="small" style={{ color: "var(--bad)" }}>The down payment covers the whole bill. Untick it and ask the owner or GM how to log this.</span>
+              : (
+                <div className="dp-math">
+                  <span>Total bill</span><span>{centsToPhp(cents)}</span>
+                  <span>Down payment</span><span>− {centsToPhp(dpSum)}</span>
+                  <strong>To pay today</strong><strong>{centsToPhp(payToday)}</strong>
+                </div>
+              ))}
+            {dpUse && cents > 0 && !dpBlocked && <span className="small muted">Today&apos;s sales get {centsToPhp(payToday)}.{noCommission ? "" : " The commission is on the full bill."}</span>}
+          </div>
+        )}
         {/* update-0103 (CHRIS Nov 28): the account the money went TO. Not asked when nothing was paid now (₱0). */}
-        {(paid || backjob) && !fullyPaid && !/^\s*0*(\.0*)?\s*$/.test(amount || "x") && (
+        {(paid || backjob) && !fullyPaid && (dpUse ? payToday > 0 : !/^\s*0*(\.0*)?\s*$/.test(amount || "x")) && (
           <fieldset className="span2 paid-to">
             <legend className="field-label">Payment sent to</legend>
             <p className="paid-to-warn" role="note"><IconWarning className="ic-lead" /><strong>{PAID_TO_WARNING}</strong> <span>Example: the client paid with their GCash app into our BPI account → choose BPI.</span></p>
@@ -656,10 +709,10 @@ export function EntryForm({ branch, date, today, services, employees, noCommissi
               {needsPartner && effType !== "SOLO" && shown.lead > 0 && shown.assist > 0 && <span className="muted">lead {centsToPhp(p.lead)} · assist {centsToPhp(p.assist)}</span>}
             </>
           ) : (
-            <span className="muted">{backjob ? (cents > 0 ? `Backjob ${centsToPhp(cents)}: no commission` : "Backjob: no commission") : !paid ? "Unpaid visit: no commission" : svcDp ? "Down payment: no commission. The balance day earns 5% of the full price." : effType === "NONCOMMI" ? "" : cents > 0 ? "" : "Enter the amount paid to see the commission"}</span>
+            <span className="muted">{backjob ? (cents > 0 ? `Backjob ${centsToPhp(cents)}: no commission` : "Backjob: no commission") : !paid ? "Unpaid visit: no commission" : svcDp ? "Down payment: no commission. When the client comes back it comes off their bill, and the service earns its full commission." : effType === "NONCOMMI" ? "" : cents > 0 ? "" : "Enter the amount paid to see the commission"}</span>
           )}
         </div>
-        <button type="submit" disabled={pending || photos.uploading || proofs.uploading || !!missing} title={missing ?? undefined}>
+        <button type="submit" disabled={pending || photos.uploading || proofs.uploading || !!missing || dpBlocked} title={missing ?? undefined}>
           {pending ? "Saving…" : photos.uploading || proofs.uploading ? "Uploading photos…" : today && day !== today ? `Add to the ${new Date(`${day}T00:00:00Z`).toLocaleDateString("en-PH", { month: "short", day: "numeric", timeZone: "UTC" })} log` : "Add to today's log"}
         </button>
       </div>
@@ -847,6 +900,22 @@ export function AfterDpForm({ id, on }: { id: string; on: boolean }) {
       <input type="hidden" name="on" value={on ? "0" : "1"} />
       <button className="link-button small" disabled={pending}>{pending ? "Saving…" : on ? "Not a DP balance" : "Balance after DP"}</button>
       {s?.ok && <span className="small ok-text"> {s.ok}</span>}
+      {s?.error && <span className="field-error"> {s.error}</span>}
+    </form>
+  );
+}
+
+/** update-0123: owners and the GM mark an old down payment as already used, so it stops coming off the client's next bill. */
+export function SettleDpForm({ id }: { id: string }) {
+  const [s, action, pending] = useActionState(settleDp, undefined);
+  const [open, setOpen] = useState(false);
+  if (s?.ok) return <span className="small ok-text">{s.ok}</span>;
+  if (!open) return <button type="button" className="link-button small" onClick={() => setOpen(true)}>Down payment already used</button>;
+  return (
+    <form action={action} className="inline-form">
+      <input type="hidden" name="id" value={id} />
+      <input name="note" required minLength={3} maxLength={200} placeholder="Where it was used, e.g. paid on paper Nov 20" aria-label="Where the down payment was used" />
+      <button className="small" disabled={pending}>{pending ? "Saving…" : "Mark used"}</button>
       {s?.error && <span className="field-error"> {s.error}</span>}
     </form>
   );

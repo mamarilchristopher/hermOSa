@@ -11,9 +11,9 @@ import { centsToPhp } from "@/lib/csv";
 import { isIsoDate, manilaToday } from "@/lib/dates";
 import { startNow } from "@/lib/startNow";
 import { addDays, sortBranches, WEEKDAYS, weekday } from "@/lib/insights";
-import { ROLE_TEXT, TYPE_TEXT } from "@/lib/commission";
+import { ROLE_TEXT, TYPE_TEXT, isDpService } from "@/lib/commission";
 import { AddPanel } from "@/components/Controls";
-import { AfterDpForm, BatchApprove, BranchEntryForm, ChangeBranchForm, PaidToForm, ChangeDateForm, DecideButtons, FixPackageForm, MergeForm, RenameClientForm, RenumberForm, SeparateForm, VoidEntryForm, FixEntry } from "./Forms";
+import { AfterDpForm, SettleDpForm, BatchApprove, BranchEntryForm, ChangeBranchForm, PaidToForm, ChangeDateForm, DecideButtons, FixPackageForm, MergeForm, RenameClientForm, RenumberForm, SeparateForm, VoidEntryForm, FixEntry } from "./Forms";
 import type { PackageLine } from "@/lib/packages";
 import { Uid } from "@/components/Uid";
 import { StaffFilter } from "./StaffFilter";
@@ -29,6 +29,7 @@ import { doubleEntries } from "@/lib/doubleEntries";
 import type { PromoOptions } from "@/lib/promoTrack";
 import { IconCard, IconCheckCircle, IconPackage, IconSearch, IconWarning } from "@/components/Icons";
 import OpenOnHash from "@/components/OpenOnHash";
+import { dpDay, type OpenDp } from "@/lib/downPayments";
 
 type Log = {
   id: string; service_date: string; amount_paid_cents: number; commission_type: string; performer_id: string; assistant_id: string | null;
@@ -130,7 +131,7 @@ export default async function ServiceLog({ searchParams }: { searchParams: Promi
   const bundleIds = (services ?? []).filter((s) => Array.isArray(s.session_prices) && s.session_prices.length).map((s) => s.id as string);
   // Speed (v0.106.13): the reads below go out together (before, each waited for the one above it). Payment checks still
   // follow the proofs they belong to.
-  const [{ data: proofRows, checkRows }, { data: declaredData }, { data: arrivedRows }, { data: onDuty }, { data: photoWaiting }, { data: promoData }, { data: pkgRows }, { data: lineRows }] = await Promise.all([
+  const [{ data: proofRows, checkRows }, { data: declaredData }, { data: arrivedRows }, { data: onDuty }, { data: photoWaiting }, { data: promoData }, { data: pkgRows }, { data: lineRows }, { data: openDpRows }, { data: dpLinkRows }] = await Promise.all([
     // Proof of payment (update-0075): how many each entry has (only the ones this person may see; none before 0075).
     // update-0076: has management confirmed the transfer?
     (all.length ? startNow(supabase.from("payment_proofs").select("service_log_id").in("service_log_id", all.map((l) => l.id))) : Promise.resolve({ data: [] as { service_log_id: string }[] }))
@@ -160,7 +161,19 @@ export default async function ServiceLog({ searchParams }: { searchParams: Promi
     all.length
       ? supabase.from("commission_lines").select("service_log_id, employee_id, role, amount_cents").in("service_log_id", all.map((l) => l.id))
       : Promise.resolve({ data: [] as Line[] }),
+    // update-0123 (CHRIS Dec 7): unused down payments (the form takes the client's off their bill), and the DP facts of the
+    // entries on screen. Before update-0123 both calls fail: no down payment tracking yet.
+    canLog ? supabase.rpc("open_down_payments") : Promise.resolve({ data: [] }),
+    all.length ? supabase.rpc("down_payment_links", { p_logs: all.map((l) => l.id) }) : Promise.resolve({ data: [] }),
   ]);
+  const openDps = (Array.isArray(openDpRows) ? openDpRows : []) as OpenDp[];
+  type DpLink = { dp_id: string; for_name: string | null; used_id: string | null; used_no: string | null; used_date: string | null; settled: string | null; dp_cents: number; dp_date: string; dp_no: string | null };
+  const dpLinks = (Array.isArray(dpLinkRows) ? dpLinkRows : []) as DpLink[];
+  const dpReady = Array.isArray(dpLinkRows) || !all.length;
+  const dpOf = new Map(dpLinks.map((d) => [d.dp_id, d]));
+  const dpOnSale = new Map<string, DpLink[]>();
+  for (const d of dpLinks) if (d.used_id) dpOnSale.set(d.used_id, [...(dpOnSale.get(d.used_id) ?? []), d]);
+  const openDpIds = new Set(openDps.map((d) => d.id));
   const proofCount = new Map<string, number>();
   for (const r of (proofRows ?? []) as { service_log_id: string }[]) proofCount.set(r.service_log_id, (proofCount.get(r.service_log_id) ?? 0) + 1);
   const payCheck = new Map(((checkRows ?? []) as { service_log_id: string; state: string }[]).map((r) => [r.service_log_id, r.state]));
@@ -335,7 +348,7 @@ export default async function ServiceLog({ searchParams }: { searchParams: Promi
                 Logging the sale for <strong>{bk.waiver_name ?? bk.client_name}</strong>{bk.waiver_name ? <span className="muted"> (FB: {bk.client_name})</span> : null}, booked for {bk.services} at {bName[bk.branch_id] ?? "the branch"}. Saving links it to the booking, so it&apos;s not recorded twice. <Link href={`/bookings?d=${bk.appointment_date}&focus=${bk.id}`}>Back to Bookings</Link>
               </div>
             )}
-            <BranchEntryForm key={`${here}-${fromBooking?.id ?? ""}`} booking={fromBooking} branches={(fromBooking ? logBranches.filter((b) => b.id === bk!.branch_id) : logBranches).map((b) => ({ id: b.id, name: b.name }))} start={fromBooking ? bk!.branch_id : logBranches.find((b) => b.id === workingAt)?.id ?? (logBranches.length === 1 ? logBranches[0].id : "")} date={date} today={today} meds={(services ?? []).filter((s) => s.is_meds).map((s) => ({ id: s.id, name: s.name, price: Number(s.price_cents ?? 0) }))} services={sortServices((services ?? []).filter((s) => !s.is_meds && !isTestService(s.name))).map((s) => ({ id: s.id, name: s.name, price: s.price_cents ?? null, commission: s.commission_cents ?? null, sessions: Array.isArray(s.session_prices) ? (s.session_prices as (number | string)[]).map(Number) : null }))} promos={promoOpts} packages={packages} addons={sortServices((services ?? []).filter((s) => s.is_addon && !s.is_meds)).map((s) => ({ id: s.id, name: s.name, price: s.price_cents ?? null }))} employees={employees} noCommission={noCommission} photosOptional={topMgmt} />
+            <BranchEntryForm key={`${here}-${fromBooking?.id ?? ""}`} booking={fromBooking} branches={(fromBooking ? logBranches.filter((b) => b.id === bk!.branch_id) : logBranches).map((b) => ({ id: b.id, name: b.name }))} start={fromBooking ? bk!.branch_id : logBranches.find((b) => b.id === workingAt)?.id ?? (logBranches.length === 1 ? logBranches[0].id : "")} date={date} today={today} meds={(services ?? []).filter((s) => s.is_meds).map((s) => ({ id: s.id, name: s.name, price: Number(s.price_cents ?? 0) }))} services={sortServices((services ?? []).filter((s) => !s.is_meds && !isTestService(s.name))).map((s) => ({ id: s.id, name: s.name, price: s.price_cents ?? null, commission: s.commission_cents ?? null, sessions: Array.isArray(s.session_prices) ? (s.session_prices as (number | string)[]).map(Number) : null }))} promos={promoOpts} packages={packages} downPayments={openDps} addons={sortServices((services ?? []).filter((s) => s.is_addon && !s.is_meds)).map((s) => ({ id: s.id, name: s.name, price: s.price_cents ?? null }))} employees={employees} noCommission={noCommission} photosOptional={topMgmt} />
             {isManager && <p className="small" style={{ marginTop: 12 }}><Link href="/services/prices">Price list and commissions</Link> (add a new kind of service, set its price and commission)</p>}
           </AddPanel>
           </>
@@ -400,7 +413,11 @@ export default async function ServiceLog({ searchParams }: { searchParams: Promi
                 const staff = [l.performer_id, l.assistant_id].filter(Boolean) as string[];
                 const canEdit = topMgmt || l.created_by === access.user_id || staff.some((x) => mine.has(x));
                 const fixName = !!l.client_name && l.state !== "REJECTED" && canEdit;
-                const afterDp = topMgmt && l.state !== "REJECTED" && (l.after_dp || ((l.visit_kind ?? "PAID") === "PAID" && Number(l.amount_paid_cents) > 0 && Number(l.list_price_cents ?? 0) > Number(l.amount_paid_cents)));
+                // update-0123: a down payment entry (what it was for, where it went), or a sale a DP came off.
+                const isDpEntry = isDpService(l.services?.name);
+                const dpInfo = dpOf.get(l.id) ?? null;
+                const dpUsed = dpOnSale.get(l.id) ?? [];
+                const afterDp = topMgmt && l.state !== "REJECTED" && !dpUsed.length && (l.after_dp || ((l.visit_kind ?? "PAID") === "PAID" && Number(l.amount_paid_cents) > 0 && Number(l.list_price_cents ?? 0) > Number(l.amount_paid_cents)));
                 const fixPkg = topMgmt && l.state !== "REJECTED" && l.visit_kind === "NO_CHARGE" && !!l.service_id && bundleIds.includes(l.service_id);
                 const twins = doubles.get(l.id);
                 const awaitingMe = l.state === "PENDING" && approverFor(l.branch_id);
@@ -464,6 +481,20 @@ export default async function ServiceLog({ searchParams }: { searchParams: Promi
                       })()}
                       {l.receipt_no && <div className="small muted">Waiver / OR {l.receipt_no}</div>}
                       {l.after_dp && <div className="small"><span className="tag">Balance after DP</span> <span className="muted">commission on the full price</span></div>}
+                      {isDpEntry && dpReady && l.state !== "REJECTED" && (
+                        <div className="small dp-entry">
+                          {dpInfo?.for_name && <span>For <strong>{dpInfo.for_name}</strong> · </span>}
+                          {dpInfo?.used_id ? <span className="muted">Taken off {dpInfo.used_no ?? "a later sale"}{dpInfo.used_date ? ` (${dpDay(dpInfo.used_date)})` : ""}</span>
+                            : dpInfo?.settled ? <span className="muted">Used: {dpInfo.settled}</span>
+                            : openDpIds.has(l.id) || !dpInfo ? <span className="tag dp-open">Not used yet</span> : null}
+                        </div>
+                      )}
+                      {dpUsed.length > 0 && (
+                        <div className="small dp-entry">
+                          <span className="tag">Down payment</span>{" "}
+                          <span className="muted">{dpUsed.map((d) => `${centsToPhp(Number(d.dp_cents))} paid ${dpDay(d.dp_date)}${d.dp_no ? ` (${d.dp_no})` : ""}`).join(" + ")} taken off · bill {centsToPhp(Number(l.amount_paid_cents) + dpUsed.reduce((s, d) => s + Number(d.dp_cents), 0))}{noCommission ? "" : ", commission on the full bill"}</span>
+                        </div>
+                      )}
                       {l.price_note && <div className="small muted">Price: {l.price_note}</div>}
                       {l.note && <div className="small muted">{l.note}</div>}
                       <div className="entry-by small muted">Entered by {who(l.created_by)} · {stamp(l.created_at)}</div>
@@ -554,6 +585,7 @@ export default async function ServiceLog({ searchParams }: { searchParams: Promi
                           {((l.visit_kind ?? "PAID") === "PAID" || l.visit_kind === "BACKJOB") && total > 0 && (topMgmt || l.state === "PENDING") && <PaidToForm id={l.id} value={l.paid_to ?? null} />}
                           {topMgmt && <ChangeBranchForm id={l.id} branch={l.branch_id ?? ""} branches={viewableOpts} />}
                           {afterDp && <AfterDpForm id={l.id} on={!!l.after_dp} />}
+                          {topMgmt && isDpEntry && openDpIds.has(l.id) && <SettleDpForm id={l.id} />}
                           {fixPkg && <FixPackageForm id={l.id} />}
                           {topMgmt && l.state === "APPROVED" && <VoidEntryForm id={l.id} cls="link-button small remove" />}
                         </FixEntry>
