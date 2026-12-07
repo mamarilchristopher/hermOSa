@@ -27,7 +27,7 @@ import { EntryFiles } from "./EntryFiles";
 import { branchShort } from "@/lib/schedule";
 import { doubleEntries } from "@/lib/doubleEntries";
 import type { PromoOptions } from "@/lib/promoTrack";
-import { IconCard, IconPackage, IconSearch, IconWarning } from "@/components/Icons";
+import { IconBack, IconCard, IconPackage, IconSearch, IconWarning } from "@/components/Icons";
 import OpenOnHash from "@/components/OpenOnHash";
 
 type Log = {
@@ -43,7 +43,7 @@ const visitText = (l: { visit_kind?: string | null; amount_paid_cents: number | 
 type Line = { service_log_id: string; employee_id: string; role: string; amount_cents: number };
 
 
-export default async function ServiceLog({ searchParams }: { searchParams: Promise<{ date?: string; branch?: string; entry?: string; days?: string; staff?: string; booking?: string; add?: string }> }) {
+export default async function ServiceLog({ searchParams }: { searchParams: Promise<{ date?: string; branch?: string; entry?: string; days?: string; staff?: string; booking?: string; add?: string; back?: string }> }) {
   const { supabase, access, branches } = await requireAccess();
   preloadTopBar(access); // speed: the menu loads alongside this page's data
   const sp = await searchParams;
@@ -232,10 +232,13 @@ export default async function ServiceLog({ searchParams }: { searchParams: Promi
   const order = new Map(scope.map((b, i) => [b.id, i]));
   const dayLabel = `${WEEKDAYS[weekday(date)]}, ${new Date(`${date}T00:00:00Z`).toLocaleDateString("en-PH", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" })}`;
 
+  const backToLog = typeof sp.back === "string" && /^\/sales\/log(\?[\w=&%.-]*)?$/.test(sp.back) ? sp.back : null;
   return (
     <>
       <TopBar access={access} />
       <main>
+        {/* CHRIS Dec 7: opened from Sales › Sales log, a way straight back to the list. */}
+        {backToLog && <Link className="button secondary small back-to-log" href={backToLog}><IconBack size={16} /> Back to Sales log</Link>}
         <h1>Service Log</h1>
         <p className="muted small">{noCommission ? "Every service done today and who did it. A manager signs off each entry." : "Every service done today, who did it and the commission. A manager signs off each entry."}</p>
         <form action="/services/clients" className="row-buttons log-search" style={{ marginTop: -4 }}>
@@ -516,6 +519,7 @@ export default async function ServiceLog({ searchParams }: { searchParams: Promi
                       </div>
                     )}
                     <div className="entry-actions">
+                      {backToLog && sp.entry === l.id && <Link className="button secondary small" href={backToLog}><IconBack size={16} /> Back to Sales log</Link>}
                       <EntryDetails r={{
                         id: l.id, branch: bName[l.branch_id ?? ""] ?? branch?.name ?? "", date: l.service_date, client: l.client_name ?? "No client name",
                         service: serviceLabel(l.services?.name, l.visit_kind, l.amount_paid_cents), session: l.session_no ?? 1, amount: Number(l.amount_paid_cents), kind: l.visit_kind ?? "PAID",
@@ -537,7 +541,7 @@ export default async function ServiceLog({ searchParams }: { searchParams: Promi
                           {payCheck.get(l.id) === "RECEIVED" ? "Payment received" : payCheck.get(l.id) === "NOT_RECEIVED" ? "Not received" : "To confirm"}</span>}</span> : null}
                       {l.state !== "REJECTED" && <AttachProof log={l.id} branch={l.branch_id ?? branch?.id ?? ""} have={proofCount.get(l.id) ?? 0} />}
                       {(topMgmt || fixName) && (
-                        <FixEntry>
+                        <FixEntry open={sp.entry === l.id}>
                           {fixName && <RenameClientForm id={l.id} name={l.client_name!} all={topMgmt} />}
                           {topMgmt && <ChangeDateForm id={l.id} date={l.service_date} max={today} />}
                           {((l.visit_kind ?? "PAID") === "PAID" || l.visit_kind === "BACKJOB") && total > 0 && (topMgmt || l.state === "PENDING") && <PaidToForm id={l.id} value={l.paid_to ?? null} />}

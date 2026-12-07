@@ -8,6 +8,7 @@ Before launch the numbering was **v0.NN.P**: NN = the latest database update (`u
 
 | Version | Date (Manila) | Needs SQL | What changed |
 | --- | --- | --- | --- |
+| 1.8.1 | Dec 7, 2026 | No | Sales log: tapping an entry opens it in the Service log with its fix tools already open, and a "Back to Sales log" button at the top of the page and on the entry takes you back to the same month and branch |
 | 1.8.0 | Dec 7, 2026 | No | Sales: new Sales log tab with every Service log entry behind Daily sales, grouped by date of service (newest day first). Each day shows its approved total (the same figure as Daily sales), each branch's share and anything still waiting for sign-off; pick a month or a branch; tap an entry to open it in the Service log. Daily sales links to it. Owners, the GM, Finance and Auditors |
 | 1.7.0 | Dec 7, 2026 | Yes (update-0122) | Schedule: CMAs and other staff now see the whole approved weekly schedule for every branch, view only (before, only coworkers at their own branch). Drafts, usual schedules and editing stay with owners, the GM and branch managers; swap and day-off requests work as before |
 | 1.6.3 | Dec 7, 2026 | Yes (update-0121) | Service log: staff no longer need to time in to log a sale, and they can log at any branch; Assisted by and Done by list everyone, including staff who timed in at another branch. Sign-off, photo and waiver rules stay the same |

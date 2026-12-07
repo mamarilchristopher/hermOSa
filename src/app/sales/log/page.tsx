@@ -29,7 +29,7 @@ export default async function SalesLog({ searchParams }: { searchParams: Promise
   const href = (m: string, b?: string) => `/sales/log?month=${m}${b ? `&b=${b}` : ""}`;
 
   const rows = end < start ? [] : await every<LogRow>((a, z) => {
-    let q = supabase.from("service_logs").select("id, log_no, service_date, branch_id, client_name, amount_paid_cents, state, session_no, created_at, services(name)")
+    let q = supabase.from("service_logs").select("id, log_no, service_date, branch_id, client_name, amount_paid_cents, state, session_no, created_at, merged_into, services(name)")
       .gte("service_date", start).lte("service_date", end).neq("state", "REJECTED");
     if (only) q = q.eq("branch_id", only.id);
     return q.order("service_date", { ascending: false }).order("created_at").order("id").range(a, z) as unknown as PromiseLike<{ data: LogRow[] | null }>;
@@ -46,7 +46,7 @@ export default async function SalesLog({ searchParams }: { searchParams: Promise
       <TopBar access={access} />
       <main className="sales-log">
         <h1>Sales log</h1>
-        <p className="muted small">Every Service log entry behind <Link href="/sales/daily">Daily sales</Link>, grouped by date of service. Approved entries make the day&apos;s total; entries still waiting for sign-off are marked and not counted. Tap an entry to open it in the Service log.</p>
+        <p className="muted small">Every Service log entry behind <Link href="/sales/daily">Daily sales</Link>, grouped by date of service. Approved entries make the day&apos;s total; entries still waiting for sign-off are marked and not counted. Tap an entry to open it in the Service log, ready to fix.</p>
         <div className="sl-controls">
           <PeriodNav prev={href(prevM, sp.b)} next={ym < thisMonth ? href(addMonths(`${ym}-01`, 1).slice(0, 7), sp.b) : null} label={monthLabel(`${ym}-01`)}
             reset={ym !== thisMonth ? { href: href(thisMonth, sp.b), label: "This month" } : null} prevLabel="Previous month" nextLabel="Next month" />
@@ -68,7 +68,7 @@ export default async function SalesLog({ searchParams }: { searchParams: Promise
                 <ul className="sl-list">
                   {d.entries.map((l) => (
                     <li key={l.id}>
-                      <Link className={`sl-row${l.state === "APPROVED" ? "" : " waiting"}`} href={`/services?date=${l.service_date}&branch=${code.get(l.branch_id ?? "") ?? ""}&entry=${l.id}#entry-${l.id}`}>
+                      <Link className={`sl-row${l.state === "APPROVED" ? "" : " waiting"}`} href={`/services?date=${l.service_date}&branch=${code.get(l.branch_id ?? "") ?? ""}&entry=${l.merged_into ?? l.id}&back=${encodeURIComponent(href(ym, sp.b))}#entry-${l.merged_into ?? l.id}`}>
                         <span className="sl-no small muted">{l.log_no ?? "–"}</span>
                         <span className="sl-client">{l.client_name || "Walk-in"}</span>
                         <span className="sl-svc small">{l.services?.name ?? "Service"}{(l.session_no ?? 1) > 1 ? ` · session ${l.session_no}` : ""}</span>
