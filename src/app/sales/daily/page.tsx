@@ -73,7 +73,7 @@ export default async function DailySales({ searchParams }: { searchParams: Promi
       <TopBar access={access} />
       <main className="wide">
         <h1>Daily sales</h1>
-        <HelpLine more={<>A typed total only counts on a day with no approved entries. Amounts are declared sales (cash and online).</>}>From Nov 25 each day is the total of the branch&apos;s approved Service log entries, so every figure has entries behind it (sales signed off later still land on their service date).</HelpLine>
+        <HelpLine more={<>A typed total only counts on a day with no approved entries. Amounts are declared sales (cash and online).</>}>From Nov 25 each day is the total of the branch&apos;s approved Service log entries, so every figure has entries behind it (sales signed off later still land on their service date). <Link href={`/sales/log?month=${ym}`}>See every entry in the Sales log ›</Link></HelpLine>
 
         <div className="periods card">
           <div className="segmented">

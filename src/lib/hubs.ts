@@ -49,6 +49,8 @@ export function menuFor(grants: MenuGrant[], c: MenuCounts = {}): Hub[] {
     ] : [] },
     { key: "sales", label: "Sales", short: "Sales", icon: "chart", tabs: [
       ...(filler ? [{ href: "/sales/daily", label: "Daily sales" }] : []),
+      // CHRIS Dec 7: the Service log entries behind Daily sales, grouped by date of service.
+      ...(management ? [{ href: "/sales/log", label: "Sales log" }] : []),
       ...(filler ? [{ href: "/sales/missing", label: "Missing days" }] : []),
       ...(importer ? [{ href: "/imports", label: "Imports" }] : []),
       // update-0081 (CHRIS Nov 26): Unresponsive bookings to call or message again. CSRs, owners and the GM.
