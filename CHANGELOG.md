@@ -8,6 +8,7 @@ Before launch the numbering was **v0.NN.P**: NN = the latest database update (`u
 
 | Version | Date (Manila) | Needs SQL | What changed |
 | --- | --- | --- | --- |
+| 1.8.0 | Dec 7, 2026 | No | Sales: new Sales log tab with every Service log entry behind Daily sales, grouped by date of service (newest day first). Each day shows its approved total (the same figure as Daily sales), each branch's share and anything still waiting for sign-off; pick a month or a branch; tap an entry to open it in the Service log. Daily sales links to it. Owners, the GM, Finance and Auditors |
 | 1.7.0 | Dec 7, 2026 | Yes (update-0122) | Schedule: CMAs and other staff now see the whole approved weekly schedule for every branch, view only (before, only coworkers at their own branch). Drafts, usual schedules and editing stay with owners, the GM and branch managers; swap and day-off requests work as before |
 | 1.6.2 | Dec 6, 2026 | No | Home (owners, GM and branch managers): the arrivals check names the day it covers on top (for example "Today, Sun, Dec 6"), so it is clear the count is that day's bookings marked Arrived |
 | 1.6.1 | Dec 6, 2026 | No | Home (owners, GM and branch managers): the clients served vs bookings arrived check is easier to read. One headline says how many arrived clients are not in the Service log yet (red) or that all are logged (green); each branch is one line, worst first, with a logged-of-arrived bar and its status; tap a branch to see who is missing and open its bookings |
