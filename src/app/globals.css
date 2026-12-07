@@ -3441,3 +3441,15 @@ details.card.sl-day > summary::after { content: none; display: none; }
   .sl-client { grid-area: client; } .sl-amt { grid-area: amt; } .sl-svc { grid-area: svc; } .sl-st { grid-area: st; } .sl-no { grid-area: no; } .sl-br { grid-area: br; text-align: right; }
 }
 .back-to-log { display: inline-flex; gap: 6px; align-items: center; margin: 0 0 10px; }
+
+/* update-0123 (CHRIS Dec 7): Downpayment > service, and the client's unused down payment taken off the bill. */
+.dp-for select { margin-top: 4px; }
+.dp-found { display: grid; gap: 8px; background: var(--pearl); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+.dp-found.on { border-color: var(--brown); }
+.dp-found .check-row > span { display: grid; gap: 2px; }
+.dp-line { display: block; }
+.dp-math { display: grid; grid-template-columns: 1fr auto; gap: 2px 16px; font-size: 14px; font-variant-numeric: tabular-nums; max-width: 340px; }
+.dp-math span:nth-child(even), .dp-math strong:last-child { text-align: right; }
+.dp-math strong { border-top: 1px solid var(--line); padding-top: 4px; }
+.dp-entry { margin-top: 2px; }
+.tag.dp-open { background: var(--pearl); border: 1px dashed var(--line-strong); }
