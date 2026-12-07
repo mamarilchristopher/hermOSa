@@ -16,5 +16,5 @@ export async function verifyPin(prev: PinState, fd: FormData): Promise<PinState>
     const left = data.tries_left as number | undefined;
     return { error: data.error === "PIN_WRONG" && left !== undefined ? `That PIN isn't right. ${left} ${left === 1 ? "try" : "tries"} left.` : errorText(data.error), n };
   }
-  redirect("/");
+  redirect("/start");
 }
