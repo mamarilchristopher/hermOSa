@@ -151,3 +151,58 @@ export function serviceNote(rows: Named<Cmp>[]): string {
     : rising.length ? `${rising[0].name} has momentum: give it the next ad or post.` : "No service moved more than 10% from usual.";
   return `${s.join("; ")}. ${push}`;
 }
+
+// ---------- v1.10.0 (CHRIS Dec 7, "Decision rail"): the week's 3 moves, shown in the left rail ----------
+
+export type Tone = "bad" | "warn" | "good" | "neu";
+export type Move = { key: "branch" | "ads" | "service"; label: string; title: string; detail: string; tone: Tone };
+
+/** Move 1: the branch furthest below its usual (or "every branch at or above usual"). */
+export function branchMove(rows: Named<Cmp>[]): Move {
+  const m = { key: "branch" as const, label: "Branch to help" };
+  const w = rows.filter((r) => r.change !== null);
+  if (!w.length) return { ...m, title: "Not enough data yet", detail: "No earlier sales to compare against.", tone: "neu" };
+  const low = w.reduce((a, b) => (b.change! < a.change! ? b : a));
+  if (low.change! >= 0) {
+    const high = w.reduce((a, b) => (b.change! > a.change! ? b : a));
+    return { ...m, title: "Every branch is at or above usual", detail: `Strongest: ${high.name}, ${pct(high.change)}`, tone: "good" };
+  }
+  return { ...m, title: low.name, detail: `${peso(low.cur)} · ${vs(low.change!)} usual (${peso(low.base)})`, tone: low.change! <= -0.1 ? "bad" : "warn" };
+}
+
+/** Move 2: where the ad money goes. Under the floor: move it from the weakest to the strongest; else add where it works best. */
+export function adsMove(rows: Named<{ ratio: number | null }>[], floor: number): Move {
+  const m = { key: "ads" as const, label: "Ad money" };
+  const r = rows.filter((x) => x.ratio !== null);
+  if (!r.length) return { ...m, title: "No ad spend in this period", detail: "Nothing to move yet.", tone: "neu" };
+  const best = r.reduce((a, b) => (b.ratio! > a.ratio! ? b : a));
+  const below = r.filter((x) => x.ratio! < floor);
+  const f = `₱${floor.toFixed(1)}`;
+  if (below.length) {
+    const worst = below.reduce((a, b) => (b.ratio! < a.ratio! ? b : a));
+    return worst === best
+      ? { ...m, title: `Cut ${worst.name}`, detail: `₱${worst.ratio!.toFixed(1)} in sales per ₱1 · under the ${f} floor`, tone: "warn" }
+      : { ...m, title: `Move from ${worst.name} to ${best.name}`, detail: `₱${worst.ratio!.toFixed(1)} vs ₱${best.ratio!.toFixed(1)} in sales per ₱1 · floor ${f}`, tone: "warn" };
+  }
+  return { ...m, title: `Add to ${best.name}`, detail: `₱${best.ratio!.toFixed(1)} in sales per ₱1, the best · all above the ${f} floor`, tone: "good" };
+}
+
+/** Move 3: the biggest seller that is slipping 10%+ (rows sorted by sales), else the one rising fastest. */
+export function serviceMove(rows: Named<Cmp>[]): Move {
+  const m = { key: "service" as const, label: "Service to push" };
+  if (!rows.length) return { ...m, title: "No approved entries yet", detail: "Nothing in the Service log for this period.", tone: "neu" };
+  const slipping = rows.find((r) => r.change !== null && r.change <= -0.1);
+  if (slipping) return { ...m, title: slipping.name, detail: `${peso(slipping.cur)} · ${vs(slipping.change!)} usual`, tone: "bad" };
+  const rising = rows.filter((r) => r.change !== null && r.change >= 0.1).sort((a, b) => b.change! - a.change!)[0];
+  if (rising) return { ...m, title: rising.name, detail: `${peso(rising.cur)} · ${vs(rising.change!)} usual: give it the next ad or post`, tone: "good" };
+  return { ...m, title: "No big movers", detail: "No service moved more than 10% from usual.", tone: "neu" };
+}
+
+/**
+ * A chart note split into its first sentence (shown) and the rest (behind "More"). Decimals like "₱7.6" and short forms
+ * like "Sta. Maria" never split.
+ */
+export function splitNote(note: string): [string, string] {
+  const i = note.search(/(?<!\b(?:Sta|St|Dr|Mr|Mrs|Ms|No))\.\s/);
+  return i < 0 ? [note, ""] : [note.slice(0, i + 1), note.slice(i + 2).trim()];
+}

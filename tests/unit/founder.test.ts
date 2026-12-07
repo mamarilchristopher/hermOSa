@@ -57,3 +57,35 @@ describe("Founder dashboard (CHRIS Dec 5)", () => {
     expect(serviceNote([{ name: "Hiko Deluxe", cur: 5, base: 10, change: -0.5 }])).toContain("Push Hiko Deluxe this week");
   });
 });
+
+describe("Founder decision rail (v1.10.0)", () => {
+  it("branch move: furthest below usual, or all at/above", async () => {
+    const { branchMove } = await import("../../src/lib/founder");
+    const m = branchMove([{ name: "QC", cur: 182400_00, base: 170500_00, change: 0.07 }, { name: "Fairview", cur: 61300_00, base: 88900_00, change: -0.31 }]);
+    expect(m).toMatchObject({ title: "Fairview", tone: "bad" });
+    expect(m.detail).toBe("₱61,300 · 31% below usual (₱88,900)");
+    expect(branchMove([{ name: "QC", cur: 2, base: 1, change: 1 }]).tone).toBe("good");
+    expect(branchMove([{ name: "QC", cur: 2, base: 0, change: null }]).tone).toBe("neu");
+  });
+  it("ads move: from the weakest under the floor to the best; else add to the best", async () => {
+    const { adsMove } = await import("../../src/lib/founder");
+    const rows = [{ name: "Fairview", ratio: 2.7 }, { name: "Sta. Maria", ratio: 7.6 }, { name: "QC", ratio: null }];
+    expect(adsMove(rows, 3.5).title).toBe("Move from Fairview to Sta. Maria");
+    expect(adsMove([{ name: "A", ratio: 5 }, { name: "B", ratio: 6 }], 3.5)).toMatchObject({ title: "Add to B", tone: "good" });
+    expect(adsMove([{ name: "A", ratio: 2 }], 3.5).title).toBe("Cut A");
+    expect(adsMove([{ name: "A", ratio: null }], 3.5).tone).toBe("neu");
+  });
+  it("service move: biggest seller slipping 10%+, else fastest riser", async () => {
+    const { serviceMove } = await import("../../src/lib/founder");
+    const rows = [{ name: "Hiko Deluxe", cur: 9, base: 8, change: 0.14 }, { name: "Ultra Max", cur: 7, base: 8.4, change: -0.17 }, { name: "Jawtox", cur: 1, base: 0.5, change: 1 }];
+    expect(serviceMove(rows)).toMatchObject({ title: "Ultra Max", tone: "bad" });
+    expect(serviceMove(rows.filter((r) => r.name !== "Ultra Max")).title).toBe("Jawtox");
+    expect(serviceMove([]).tone).toBe("neu");
+  });
+  it("splitNote keeps decimals whole", async () => {
+    const { splitNote } = await import("../../src/lib/founder");
+    expect(splitNote("Each ₱1 went with ₱7.6 at A. Rest here. More.")).toEqual(["Each ₱1 went with ₱7.6 at A.", "Rest here. More."]);
+    expect(splitNote("One line")).toEqual(["One line", ""]);
+    expect(splitNote("Best at Sta. Maria and QC. Next.")).toEqual(["Best at Sta. Maria and QC.", "Next."]);
+  });
+});
