@@ -1,27 +1,23 @@
 import { redirect } from "next/navigation";
 import { requireAccess } from "@/lib/access";
 import { TopBar, preloadTopBar } from "@/components/TopBar";
-import { Tabs } from "@/components/Controls";
 import { manilaToday } from "@/lib/dates";
 import { addDays, sortBranches } from "@/lib/insights";
 import { loadApprovedTotals, mergeApprovedSales } from "@/lib/approvedSales";
 import { centsOfCell } from "@/lib/business";
-import { ROAS_FLOOR } from "@/lib/ads";
 import type { StatusDay } from "@/lib/homeGlance";
 import {
-  PERIODS, adWindow, adsByBranch, bookingFunnel, branchNote, compare, frames, funnelNote, returnNote, serviceNote,
+  adWindow, adsByBranch, bookingFunnel, compare, frames,
   type AdRow, type BookingRow, type Period, type Pt, type Win,
 } from "@/lib/founder";
 import { every } from "../load";
-import { CompareRows, FunnelRows, ReturnRows } from "./Charts";
-
-const MO = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const md = (d: string) => `${MO[Number(d.slice(5, 7)) - 1]} ${Number(d.slice(8, 10))}`;
-const span = (w: Win) => `${md(w.from)} – ${md(w.to)}`;
+import { FounderView } from "./FounderView";
 
 /**
  * Founder dashboard (CHRIS Dec 5): owners only. One weekly call: where the ad money goes, which branch needs help and
  * which service to push. Exactly four charts, each with what it shows and why it matters. Only stored numbers.
+ * v1.10.0 (CHRIS Dec 7, option C "Decision rail"): the side menu hides behind a Menu button; the week's 3 moves sit in a
+ * left rail, a strip of totals and the four charts fill the rest (one laptop screen, no scrolling).
  */
 export default async function Founder({ searchParams }: { searchParams: Promise<{ p?: string; b?: string }> }) {
   const { supabase, access, branches } = await requireAccess();
@@ -79,45 +75,12 @@ export default async function Founder({ searchParams }: { searchParams: Promise<
   const svcPts: Pt[] = logs.filter((l) => !only || l.branch_id === only.id).map((l) => ({ key: l.service_id, date: l.service_date, cents: Number(l.amount_paid_cents) }));
   const sc = compare(svcPts, f);
   const svcRows = [...sc.entries()].map(([k, v]) => ({ key: k, name: names.get(k) ?? "Service", ...v }))
-    .filter((r) => r.cur > 0 || r.base > 0).sort((a, b) => b.cur - a.cur || b.base - a.base).slice(0, 8);
-
-  const P = PERIODS[period];
+    .filter((r) => r.cur > 0 || r.base > 0).sort((a, b) => b.cur - a.cur || b.base - a.base).slice(0, 6);
   return (
     <>
       <TopBar access={access} />
-      <main className="business founder">
-        <div className="biz-head"><h1>Founder</h1><span className="muted">{P.label} ({span(f.cur)}) vs {P.base} · only owners see this</span></div>
-        <div className="fd-controls">
-          <Tabs label="Period" tabs={[{ href: href("week", sp.b), label: "Week", on: period === "week" }, { href: href("month", sp.b), label: "4 weeks", on: period === "month" }]} />
-        </div>
-        {!s.ok && <div className="notice error">Sales figures couldn&apos;t load. Try again in a moment.</div>}
-
-        <div className="fd-grid">
-          <section className="card fd-card">
-            <h2>1 · Which branch needs help <small>sales vs usual</small></h2>
-            <CompareRows rows={branchRows} empty="No sales yet." />
-            <p className="fd-note">{branchNote(branchRows, P.base)} <span className="muted">Bar = {P.label.toLowerCase()}, tick = usual. Tap a branch to see its services in chart 4.</span></p>
-          </section>
-
-          <section className="card fd-card">
-            <h2>2 · Where ad money works <small>sales per ₱1 of ads</small></h2>
-            {aw ? <ReturnRows rows={returnRows} floor={ROAS_FLOOR} /> : <p className="muted small">No ad numbers yet: the daily Meta feed isn&apos;t connected.</p>}
-            {aw && <p className="fd-note">{returnNote(returnRows, ROAS_FLOOR)} <span className="muted">{span(aw)}{stale ? ` (the Meta feed's latest day; sales for the same days)` : ""}.</span></p>}
-          </section>
-
-          <section className="card fd-card">
-            <h2>3 · More ads, or better follow-up? <small>ad chats → bookings → came in</small></h2>
-            {aw ? <FunnelRows rows={funnelRows} /> : <p className="muted small">No ad numbers yet: the daily Meta feed isn&apos;t connected.</p>}
-            {aw && <p className="fd-note">{funnelNote(funnelRows)} <span className="muted">{span(aw)}. Bookings count every source, not only ads.</span></p>}
-          </section>
-
-          <section className="card fd-card">
-            <h2>4 · Which service to push <small>{only ? only.name : "all branches"} · top 8</small></h2>
-            <CompareRows rows={svcRows} empty="No approved Service log entries in this period." />
-            <p className="fd-note">{serviceNote(svcRows)} <span className="muted">Approved Service log entries only.{only ? <> <a href={href(period)}>Show all branches</a></> : null}</span></p>
-          </section>
-        </div>
-      </main>
+      <FounderView period={period} f={f} aw={aw} stale={!!stale} sOk={s.ok} clinics={clinics} only={only} branchRows={branchRows}
+        svcRows={svcRows} returnRows={returnRows} funnelRows={funnelRows} href={href} />
     </>
   );
 }
