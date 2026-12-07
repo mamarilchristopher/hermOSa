@@ -993,8 +993,8 @@ export function SeparateForm({ line }: { line: string }) {
 
 /** v0.101.2 (CHRIS Nov 28: the Fix entry button jumped when opened): the button stays put at the right end of the
  *  action row (it turns into "Close fix tools"), and the tools open in their own panel under the whole row. */
-export function FixEntry({ children }: { children: React.ReactNode }) {
-  const [open, setOpen] = useState(false);
+export function FixEntry({ children, open: start = false }: { children: React.ReactNode; open?: boolean }) {
+  const [open, setOpen] = useState(start);
   return (
     <>
       <button type="button" className={`entry-fix-toggle${open ? " on" : ""}`} aria-expanded={open} onClick={() => setOpen((o) => !o)}>

@@ -1,6 +1,6 @@
 /** Sales log (CHRIS Dec 7): Service log entries grouped by date of service, newest day first. Money in centavos. */
 export type LogRow = { id: string; log_no: string | null; service_date: string; branch_id: string | null; client_name: string | null;
-  amount_paid_cents: number | string; state: string; session_no: number | null; created_at: string; services: { name: string } | null };
+  amount_paid_cents: number | string; state: string; session_no: number | null; created_at: string; merged_into?: string | null; services: { name: string } | null };
 export type Day = { date: string; approved: number; waiting: number; entries: LogRow[]; byBranch: { id: string; approved: number }[] };
 
 export function groupByDay(rows: LogRow[]): Day[] {

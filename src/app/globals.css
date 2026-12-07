@@ -3491,3 +3491,4 @@ details.card.sl-day > summary::after { content: none; display: none; }
   .sl-row, .sales-log:not(:has(.sl-br)) .sl-row { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "client amt" "svc st" "no br"; gap: 2px 10px; padding: 9px 6px; }
   .sl-client { grid-area: client; } .sl-amt { grid-area: amt; } .sl-svc { grid-area: svc; } .sl-st { grid-area: st; } .sl-no { grid-area: no; } .sl-br { grid-area: br; text-align: right; }
 }
+.back-to-log { display: inline-flex; gap: 6px; align-items: center; margin: 0 0 10px; }
