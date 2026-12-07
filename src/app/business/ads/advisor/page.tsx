@@ -27,6 +27,7 @@ import { AUDIENCE_DATA } from "@/lib/adsWeigh";
 import { adsManagerUrl, audit, CHECKS, type Finding, type Target } from "@/lib/adsAudit";
 import ACC from "@/data/adAccounts.json";
 import { areaFor, areaStatus, openQuestions, sortAreas, TIER } from "@/lib/adsResearch";
+import { withoutMeds, type SvcLite } from "@/lib/meds";
 
 const MGMT = ["OWNER", "FINANCE", "AUDITOR", "MANAGER"];
 const peso = (p: number) => `₱${Math.round(p).toLocaleString("en-US")}`;
@@ -55,7 +56,7 @@ export default async function AdAdvisor() {
   const [{ data: feedData, error }, { data: st }, { data: svcData }] = await Promise.all([
     supabase.rpc("ads_feed_rows", { p_from: addDays(today, -42) }),
     supabase.rpc("daily_sales_status", { p_start: from, p_end: today }),
-    supabase.from("services").select("id, name"),
+    supabase.from("services").select("id, name, is_meds"),
   ]);
   const feed = feedData as Feed | null;
   // Live check (v0.107.3): Meta's current settings replace the feed's last known ones when the Meta token is set.
@@ -85,7 +86,7 @@ export default async function AdAdvisor() {
     .select("branch_id, service_id, amount_paid_cents").gte("service_date", addDays(today, -28)).lte("service_date", today).neq("state", "REJECTED").order("id").range(a, b));
   const svcName = Object.fromEntries(((svcData ?? []) as { id: string; name: string }[]).map((s) => [s.id, s.name]));
   const tally = new Map<string, Record<AdService, number>>();
-  for (const l of logs) {
+  for (const l of withoutMeds(logs, svcData as SvcLite[] | null)) {
     const code = codeOf[l.branch_id], amt = Number(l.amount_paid_cents);
     if (!code || amt <= 0) continue;
     const t = tally.get(code) ?? { HIKO: 0, GLUTA: 0, OTHER: 0 };

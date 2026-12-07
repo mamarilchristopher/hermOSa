@@ -25,6 +25,7 @@ import ACC from "@/data/adAccounts.json";
 import { chunks, every } from "../load";
 import { saveSources, saveSpend } from "./actions";
 import { IconTrophy } from "@/components/Icons";
+import { withoutMeds, type SvcLite } from "@/lib/meds";
 
 type LogRow = LogForSource & { log_no: string | null; branch_id: string; service_date: string; service_id: string; client_name: string | null };
 const MGMT = ["OWNER", "FINANCE", "AUDITOR", "MANAGER"];
@@ -51,7 +52,7 @@ export default async function Ads({ searchParams }: { searchParams: Promise<{ p?
   const [{ data: spendData, error: spendErr }, { data: st }, { data: svcData }, { data: feedData }] = await Promise.all([
     supabase.from("ad_spend_monthly").select("month, branch_id, service, spend_cents, messages, through").order("month"),
     supabase.rpc("daily_sales_status", { p_start: salesFrom, p_end: today }),
-    supabase.from("services").select("id, name"),
+    supabase.from("services").select("id, name, is_meds"),
     // Running now (v0.100.3): the live ad sets from the ad feed's last two weeks.
     supabase.rpc("ads_feed_rows", { p_from: addDays(today, -14) }),
   ]);
@@ -92,7 +93,7 @@ export default async function Ads({ searchParams }: { searchParams: Promise<{ p?
   const svcName = Object.fromEntries(((svcData ?? []) as { id: string; name: string }[]).map((s) => [s.id, s.name]));
 
   const logged = new Map<string, Record<AdService, number>>();
-  for (const l of logs) {
+  for (const l of withoutMeds(logs, svcData as SvcLite[] | null)) {
     const amt = Number(l.amount_paid_cents);
     if (amt <= 0) continue;
     const t = logged.get(l.branch_id) ?? { HIKO: 0, GLUTA: 0, OTHER: 0 };
