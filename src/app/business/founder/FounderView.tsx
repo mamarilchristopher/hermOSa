@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { Tabs } from "@/components/Controls";
-import { ThemeToggle } from "@/components/ThemeToggle";
 import { IconArrowRight, IconChat, IconHome, IconMegaphone, IconSparkle } from "@/components/Icons";
 import { ROAS_FLOOR } from "@/lib/ads";
 import {
@@ -8,7 +7,6 @@ import {
   type Cmp, type Funnel, type Move, type Period, type Win,
 } from "@/lib/founder";
 import { CompareRows, FunnelSteps, ReturnRows, arrow } from "./Charts";
-import { MenuButton } from "@/components/MenuButton";
 
 const MO = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const md = (d: string) => `${MO[Number(d.slice(5, 7)) - 1]} ${Number(d.slice(8, 10))}`;
@@ -65,11 +63,6 @@ export function FounderView({ period, f, aw, stale, sOk, clinics, only, branchRo
     <main className="fd2">
         <header className="fd-top">
           <div className="fd-top-l">
-            <MenuButton />
-            <Link href="/business/founder" className="fd-mark" aria-label="Home">
-              <img className="logo-light" src="/hermosa-logo-transparent.png" alt="" />
-              <img className="logo-dark" src="/hermosa-logo-dark.png" alt="" />
-            </Link>
             <div className="fd-title"><h1>Founder</h1><span>{P.label} · {span(f.cur)} vs usual · only owners see this</span></div>
           </div>
           <div className="fd-top-m">
@@ -77,7 +70,6 @@ export function FounderView({ period, f, aw, stale, sOk, clinics, only, branchRo
           </div>
           <div className="fd-top-r">
             <Tabs label="Branch for the services chart" tabs={[{ href: href(period), label: "All", on: !only }, ...clinics.map((b) => ({ href: href(period, b.code), label: b.name, on: only?.id === b.id }))]} />
-            <ThemeToggle />
           </div>
         </header>
         {!sOk && <div className="notice error">Sales figures couldn&apos;t load. Try again in a moment.</div>}

@@ -3,7 +3,7 @@
   "short_name": "Hermosapp",
   "description": "Hermosa Aesthetics staff app",
   "id": "/me",
-  "start_url": "/start?app=1",
+  "start_url": "/me",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
