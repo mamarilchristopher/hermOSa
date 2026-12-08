@@ -27,7 +27,9 @@ import { EntryFiles } from "./EntryFiles";
 import { branchShort } from "@/lib/schedule";
 import { doubleEntries } from "@/lib/doubleEntries";
 import type { PromoOptions } from "@/lib/promoTrack";
-import { IconBack, IconCard, IconCheckCircle, IconPackage, IconSearch, IconWarning } from "@/components/Icons";
+import { IconBack, IconCard, IconCheckCircle, IconPackage, IconSearch, IconWarning, IconWrench } from "@/components/Icons";
+import { TagBackjob, type TagLine } from "./TagBackjob";
+import { caseStatus, isClosed, reasonText } from "@/lib/backjobs";
 import OpenOnHash from "@/components/OpenOnHash";
 import { dpDay, type OpenDp } from "@/lib/downPayments";
 
@@ -131,7 +133,7 @@ export default async function ServiceLog({ searchParams }: { searchParams: Promi
   const bundleIds = (services ?? []).filter((s) => Array.isArray(s.session_prices) && s.session_prices.length).map((s) => s.id as string);
   // Speed (v0.106.13): the reads below go out together (before, each waited for the one above it). Payment checks still
   // follow the proofs they belong to.
-  const [{ data: proofRows, checkRows }, { data: declaredData }, { data: arrivedRows }, { data: onDuty }, { data: photoWaiting }, { data: promoData }, { data: pkgRows }, { data: lineRows }, { data: openDpRows }, { data: dpLinkRows }] = await Promise.all([
+  const [{ data: proofRows, checkRows }, { data: declaredData }, { data: arrivedRows }, { data: onDuty }, { data: photoWaiting }, { data: promoData }, { data: pkgRows }, { data: lineRows }, { data: openDpRows }, { data: dpLinkRows }, bjRes] = await Promise.all([
     // Proof of payment (update-0075): how many each entry has (only the ones this person may see; none before 0075).
     // update-0076: has management confirmed the transfer?
     (all.length ? startNow(supabase.from("payment_proofs").select("service_log_id").in("service_log_id", all.map((l) => l.id))) : Promise.resolve({ data: [] as { service_log_id: string }[] }))
@@ -165,7 +167,16 @@ export default async function ServiceLog({ searchParams }: { searchParams: Promi
     // entries on screen. Before update-0123 both calls fail: no down payment tracking yet.
     canLog ? supabase.rpc("open_down_payments") : Promise.resolve({ data: [] }),
     all.length ? supabase.rpc("down_payment_links", { p_logs: all.map((l) => l.id) }) : Promise.resolve({ data: [] }),
+    // update-0125 (CHRIS Dec 9): backjob tags on these sales (management sees all; the Done by sees their own). Before
+    // update-0125 the call fails: no tagging yet.
+    all.length
+      ? supabase.from("backjob_cases").select("id, original_log_id, status, reason, note, source, tagged_at").in("original_log_id", all.map((l) => l.id))
+      : supabase.from("backjob_cases").select("id, original_log_id, status, reason, note, source, tagged_at").limit(0),
   ]);
+  const bjReady = !bjRes.error;
+  type BjCase = { id: string; original_log_id: string; status: string; reason: string | null; note: string | null; source: string; tagged_at: string | null };
+  const bjOn = new Map<string, BjCase[]>();
+  for (const c of (bjRes.data ?? []) as BjCase[]) bjOn.set(c.original_log_id, [...(bjOn.get(c.original_log_id) ?? []), c]);
   const openDps = (Array.isArray(openDpRows) ? openDpRows : []) as OpenDp[];
   type DpLink = { dp_id: string; for_name: string | null; used_id: string | null; used_no: string | null; used_date: string | null; settled: string | null; dp_cents: number; dp_date: string; dp_no: string | null };
   const dpLinks = (Array.isArray(dpLinkRows) ? dpLinkRows : []) as DpLink[];
@@ -427,6 +438,13 @@ export default async function ServiceLog({ searchParams }: { searchParams: Promi
                 // Waiver photos are seen by owners, the GM and the branch's clinic staff (the client archive rule).
                 const seesFiles = can(access, ["OWNER", "MANAGER", "CLINICIAN", "CASHIER"], l.branch_id ?? null);
                 const needsWaiver = !extra(l) && ((l.visit_kind ?? "PAID") === "PAID" || l.visit_kind === "BACKJOB");
+                // update-0125: this sale's backjob cases (open first), and the lines that can still be tagged.
+                const visitLines = [l, ...sub];
+                const bjCases = visitLines.flatMap((x) => bjOn.get(x.id) ?? []).sort((a, b) => Number(isClosed(a.status)) - Number(isClosed(b.status)));
+                const tagLines: TagLine[] = topMgmt && bjReady && l.state !== "REJECTED"
+                  ? visitLines.filter((x) => x.state !== "REJECTED" && (x.visit_kind ?? "PAID") === "PAID" && !(bjOn.get(x.id) ?? []).some((c) => !isClosed(c.status) && c.tagged_at))
+                    .map((x) => ({ id: x.id, service: x.services?.name ?? "Service", doneBy: name[x.performer_id] ?? null }))
+                  : [];
                 return (
                   <article key={l.id} id={`entry-${l.id}`} className={["entry", sub.length ? "entry-visit" : "", `entry-${l.state.toLowerCase()}`, l.state === "REJECTED" ? "rejected" : "", sp.entry === l.id ? "entry-focus" : "", twins ? "entry-double" : ""].join(" ").trim()}>
                     <div className="entry-main">
@@ -498,6 +516,14 @@ export default async function ServiceLog({ searchParams }: { searchParams: Promi
                           <span className="muted">{dpUsed.map((d) => `${centsToPhp(Number(d.dp_cents))} paid ${dpDay(d.dp_date)}${d.dp_no ? ` (${d.dp_no})` : ""}`).join(" + ")} taken off · bill {centsToPhp(Number(l.amount_paid_cents) + dpUsed.reduce((s, d) => s + Number(d.dp_cents), 0))}{noCommission ? "" : ", commission on the full bill"}</span>
                         </div>
                       )}
+                      {bjCases.map((c) => (
+                        <div key={c.id} className="bj-flag small">
+                          <span className="tag bj-tag"><IconWrench size={14} /> Backjob</span>
+                          <span className={`chg ${caseStatus(c.status).tone}`}>{caseStatus(c.status).label}</span>
+                          <span>{c.reason ? reasonText(c.reason) : "Reason not given"}{c.note ? `: ${c.note}` : ""}</span>
+                          {topMgmt && <Link className="bj-flag-link" href={`/clinic/backjobs#case-${c.id}`}>Backjob log</Link>}
+                        </div>
+                      ))}
                       {l.price_note && <div className="small muted">Price: {l.price_note}</div>}
                       {l.note && <div className="small muted">{l.note}</div>}
                       <div className="entry-by small muted">Entered by {who(l.created_by)} · {stamp(l.created_at)}</div>
@@ -581,6 +607,7 @@ export default async function ServiceLog({ searchParams }: { searchParams: Promi
                       {proofCount.get(l.id) ? <span className="entry-proof">{!seesFiles && <Link className="button secondary small" href={`/clinic/payments?month=${l.service_date.slice(0, 7)}#${l.id}`}><IconCard />Proof ({proofCount.get(l.id)})</Link>}
                         {payCheck.get(l.id) && <span className={`pill ${payCheck.get(l.id) === "RECEIVED" ? "PUBLISHED" : payCheck.get(l.id) === "NOT_RECEIVED" ? "REVERSED" : "STAGED"}`}>
                           {payCheck.get(l.id) === "RECEIVED" ? "Payment received" : payCheck.get(l.id) === "NOT_RECEIVED" ? "Not received" : "To confirm"}</span>}</span> : null}
+                      {tagLines.length > 0 && <TagBackjob client={l.client_name ?? "No client name"} lines={tagLines} />}
                       {l.state !== "REJECTED" && <AttachProof log={l.id} branch={l.branch_id ?? branch?.id ?? ""} have={proofCount.get(l.id) ?? 0} />}
                       {(topMgmt || fixName) && (
                         <FixEntry open={sp.entry === l.id}>

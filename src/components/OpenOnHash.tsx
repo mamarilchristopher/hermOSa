@@ -7,7 +7,9 @@ import { useEffect } from "react";
 export default function OpenOnHash() {
   useEffect(() => {
     const go = () => {
-      const id = decodeURIComponent(location.hash.slice(1));
+      // v1.13.0: a link with ?entry=<id> and no "#" (notifications can't carry one, e.g. a backjob tag) lands on it too.
+      const fromParam = !location.hash && new URLSearchParams(location.search).get("entry");
+      const id = fromParam ? `entry-${fromParam}` : decodeURIComponent(location.hash.slice(1));
       if (!id) return;
       const el = document.getElementById(id);
       if (!el) return;
@@ -17,7 +19,7 @@ export default function OpenOnHash() {
         if (p instanceof HTMLDetailsElement && !p.open) { p.open = true; opened = true; }
         p = p.parentElement;
       }
-      if (opened) el.scrollIntoView({ block: "start" });
+      if (opened || fromParam) el.scrollIntoView({ block: "start" });
     };
     go();
     const onClick = (e: MouseEvent) => {
