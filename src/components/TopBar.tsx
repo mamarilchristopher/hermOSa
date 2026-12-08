@@ -16,8 +16,7 @@ import { ChatAlerts } from "./ChatAlerts";
 import { ChatDock } from "./ChatDock";
 import { PhotoViewer } from "./PhotoViewer";
 import { NotifyRequired } from "./Hermosapp";
-import { homeFor, isOwnerGrant, menuFor, type MenuGrant } from "@/lib/hubs";
-import { MenuButton } from "./MenuButton";
+import { menuFor, type MenuGrant } from "@/lib/hubs";
 
 const ROLE_LABEL: Record<string, string> = {
   OWNER: "Owner", FINANCE: "Finance", MANAGER: "Manager", CASHIER: "Cashier", HR: "HR",
@@ -77,25 +76,12 @@ export async function TopBar({ access, viewing }: { access: Access; viewing?: { 
     details: detailsWaiting ?? 0, photos: photosWaiting ?? 0, joins: joinsWaiting ?? 0 });
   const jobTitle = ((myJob as { position?: string | null } | null)?.position ?? "").trim();
   const role = jobTitle || [...new Set(access.grants.map((g) => ROLE_LABEL[g.role] ?? g.role))].join(", ") || "No role yet";
-  // v1.11.0 (CHRIS Dec 7, owners only for now): the Founder "Decision rail" shell on every page. The side menu hides
-  // behind a Menu button, the phone bars go, and one slim bar on top holds the section's tabs, who's online, chats and
-  // the bell, so the page gets the whole screen. Not while viewing as someone (their menu shows as it is for them).
-  const shell = !viewing && isOwnerGrant(live);
-  const home = homeFor(live);
-  const strip = (
-    <>
-      <OnlineNow show />
-      {viewList.length > 0 && <ViewAsButton people={viewList} />}
-      <span id="chat-slot" className="chat-slot" />
-      <NotifBell />
-    </>
-  );
 
   return (
     <>
       <aside className="sidebar">
         {/* The logo goes Home (CHRIS Nov 26). Approved logo, original aspect ratio preserved via width + auto height. */}
-        <Link href={home} className="brand" aria-label="Home">
+        <Link href="/me" className="brand" aria-label="Home">
           <img className="logo-light" src="/hermosa-logo-transparent.png" alt="Hermosa Aesthetics" />
           <img className="logo-dark" src="/hermosa-logo-dark.png" alt="Hermosa Aesthetics" />
           <span className="brand-tag">OS</span>
@@ -107,7 +93,7 @@ export async function TopBar({ access, viewing }: { access: Access; viewing?: { 
             <Link href="/me" className="static-menu-back small">← Back to my menu</Link>
             <StaticMenu hubs={menuFor(viewing.grants)} title={`${viewing.name.split(" ")[0]}'s menu`} />
           </>
-        ) : <NavLinks hubs={hubs} variant="side" tree={shell} />}
+        ) : <NavLinks hubs={hubs} variant="side" />}
         <div className="side-mode"><ThemeToggle variant="pill" /></div>
         <div className="me">
           <Avatar name={access.display_name} url={myPhotoUrl} />
@@ -121,7 +107,7 @@ export async function TopBar({ access, viewing }: { access: Access; viewing?: { 
         </div>
       </aside>
       <header className="mobile-bar">
-        <Link href={home} className="mobile-home" aria-label="Home">
+        <Link href="/me" className="mobile-home" aria-label="Home">
           <img className="logo-light" src="/hermosa-logo-transparent.png" alt="Hermosa Aesthetics" />
           <img className="logo-dark" src="/hermosa-logo-dark.png" alt="Hermosa Aesthetics" />
         </Link>
@@ -130,22 +116,12 @@ export async function TopBar({ access, viewing }: { access: Access; viewing?: { 
         {/* UX-13 (Nov 30): Sign out moved to the bottom of the More menu on phones. */}
       </header>
       <NavLinks hubs={hubs} variant="tabs" />
-      {shell ? (
-        <header className="ow-top">
-          <div className="ow-top-l">
-            <MenuButton />
-            <Link href={home} className="fd-mark" aria-label="Home">
-              <img className="logo-light" src="/hermosa-logo-transparent.png" alt="" />
-              <img className="logo-dark" src="/hermosa-logo-dark.png" alt="" />
-            </Link>
-            <HubTabs hubs={hubs} inline />
-          </div>
-          <div className="ow-top-r">
-            {strip}
-            <ThemeToggle />
-          </div>
-        </header>
-      ) : <div className="online-strip">{strip}</div>}
+      <div className="online-strip">
+        <OnlineNow show />
+        {viewList.length > 0 && <ViewAsButton people={viewList} />}
+        <span id="chat-slot" className="chat-slot" />
+        <NotifBell />
+      </div>
       {overdue.length > 0 && (
         <div className="alert-strip" role="status">
           <strong>Commission sign-off overdue:</strong>
@@ -157,7 +133,7 @@ export async function TopBar({ access, viewing }: { access: Access; viewing?: { 
           {overdue.length > 6 && <Link href="/services/overdue">+{overdue.length - 6} more days</Link>}
         </div>
       )}
-      {!shell && <HubTabs hubs={hubs} />}
+      <HubTabs hubs={hubs} />
       {/* v0.49: chat sounds, and the can't-miss notice when management messages staff. */}
       <ChatAlerts me={access.user_id} management={viewAs} />
       {/* v0.73.1: Facebook-style chat heads (PC) and chat bubble (phone) on every page except Chat. */}

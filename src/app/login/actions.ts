@@ -15,5 +15,5 @@ export async function signIn(_prev: { error?: string } | undefined, formData: Fo
   }
   // Same message for unknown email and wrong password.
   if (error) return { error: "Wrong email or password." };
-  redirect("/start"); // v1.11.0: owners land on the Founder dashboard
+  redirect("/");
 }
