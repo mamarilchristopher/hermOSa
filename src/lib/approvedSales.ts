@@ -48,3 +48,20 @@ export async function withApprovedSales(supabase: SupabaseClient, days: StatusDa
   if (end < SERVICE_LOG_FROM) return days;
   return mergeApprovedSales(days, end, await loadApprovedTotals(supabase, end));
 }
+
+/**
+ * v1.12.1 (CHRIS Dec 8): Sales history and Missing days read the published imports (historical_sales_daily), which stopped
+ * at the Service log switch, so December showed ₱0. Same rule as the other pages: from SERVICE_LOG_FROM a branch-day's
+ * APPROVED Service log total wins over an imported or typed figure, and a day with only approved entries counts too.
+ * Days are [branch_id, date, cents] rows; days outside [start, end] are left as they are.
+ */
+export function mergeApprovedDays(days: [string, string, number][], start: string, end: string, totals: Totals | null): [string, string, number][] {
+  if (!totals || end < SERVICE_LOG_FROM) return days;
+  const from = start > SERVICE_LOG_FROM ? start : SERVICE_LOG_FROM;
+  const out = days.filter((d) => d[1] < from || d[1] > end || !totals.approved.has(`${d[0]}|${d[1]}`));
+  for (const [k, cents] of totals.approved) {
+    const [branch, date] = k.split("|");
+    if (date >= from && date <= end) out.push([branch, date, cents]);
+  }
+  return out.sort((a, b) => (a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0));
+}

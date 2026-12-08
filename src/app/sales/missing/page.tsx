@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { loadApprovedTotals, mergeApprovedDays } from "@/lib/approvedSales";
 import { requireAccess, can, canApprove, errorText } from "@/lib/access";
 import { TopBar, preloadTopBar } from "@/components/TopBar";
 import { isIsoDate, manilaToday } from "@/lib/dates";
@@ -18,8 +19,16 @@ export default async function MissingDays({ searchParams }: { searchParams: Prom
   const sp = await searchParams;
   const today = manilaToday();
   const period = resolvePeriod(sp.p, isIsoDate(sp.start) ? sp.start : undefined, isIsoDate(sp.end) ? sp.end : undefined, today);
-  const { data } = await supabase.rpc("historical_sales_daily", { p_start: period.start, p_end: period.end });
+  // v1.12.1: from Nov 25 the approved Service log totals count, as on Home, Daily sales and Business.
+  const [{ data }, approved] = await Promise.all([
+    supabase.rpc("historical_sales_daily", { p_start: period.start, p_end: period.end }),
+    loadApprovedTotals(supabase, period.end),
+  ]);
   const daily = (data ?? { ok: false, error: "UNKNOWN" }) as Daily;
+  if (daily.ok) {
+    const ids = new Set(daily.branches.map((b) => b.id));
+    daily.days = mergeApprovedDays(daily.days, period.start, period.end, approved).filter((d) => ids.has(d[0]));
+  }
   if (daily.ok) daily.branches = sortBranches(daily.branches);
   const back = `/?p=${period.key}&start=${period.start}&end=${period.end}`;
 

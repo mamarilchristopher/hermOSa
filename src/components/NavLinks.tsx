@@ -37,7 +37,7 @@ const badgeOf = (h: Hub) => h.tabs.reduce((n, t) => n + (t.badge ?? 0), 0);
 // Home, Business, Clinic, Sales; other staff Home, Clinic, Chat, Time clock); the rest go under More.
 const PHONE_SLOTS = 5;
 
-export function NavLinks({ hubs, variant, tree }: { hubs: Hub[]; variant: "side" | "tabs"; tree?: boolean }) {
+export function NavLinks({ hubs, variant }: { hubs: Hub[]; variant: "side" | "tabs" }) {
   const path = usePathname();
   const [more, setMore] = useState(false);
   useEffect(() => setMore(false), [path]);
@@ -55,31 +55,6 @@ export function NavLinks({ hubs, variant, tree }: { hubs: Hub[]; variant: "side"
     );
   };
 
-  // v1.11.0 (owners, CHRIS Dec 7): the menu opens over the page from the Menu button, so it lists every page under its
-  // item; any page is one tap away from anywhere (e.g. "My page" from the Founder dashboard).
-  if (variant === "side" && tree) {
-    const { tab: current } = activeOf(hubs, path);
-    return (
-      <nav className="side-nav side-tree" aria-label="Main">
-        {hubs.map((h) => (
-          <div key={h.key} className="side-hub">
-            {link(h, false)}
-            {h.tabs.length > 1 && (
-              <ul>
-                {h.tabs.map((t) => (
-                  <li key={t.href}>
-                    <Link href={t.href} className={t.href === current ? "on" : undefined} aria-current={t.href === current ? "page" : undefined}>
-                      {t.label}{t.badge ? <span className="tab-badge">{t.badge}</span> : null}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        ))}
-      </nav>
-    );
-  }
   if (variant === "side") return <nav className="side-nav" aria-label="Main">{hubs.map((h) => link(h, false))}</nav>;
 
   // UX-13 (Nov 30): Sign out lives at the bottom of More on phones (it used to sit in the top bar beside everyday
@@ -114,29 +89,10 @@ export function NavLinks({ hubs, variant, tree }: { hubs: Hub[]; variant: "side"
 }
 
 /** Tabs across the top of the page for the pages in the current hub (hidden when the hub has one page). */
-export function HubTabs({ hubs, inline }: { hubs: Hub[]; inline?: boolean }) {
+export function HubTabs({ hubs }: { hubs: Hub[] }) {
   const path = usePathname();
   const { hub, tab } = activeOf(hubs, path);
   const h = hubs.find((x) => x.key === hub);
-  // v1.11.0: inside the owner bar, the section's name shows even when it has one page.
-  if (inline) {
-    if (!h) return null;
-    return (
-      <div className="ow-hub">
-        <span className="ow-hub-name">{h.label}</span>
-        {h.tabs.length > 1 && (
-          <nav className="segmented hub-tabs" aria-label={h.label}>
-            {h.tabs.map((t) => (
-              <Link key={t.href} href={t.href} className={t.href === tab ? "on" : undefined} aria-current={t.href === tab ? "page" : undefined}>
-                {t.label}
-                {t.badge ? <span className="tab-badge">{t.badge}</span> : null}
-              </Link>
-            ))}
-          </nav>
-        )}
-      </div>
-    );
-  }
   if (!h || h.tabs.length < 2) return null;
   return (
     <div className="hub-bar">

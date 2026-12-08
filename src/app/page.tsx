@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Tabs } from "@/components/Controls";
 import { redirect } from "next/navigation";
+import { loadApprovedTotals, mergeApprovedDays } from "@/lib/approvedSales";
 import { requireAccess, errorText } from "@/lib/access";
 import { TopBar, preloadTopBar } from "@/components/TopBar";
 import { BranchDays, SalesView } from "@/components/SalesView";
@@ -28,8 +29,16 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const sp = await searchParams;
   const today = manilaToday();
   const period = resolvePeriod(sp.p, isIsoDate(sp.start) ? sp.start : undefined, isIsoDate(sp.end) ? sp.end : undefined, today);
-  const { data } = await supabase.rpc("historical_sales_daily", { p_start: fetchStart(period), p_end: period.end });
+  // v1.12.1: from Nov 25 the approved Service log totals count, as on Home, Daily sales and Business.
+  const [{ data }, approved] = await Promise.all([
+    supabase.rpc("historical_sales_daily", { p_start: fetchStart(period), p_end: period.end }),
+    loadApprovedTotals(supabase, period.end),
+  ]);
   const daily = (data ?? { ok: false, error: "UNKNOWN" }) as Daily;
+  if (daily.ok) {
+    const ids = new Set(daily.branches.map((b) => b.id));
+    daily.days = mergeApprovedDays(daily.days, fetchStart(period), period.end, approved).filter((d) => ids.has(d[0]));
+  }
   const allBranches = daily.ok ? sortBranches(daily.branches) : [];
   // Drill-down: ?branch=CODE shows one branch on its own.
   const focus = daily.ok ? allBranches.find((b) => b.code === sp.branch) : undefined;
@@ -86,7 +95,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       <main>
         <h1>{whole ? "Sales: All Branches" : `Sales: ${daily.branches[0].name}`}</h1>
         <p className="muted small">
-          {period.label} · {throughText} (Manila, today not counted until it's recorded) · published imports only
+          {period.label} · {throughText} (Manila, today not counted until it's recorded) · from Nov 25: approved Service log entries
         </p>
         {/* v0.98.1: branch choice as tabs, the Service log pattern (was a row of small links). */}
         {allBranches.length > 1 && (
@@ -102,7 +111,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
             {pending} upload{pending! > 1 ? "s are" : " is"} waiting for sign-off and not counted. <Link href="/imports">Review</Link>
           </div>
         )}
-        {!anyData && <div className="notice info">No validated data yet. Sales show here once an import is published.</div>}
+        {!anyData && <div className="notice info">No sales recorded for these dates yet.</div>}
 
         {anyData && <SalesView ins={ins} whole={whole} q={q} />}
         {anyData && !whole && <BranchDays ins={ins} days={daily.days} marks={daily.closed} />}
