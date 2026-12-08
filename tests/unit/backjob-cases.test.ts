@@ -46,3 +46,11 @@ describe("backjob stages and return visits (update-0125)", () => {
     expect(out.map((p) => `${p.name}:${p.cases.length}:${p.open}`)).toEqual(["Cora:2:1", "Bea:1:1", "Ana:0:0"]);
   });
 });
+
+describe("Backjob log lists CMAs only (v1.13.1)", () => {
+  it("knows a CMA by position title", async () => {
+    const { isCma } = await import("../../src/lib/backjobs");
+    expect(["CMA", "Senior CMA", "cma"].map(isCma)).toEqual([true, true, true]);
+    expect(["General Manager", "CSR", "Owner", "Branch Manager", "", null].map(isCma)).toEqual([false, false, false, false, false, false]);
+  });
+});
