@@ -8,6 +8,7 @@ import { addMonths, monthEnd, monthLabel, sortBranches } from "@/lib/insights";
 import { dayLabel, SERVICE_LOG_FROM } from "@/lib/homeGlance";
 import { every } from "../../business/load";
 import { groupByDay, peso, type LogRow } from "./group";
+import { isClosed } from "@/lib/backjobs";
 
 /**
  * Sales log (CHRIS Dec 7): the Service log entries behind Daily sales, inside the Sales tab, grouped by date of service.
@@ -34,6 +35,10 @@ export default async function SalesLog({ searchParams }: { searchParams: Promise
     if (only) q = q.eq("branch_id", only.id);
     return q.order("service_date", { ascending: false }).order("created_at").order("id").range(a, z) as unknown as PromiseLike<{ data: LogRow[] | null }>;
   });
+  // update-0125 (CHRIS Dec 9): sales tagged as backjobs get a marker (before update-0125 the read fails: none).
+  const { data: bjData } = await supabase.from("backjob_cases").select("original_log_id, status").not("original_log_id", "is", null).limit(2000);
+  const bjOpen = new Map<string, boolean>();
+  for (const c of (bjData ?? []) as { original_log_id: string; status: string }[]) bjOpen.set(c.original_log_id, (bjOpen.get(c.original_log_id) ?? false) || !isClosed(c.status));
   const days = groupByDay(rows);
   const name = new Map(clinics.map((b) => [b.id, b.name.replace(/ \(.*\)$/, "")]));
   const code = new Map(clinics.map((b) => [b.id, b.code]));
@@ -71,7 +76,8 @@ export default async function SalesLog({ searchParams }: { searchParams: Promise
                       <Link className={`sl-row${l.state === "APPROVED" ? "" : " waiting"}`} href={`/services?date=${l.service_date}&branch=${code.get(l.branch_id ?? "") ?? ""}&entry=${l.merged_into ?? l.id}&back=${encodeURIComponent(href(ym, sp.b))}#entry-${l.merged_into ?? l.id}`}>
                         <span className="sl-no small muted">{l.log_no ?? "–"}</span>
                         <span className="sl-client">{l.client_name || "Walk-in"}</span>
-                        <span className="sl-svc small">{l.services?.name ?? "Service"}{(l.session_no ?? 1) > 1 ? ` · session ${l.session_no}` : ""}</span>
+                        <span className="sl-svc small">{l.services?.name ?? "Service"}{(l.session_no ?? 1) > 1 ? ` · session ${l.session_no}` : ""}
+                          {bjOpen.has(l.id) && <span className={`chg ${bjOpen.get(l.id) ? "down" : "neu"} sl-bj`}>Backjob{bjOpen.get(l.id) ? "" : " (closed)"}</span>}</span>
                         {!only && <span className="sl-br small muted">{name.get(l.branch_id ?? "") ?? ""}</span>}
                         <span className="sl-amt">{peso(Number(l.amount_paid_cents))}</span>
                         <span className={`sl-st small ${l.state === "APPROVED" ? "ok" : "wait"}`}>{l.state === "APPROVED" ? "Approved" : "Waiting"}</span>

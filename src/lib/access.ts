@@ -149,5 +149,13 @@ export const ERROR_TEXT: Record<string, string> = {
   COWORKER_PENDING: "Your coworker hasn't accepted this swap yet.",
   SWAP_ALREADY_ASKED: "A swap for one of those days is already waiting. Cancel it first or pick other days.",
   SCHEDULE_CHANGED_SINCE: "The schedule changed since this was asked. Ask them to send a new request.",
+  // update-0125: backjob tags on sales, stages and return visits.
+  BAD_REASON: "Pick what needs fixing.",
+  NOTE_REQUIRED: "Write a short reason (3 to 200 letters).",
+  ALREADY_TAGGED: "This sale is already tagged as a backjob. Its case is on the Backjob log.",
+  NOT_A_SALE: "Only a paid sale can be tagged as a backjob.",
+  HAS_VISITS: "The client already came back for this one, so the tag stays. Close the case instead.",
+  RESOLUTION_REQUIRED: "Write what was done before closing the case.",
+  BAD_DATE: "Pick the day the client came back (today or earlier).",
 };
 export const errorText = (code: string | undefined) => (code && ERROR_TEXT[code]) || "Something went wrong.";

@@ -3532,3 +3532,54 @@ details.card.sl-day > summary::after { content: none; display: none; }
 .dp-entry { margin-top: 2px; }
 .tag.dp-open { background: var(--pearl); border: 1px dashed var(--line-strong); }
 .back-to-log { display: inline-flex; gap: 6px; align-items: center; margin: 0 0 10px; }
+
+/* v1.13.0 (update-0125, CHRIS Dec 9): backjob tags on sales, the Backjob log by employee, stage tracker, return visits. */
+.bj-how { margin: -6px 0 14px; }
+.bj-staff { display: flex; flex-direction: column; gap: 10px; margin: 18px 0; }
+.bj-staff > h2 { margin: 0 0 2px; }
+.bj-emp { padding: 0; overflow: hidden; }
+.bj-emp > summary { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 14px 16px; cursor: pointer; list-style: none; }
+.bj-emp > summary::-webkit-details-marker { display: none; }
+.bj-emp > summary::after { content: ""; width: 8px; height: 8px; margin-left: auto; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(45deg); transition: transform .15s; flex: none; }
+.bj-emp[open] > summary::after { transform: rotate(-135deg); }
+.bj-emp-name { font-weight: 800; font-size: 0.98rem; min-width: 0; }
+.bj-emp-name a { color: inherit; }
+.bj-emp-sub { min-width: 0; }
+.bj-emp > .bj-cases { padding: 0 16px 16px; }
+.bj-emp.empty > summary { opacity: 0.75; }
+.bj-empty { height: 34px; margin: 0 16px 16px; border: 1px dashed var(--line); border-radius: 12px; }
+.bj-case-why { padding: 6px 10px; border-radius: 10px; background: var(--bad-bg); color: var(--ink); overflow-wrap: anywhere; }
+.bj-track { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); list-style: none; margin: 4px 0 2px; padding: 0; counter-reset: none; }
+.bj-track li { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; font-size: 0.68rem; line-height: 1.15; color: var(--muted); min-width: 0; }
+.bj-track li::before { content: ""; position: absolute; top: 6px; left: -50%; width: 100%; height: 2px; background: var(--line); z-index: 0; }
+.bj-track li:first-child::before { display: none; }
+.bj-track li i { position: relative; z-index: 1; width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--line); background: var(--surface); }
+.bj-track li.done i { border-color: var(--gold); background: var(--gold); }
+.bj-track li.done::before { background: var(--gold); }
+.bj-track li.done { color: var(--ink-2); }
+.bj-track li.now { color: var(--ink); font-weight: 800; }
+.bj-track li.now i { box-shadow: 0 0 0 4px var(--gold-soft); }
+.bj-track li span { overflow-wrap: anywhere; }
+.bj-visits { display: grid; gap: 4px; }
+.bj-visit-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.bj-visit-list li { display: flex; gap: 8px; align-items: baseline; min-width: 0; overflow-wrap: anywhere; }
+.bj-visit-n { flex: none; font-size: 0.72rem; font-weight: 800; padding: 1px 8px; border-radius: 999px; background: var(--gold-soft); color: var(--ink); }
+.bj-history summary { cursor: pointer; color: var(--muted); font-weight: 600; }
+.bj-history ul { margin: 6px 0 0; padding-left: 16px; display: grid; gap: 4px; }
+.bj-case-actions { flex-wrap: wrap; }
+.bj-case-actions form { display: inline; }
+.bj-flag { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 6px 0 2px; padding: 6px 10px; border-radius: 10px; background: var(--bad-bg); overflow-wrap: anywhere; }
+.bj-tag { display: inline-flex; align-items: center; gap: 4px; color: var(--bad); font-weight: 800; }
+.bj-flag-link { margin-left: auto; font-weight: 700; }
+.bj-tag-form { display: grid; gap: 12px; }
+.bj-tag-form label { display: grid; gap: 4px; font-size: 0.85rem; font-weight: 600; }
+.bj-tag-form select, .bj-tag-form textarea { width: 100%; min-width: 0; }
+.bj-tag-who { margin: 0; }
+.bj-tag-ok { color: var(--good); font-weight: 700; }
+.sl-bj { margin-left: 6px; font-size: 0.68rem; padding: 1px 7px; }
+@media (max-width: 600px) {
+  .bj-emp > summary { padding: 12px 14px; }
+  .bj-emp > .bj-cases { padding: 0 12px 12px; }
+  .bj-track li { font-size: 0.62rem; }
+  .bj-flag-link { margin-left: 0; }
+}
