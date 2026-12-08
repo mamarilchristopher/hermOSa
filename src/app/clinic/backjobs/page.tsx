@@ -206,7 +206,7 @@ export default async function Backjobs() {
           <section className="bj-staff">
             <h2>By CMA <small>who did the first treatment (Lead or Solo)</small></h2>
             {noStaff.length > 0 && (
-              <details className="card bj-emp" open>
+              <details className="card bj-emp">
                 <summary><span className="bj-emp-name">Staff not found</span><span className="chg down">{noStaff.length}</span>
                   <span className="small muted bj-emp-sub">Set who did the first treatment with Change under Backjob entries below.</span></summary>
                 <div className="bj-cases">{noStaff.map(caseCard)}</div>
@@ -216,7 +216,7 @@ export default async function Backjobs() {
               const r = rate(recent.filter((c) => c.staff_id === p.id).length, treatments.get(p.id) ?? 0);
               const visits = p.cases.reduce((n, c) => n + visitsOf(c), 0);
               return (
-                <details key={p.id} className={`card bj-emp${p.cases.length ? "" : " empty"}`} open={p.open > 0}>
+                <details key={p.id} className={`card bj-emp${p.cases.length ? "" : " empty"}`}>
                   <summary>
                     <span className="bj-emp-name"><Link href={`/people/${p.id}`}>{p.name}</Link></span>
                     {p.cases.length > 0 ? <>

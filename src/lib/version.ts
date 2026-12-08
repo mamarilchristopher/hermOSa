@@ -6,4 +6,4 @@
  * Before launch it was v0.NN.P (NN = the latest update-00NN.sql the code needed).
  * Bump on every release and add a line to CHANGELOG.md.
  */
-export const VERSION = "1.13.1";
+export const VERSION = "1.13.2";
