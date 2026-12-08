@@ -6,7 +6,7 @@ import { manilaToday } from "@/lib/dates";
 import { addDays } from "@/lib/insights";
 import { adName } from "@/lib/promoRules";
 import {
-  TRACK_STEPS, casesByEmployee, caseStatus, clientKey, daysBetween, isClosed, numberVisits, rate, reasonText, sortCases, stepsReached, tally, topReason,
+  TRACK_STEPS, casesByEmployee, isCma, caseStatus, clientKey, daysBetween, isClosed, numberVisits, rate, reasonText, sortCases, stepsReached, tally, topReason,
   type BackjobRow, type CaseEvent,
 } from "@/lib/backjobs";
 import { every } from "../../business/load";
@@ -82,10 +82,9 @@ export default async function Backjobs() {
   const svc = Object.fromEntries(((svcData ?? []) as { id: string; name: string }[]).map((s) => [s.id, adName(s.name)]));
   const emps = (empData ?? []) as { id: string; full_name: string; active: boolean; position: string | null; branch_id: string | null }[];
   const ename = Object.fromEntries(emps.map((e) => [e.id, e.full_name]));
-  const clinics = new Set(branches.filter((b) => b.kind === "CLINIC").map((b) => b.id));
   const hasCase = new Set(cases.map((c) => c.staff_id).filter(Boolean) as string[]);
-  const people = emps.filter((e) => (e.active && !/general\s*manager|\bcsr\b/i.test(e.position ?? "") && (!e.branch_id || clinics.has(e.branch_id))) || hasCase.has(e.id))
-    .map((e) => ({ id: e.id, name: e.full_name }));
+  // v1.13.1 (CHRIS Dec 9): only CMAs get backjobs, so only active CMAs (and anyone who already has a case) are listed.
+  const people = emps.filter((e) => (e.active && isCma(e.position)) || hasCase.has(e.id)).map((e) => ({ id: e.id, name: e.full_name }));
   const userName = new Map<string, string>([...((Array.isArray(ppl) ? ppl : []) as { id: string; name: string }[]).map((x) => [x.id, x.name] as [string, string]), [access.user_id, access.display_name]]);
   const bName = Object.fromEntries(branches.map((b) => [b.id, b.name.replace(/ \(.*\)$/, "")]));
   const bCode = Object.fromEntries(branches.map((b) => [b.id, b.code]));
@@ -205,7 +204,7 @@ export default async function Backjobs() {
           <div className="notice warn">Cases per client start once the owner runs database update-0090.</div>
         ) : (
           <section className="bj-staff">
-            <h2>By employee <small>who did the first treatment (Lead or Solo)</small></h2>
+            <h2>By CMA <small>who did the first treatment (Lead or Solo)</small></h2>
             {noStaff.length > 0 && (
               <details className="card bj-emp" open>
                 <summary><span className="bj-emp-name">Staff not found</span><span className="chg down">{noStaff.length}</span>

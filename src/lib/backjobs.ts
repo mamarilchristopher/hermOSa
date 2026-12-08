@@ -85,6 +85,9 @@ export function stepsReached(status: string, events: Pick<CaseEvent, "kind" | "s
   return out;
 }
 
+/** v1.13.1 (CHRIS Dec 9: "only CMAs get backjobs"): the Backjob log lists CMAs and Senior CMAs (by position title). */
+export const isCma = (position: string | null | undefined) => /\bcma\b/i.test(position ?? "");
+
 /** Every employee with their cases (CHRIS Dec 9: "each employee should have an entry ... no backjobs = empty space"). Most
  *  open cases first, then most cases, then by name; people without cases keep their place at the end, by name. */
 export function casesByEmployee<C extends { staff_id: string | null; status: string }>(people: { id: string; name: string }[], cases: C[]) {
