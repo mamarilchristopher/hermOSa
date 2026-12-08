@@ -3583,3 +3583,5 @@ details.card.sl-day > summary::after { content: none; display: none; }
   .bj-track li { font-size: 0.62rem; }
   .bj-flag-link { margin-left: 0; }
 }
+.bj-tag-form .record-head { display: flex; flex-direction: column; gap: 2px; margin: 0; }
+.bj-tag-form .record-head strong { font-size: 1.1rem; }

@@ -223,7 +223,7 @@ export default async function Backjobs() {
                     {p.cases.length > 0 ? <>
                       {p.open > 0 && <span className="chg down">{p.open} open</span>}
                       <span className="chg neu">{p.cases.length} case{p.cases.length === 1 ? "" : "s"}</span>
-                      <span className="small muted bj-emp-sub">returned {visits}× · rate {pct(r)}</span>
+                      <span className="small muted bj-emp-sub">{visits > 0 ? `client came back ${visits}× · ` : ""}rate {pct(r)}</span>
                     </> : <span className="small muted bj-emp-sub">No backjobs</span>}
                   </summary>
                   {p.cases.length > 0 ? <div className="bj-cases">{p.cases.map(caseCard)}</div> : <div className="bj-empty" aria-hidden />}
