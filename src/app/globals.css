@@ -3645,3 +3645,8 @@ details.card.sl-day > summary::after { content: none; display: none; }
 }
 .bj-tag-form .record-head { display: flex; flex-direction: column; gap: 2px; margin: 0; }
 .bj-tag-form .record-head strong { font-size: 1.1rem; }
+
+/* v1.14.0 (update-0126): running total on My payslips. */
+.so-far .payslip-band { background: #f8ecbf; }
+.so-far-wait { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
+.so-far-comm > summary { cursor: pointer; padding: 6px 0; }
