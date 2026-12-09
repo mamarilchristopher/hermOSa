@@ -57,10 +57,10 @@ export function SoFarCard({ s, name }: { s: SoFar; name: string }) {
           <summary className="small"><strong>Commission details ({s.commissions!.length})</strong></summary>
           <div className="table-wrap">
             <table>
-              <thead><tr><th>Date</th><th>Service</th><th>Role</th><th className="num">Amount paid</th><th className="num">Commission</th></tr></thead>
+              <thead><tr><th>Date</th><th>Service</th><th>Role</th><th className="num so-far-paid">Amount paid</th><th className="num">Commission</th></tr></thead>
               <tbody>
                 {s.commissions!.map((c) => (
-                  <tr key={c.id}><td>{shortDate(c.date)}</td><td>{c.service}</td><td>{ROLE_TEXT[c.role] ?? c.role}</td><td className="num">{peso(c.paid)}</td><td className="num">{peso(c.amount)}</td></tr>
+                  <tr key={c.id}><td>{shortDate(c.date)}</td><td>{c.service}</td><td>{ROLE_TEXT[c.role] ?? c.role}</td><td className="num so-far-paid">{peso(c.paid)}</td><td className="num">{peso(c.amount)}</td></tr>
                 ))}
               </tbody>
             </table>
