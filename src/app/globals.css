@@ -3590,3 +3590,7 @@ details.card.sl-day > summary::after { content: none; display: none; }
 .so-far .payslip-band { background: #f8ecbf; }
 .so-far-wait { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
 .so-far-comm > summary { cursor: pointer; padding: 6px 0; }
+.so-far > * { min-width: 0; }
+.so-far-comm .table-wrap { overflow-x: auto; }
+.so-far-comm td:first-child { white-space: nowrap; }
+@media (max-width: 640px) { .so-far-comm .so-far-paid { display: none; } .so-far-comm th, .so-far-comm td { padding-left: 8px; padding-right: 8px; } }
