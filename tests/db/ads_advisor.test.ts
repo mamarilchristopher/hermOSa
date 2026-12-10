@@ -14,19 +14,6 @@ beforeAll(async () => {
 }, 60_000);
 afterAll(async () => db?.close());
 
-/** Run SQL as the Windsor login inside a transaction that is rolled back. */
-async function asWindsor(text: string) {
-  const c = await (db as any).pool.connect();
-  try {
-    await c.query("BEGIN");
-    await c.query("SET LOCAL ROLE windsor_writer");
-    await c.query("SET LOCAL search_path = ads_feed");
-    return await c.query(text);
-  } finally {
-    await c.query("ROLLBACK");
-    c.release();
-  }
-}
 const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Manila" }).format(new Date());
 
 describe("feed reader", () => {
@@ -60,23 +47,15 @@ describe("feed reader", () => {
   });
 });
 
-describe("Windsor login", () => {
-  it("adds and updates feed rows", async () => {
-    const r = await asWindsor(`INSERT INTO meta_ads_daily (date, actor_id, ad_id, spend) VALUES ('2026-11-28', '103117851723422', 'w1', '12.5') RETURNING _source`);
-    expect(r.rows[0]._source).toBe("windsor");
-    await expect(asWindsor(`UPDATE meta_ads_daily SET spend = 1 WHERE ad_id = 'nope'`)).resolves.toBeTruthy();
-  });
-
-  it("can't delete, create tables, or touch Hermosa OS data and functions", async () => {
-    await expect(asWindsor("DELETE FROM meta_ads_daily")).rejects.toThrow(/permission denied/);
-    await expect(asWindsor("CREATE TABLE ads_feed.x (a int)")).rejects.toThrow(/permission denied/);
-    await expect(asWindsor("SELECT * FROM public.app_users")).rejects.toThrow(/permission denied/);
-    await expect(asWindsor("SELECT * FROM public.service_logs")).rejects.toThrow(/permission denied/);
-    await expect(asWindsor("SELECT public.ads_feed_rows(NULL)")).rejects.toThrow(/permission denied/);
-    const { rows } = await db.sql(`SELECT count(*)::int n FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
-      WHERE p.prosecdef AND has_schema_privilege('windsor_writer', n.oid, 'USAGE') AND has_function_privilege('windsor_writer', p.oid, 'EXECUTE')`);
-    expect(rows[0].n).toBe(0);
-    const role = (await db.sql("SELECT rolsuper, rolcreaterole, rolcreatedb, rolbypassrls, rolinherit, rolpassword IS NULL nopw FROM pg_authid WHERE rolname = 'windsor_writer'")).rows[0];
-    expect(role).toEqual({ rolsuper: false, rolcreaterole: false, rolcreatedb: false, rolbypassrls: false, rolinherit: false, nopw: true });
+describe("Windsor login (removed in update-0128)", () => {
+  it("the old windsor_writer login is gone or can't sign in, and can't touch the feed", async () => {
+    const role = (await db.sql("SELECT rolcanlogin FROM pg_roles WHERE rolname = 'windsor_writer'")).rows[0];
+    if (role) {
+      expect(role.rolcanlogin).toBe(false);
+      const { rows } = await db.sql("SELECT has_table_privilege('windsor_writer', 'ads_feed.meta_ads_daily', 'INSERT') i, has_schema_privilege('windsor_writer', 'ads_feed', 'USAGE') u");
+      expect(rows[0]).toEqual({ i: false, u: false });
+    }
+    const pol = await db.sql("SELECT 1 FROM pg_policies WHERE schemaname = 'ads_feed' AND policyname = 'meta_ads_daily_windsor'");
+    expect(pol.rowCount).toBe(0);
   });
 });

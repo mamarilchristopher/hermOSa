@@ -23,7 +23,9 @@ import { runningNow } from "@/lib/adsNow";
 import { RunningNow } from "./RunningNow";
 import ACC from "@/data/adAccounts.json";
 import { chunks, every } from "../load";
-import { saveSources, saveSpend, syncRevenueNow } from "./actions";
+import { saveSources, saveSpend, syncRevenueNow, windsorRebuild, windsorReplace, windsorSyncNow } from "./actions";
+import { WindsorPanel, type Compare, type SyncStatus } from "./WindsorPanel";
+import { windsorConfig } from "@/lib/windsor";
 import { PulseExport, type PulseStatus } from "./PulseExport";
 import { exportConfig } from "@/lib/revenueExport";
 import { IconTrophy } from "@/components/Icons";
@@ -34,7 +36,7 @@ const MGMT = ["OWNER", "FINANCE", "AUDITOR", "MANAGER"];
 const peso = (pesos: number) => `₱${pesos.toLocaleString("en-US")}`;
 
 /** Business › Ads (update-0096, CHRIS Nov 27): what Meta ads cost against what each branch sold, and where sales came from. */
-export default async function Ads({ searchParams }: { searchParams: Promise<{ p?: string; ok?: string; err?: string; pok?: string; perr?: string }> }) {
+export default async function Ads({ searchParams }: { searchParams: Promise<{ p?: string; ok?: string; err?: string; pok?: string; perr?: string; wok?: string; werr?: string }> }) {
   const { supabase, access, branches } = await requireAccess();
   if (!access.grants.some((g) => MGMT.includes(g.role))) redirect("/me");
   preloadTopBar(access); // speed: the menu loads alongside this page's data
@@ -42,6 +44,17 @@ export default async function Ads({ searchParams }: { searchParams: Promise<{ p?
   const owner = can(access, ["OWNER"], null);
   // v1.15.0: owners see the Eustaril Pulse export card (status loads alongside the page's data).
   const pulseP = owner ? startNow(Promise.resolve(supabase.rpc("revenue_export_status")).then(({ data, error }) => (error ? null : (data as PulseStatus)))) : null;
+  // v1.16.0: live Windsor feed status (owners + GM); owners also get the old vs new check while a rebuild waits.
+  const windsorP = ownerGm ? startNow((async () => {
+    const { data, error } = await supabase.rpc("ads_sync_status");
+    const status = error || !data?.ok ? null : (data as SyncStatus);
+    let compare: Compare = null;
+    if (owner && status?.pending_rebuild) {
+      const c = await supabase.rpc("ads_rebuild_compare", { p_run: status.pending_rebuild });
+      compare = c.error || !c.data?.ok ? null : (c.data as Compare);
+    }
+    return { status, compare };
+  })()) : null;
   const sp = await searchParams;
   const today = manilaToday();
   const thisMonth = today.slice(0, 7);
@@ -69,6 +82,8 @@ export default async function Ads({ searchParams }: { searchParams: Promise<{ p?
   const months = spendMonths(rows);
   const opts = periodOptions(months, thisMonth);
   const period = opts.find((o) => o.key === sp.p) ?? opts[0];
+  const windsor = windsorP ? await windsorP : null;
+  const windsorLive = !!windsor?.status?.live_from; // live Windsor feed: monthly spend can't be typed any more
   if (!period) {
     return (<><TopBar access={access} /><main className="business"><div className="biz-head"><h1>Ads</h1></div><div className="notice info">No ad spend saved yet.</div></main></>);
   }
@@ -337,7 +352,12 @@ export default async function Ads({ searchParams }: { searchParams: Promise<{ p?
           </div>
         </div>
 
-        {ownerGm && (
+        {ownerGm && windsor && (
+          <WindsorPanel {...windsor} keyReady={windsorConfig().ready} owner={owner} period={period.key} ok={sp.wok} err={sp.werr}
+            syncNow={windsorSyncNow} rebuild={windsorRebuild} replace={windsorReplace} />
+        )}
+
+        {ownerGm && !windsorLive && (
           <AddPanel id="spend" title="Add or correct monthly ad spend" hint="Owners and the GM">
             <form action={saveSpend} className="ads-tag">
               <input type="hidden" name="period" value={period.key} />

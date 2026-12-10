@@ -4,6 +4,9 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { parseSourceLines, parseSpendLines, SOURCES, type Source } from "@/lib/ads";
 import { writeRevenue } from "@/lib/revenueExport";
+import { HISTORY_FROM, syncRange } from "@/lib/windsor";
+import { manilaToday } from "@/lib/dates";
+import { addDays } from "@/lib/insights";
 
 const back = (period: string, q: Record<string, string>) => {
   const p = new URLSearchParams({ ...(period ? { p: period } : {}), ...q });
@@ -43,7 +46,7 @@ export async function saveSpend(fd: FormData) {
   if (!rows.length) redirect(to({ err: "Paste at least one line." }));
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("save_ad_spend", { p_rows: rows });
-  if (error || !data?.ok) redirect(to({ err: error?.code === "PGRST202" ? NEEDS_SQL : data?.error === "FORBIDDEN" ? "Only owners and the GM can add ad spend." : "Could not save. Check the lines and try again." }));
+  if (error || !data?.ok) redirect(to({ err: error?.code === "PGRST202" ? NEEDS_SQL : data?.error === "FORBIDDEN" ? "Only owners and the GM can add ad spend." : data?.error === "LIVE_FEED" ? "Ad spend now comes from Windsor every 3 hours, so typing is off." : "Could not save. Check the lines and try again." }));
   revalidatePath("/business/ads");
   redirect(to({ ok: `${data.saved} line${data.saved === 1 ? "" : "s"} of ad spend saved` }));
 }
@@ -59,4 +62,49 @@ export async function syncRevenueNow(fd: FormData) {
   await supabase.rpc("revenue_export_report", { p_run: data.run, p_ok: result.ok, p_rows: result.ok ? result.rows : 0, p_note: result.ok ? null : result.error, p_secret: null });
   revalidatePath("/business/ads");
   redirect(to(result.ok ? { pok: `Sheet updated: ${result.rows.toLocaleString("en-US")} rows, up to ${data.through}` } : { perr: result.error }));
+}
+
+// update-0128 (v1.16.0): live Windsor ad spend. Owners pull under their own sign-in (no shared secret needed).
+const NEEDS_0128 = "The owner needs to run update-0128 in Supabase first.";
+const toWindsor = (period: string, q: Record<string, string>) => back(period, q).replace("#sources", "#windsor");
+const startErr = (code?: string, e?: string) =>
+  code === "PGRST202" ? NEEDS_0128 : e === "FORBIDDEN" ? "Only owners can pull from Windsor." : e === "NOT_LIVE" ? "Rebuild and Replace first; Sync now works once the numbers are live." : "Could not start. Try again.";
+
+async function pull(kind: "MANUAL" | "REBUILD", fd: FormData) {
+  const period = periodOf(fd);
+  const today = manilaToday();
+  const from = kind === "MANUAL" ? addDays(today, -10) : HISTORY_FROM;
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("ads_sync_start", { p_kind: kind, p_from: from, p_to: today });
+  if (error || !data?.ok) redirect(toWindsor(period, { werr: startErr(error?.code, data?.error) }));
+  const result = await syncRange({ rpc: (fn, args) => supabase.rpc(fn, args), run: data.run, from, to: today, secret: null });
+  revalidatePath("/business/ads");
+  revalidatePath("/business/ads/advisor");
+  const n = result.ok ? result.rows.toLocaleString("en-US") : "";
+  redirect(toWindsor(period, result.ok
+    ? { wok: kind === "MANUAL" ? `Pulled ${n} ad-days (last 10 days).` : `Pulled ${n} ad-days from Windsor. Check the table, then Replace.` }
+    : { werr: result.error }));
+}
+
+/** Owners: pull the last 10 days from Windsor now (only once the feed is live). */
+export async function windsorSyncNow(fd: FormData) { await pull("MANUAL", fd); }
+
+/** Owners: re-pull Jan 2025 to today into the holding table, for the old vs new check. Nothing in the app changes yet. */
+export async function windsorRebuild(fd: FormData) { await pull("REBUILD", fd); }
+
+/** Owners: swap in the checked Windsor numbers (backup kept), rebuild monthly totals, switch typing off. */
+export async function windsorReplace(fd: FormData) {
+  const period = periodOf(fd);
+  const run = String(fd.get("run") ?? "");
+  if (!/^[0-9a-f-]{36}$/i.test(run)) redirect(toWindsor(period, { werr: "Rebuild from Windsor first." }));
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("ads_rebuild_replace", { p_run: run });
+  if (error || !data?.ok) {
+    const e = data?.error;
+    redirect(toWindsor(period, { werr: error?.code === "PGRST202" ? NEEDS_0128 : e === "FORBIDDEN" ? "Only owners can replace the numbers."
+      : e === "ALREADY_REPLACED" ? "Already replaced." : e === "RUN_NOT_OK" || e === "EMPTY" ? "That pull didn't finish. Rebuild from Windsor again." : "Could not replace. Nothing changed; try again." }));
+  }
+  revalidatePath("/business/ads");
+  revalidatePath("/business/ads/advisor");
+  redirect(toWindsor(period, { wok: `Replaced: ${Number(data.rows).toLocaleString("en-US")} ad-days and ${data.monthly} monthly lines now come from Windsor.` }));
 }

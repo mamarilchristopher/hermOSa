@@ -256,10 +256,10 @@ export default async function AdAdvisor() {
       <main className="business ads advisor adv2">
         <div className="biz-head">
           <h1>Ad advisor</h1>
-          <span className={`adv-fresh2 ${stale ? "warn" : ""}`} title={feed.source === "seed" || !feed.source ? "Starting figures; the daily update starts once the Windsor export is set up (on your To-Do)." : "Updates every day from Meta."}>
+          <span className={`adv-fresh2 ${stale ? "warn" : ""}`} title={feed.source === "seed" || !feed.source ? "Starting figures; the daily update starts once the Windsor export is set up (on your To-Do)." : feed.source === "windsor_api" ? "Pulled from Windsor every 3 hours." : "Updates every day from Meta."}>
             {res.lastDate ? <>Meta data to <b>{fmtDay(res.lastDate)}</b></> : "No Meta data yet"}
             {loaded ? <> · loaded {loaded}</> : null}
-            {feed.source === "seed" || !feed.source ? " · starting figures" : stale ? ` · ${res.staleDays} days late` : " · daily"}
+            {feed.source === "seed" || !feed.source ? " · starting figures" : stale ? ` · ${res.staleDays} days late` : feed.source === "windsor_api" ? " · every 3 h" : " · daily"}
             {live.ok && checkedAt ? <> · settings checked live {checkedAt}</> : null}
           </span>
         </div>
@@ -312,7 +312,7 @@ export default async function AdAdvisor() {
           ) : live.on ? (
             <p className="adv-checked warn"><IconWarning size={16} /> Meta didn&apos;t answer just now{live.error ? ` (${live.error})` : ""}, so these cards use Meta data to {res.lastDate ? fmtDay(res.lastDate) : "the last load"}. Refresh to try again.</p>
           ) : oldData ? (
-            <p className="adv-checked warn"><IconWarning size={16} /> These cards use Meta data to {res.lastDate ? fmtDay(res.lastDate) : "the last load"}. Anything changed in Meta after that still shows here until the daily Meta feed is on (owner&apos;s To-Do). Tick Done on what you&apos;ve already fixed.</p>
+            <p className="adv-checked warn"><IconWarning size={16} /> These cards use Meta data to {res.lastDate ? fmtDay(res.lastDate) : "the last load"}. Anything changed in Meta after that still shows here until the live Windsor feed is on (Business › Ads). Tick Done on what you&apos;ve already fixed.</p>
           ) : (
             <p className="adv-checked"><IconCheckCircle size={16} /> Rebuilt from Meta data to {res.lastDate ? fmtDay(res.lastDate) : "the last load"}. A card drops off once the daily data shows the change.</p>
           )}
