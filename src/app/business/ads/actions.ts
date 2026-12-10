@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { parseSourceLines, parseSpendLines, SOURCES, type Source } from "@/lib/ads";
+import { writeRevenue } from "@/lib/revenueExport";
 
 const back = (period: string, q: Record<string, string>) => {
   const p = new URLSearchParams({ ...(period ? { p: period } : {}), ...q });
@@ -45,4 +46,17 @@ export async function saveSpend(fd: FormData) {
   if (error || !data?.ok) redirect(to({ err: error?.code === "PGRST202" ? NEEDS_SQL : data?.error === "FORBIDDEN" ? "Only owners and the GM can add ad spend." : "Could not save. Check the lines and try again." }));
   revalidatePath("/business/ads");
   redirect(to({ ok: `${data.saved} line${data.saved === 1 ? "" : "s"} of ad spend saved` }));
+}
+
+/** update-0127 (v1.15.0): owners rebuild the Eustaril Pulse Sheet tab now (rows up to today, read under their own sign-in). */
+export async function syncRevenueNow(fd: FormData) {
+  const period = periodOf(fd);
+  const to = (q: Record<string, string>) => back(period, q).replace("#sources", "#pulse");
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("revenue_export_rows");
+  if (error || !data?.ok) redirect(to({ perr: error?.code === "PGRST202" ? "The owner needs to run update-0127 in Supabase first." : data?.error === "FORBIDDEN" ? "Only owners can sync the Sheet." : "Could not read the sales. Try again." }));
+  const result = await writeRevenue(data.rows);
+  await supabase.rpc("revenue_export_report", { p_run: data.run, p_ok: result.ok, p_rows: result.ok ? result.rows : 0, p_note: result.ok ? null : result.error, p_secret: null });
+  revalidatePath("/business/ads");
+  redirect(to(result.ok ? { pok: `Sheet updated: ${result.rows.toLocaleString("en-US")} rows, up to ${data.through}` } : { perr: result.error }));
 }

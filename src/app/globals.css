@@ -2123,6 +2123,24 @@ a.hb-row-main:hover strong { text-decoration: underline; }
 .ads-creatives .worst .tag, .ads-creatives .worst b { color: var(--bad); }
 .ads-creatives .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
 .ads-foot { margin-top: 8px; }
+
+/* v1.15.0: Business › Ads, Eustaril Pulse export card (owners). */
+.pulse-export { margin-top: 16px; }
+.pulse-head { display: flex; gap: 12px; align-items: flex-start; }
+.pulse-head h2 { margin: 0 0 2px; }
+.pulse-icon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--gold-soft); color: var(--brown-dark); font-size: 1.3rem; }
+.pulse-facts { display: grid; grid-template-columns: max-content 1fr; gap: 8px 16px; margin: 14px 0; }
+.pulse-facts dt { font-weight: 700; color: var(--muted); font-size: 0.85rem; padding-top: 2px; }
+.pulse-facts dd { margin: 0; overflow-wrap: anywhere; }
+.pulse-good { color: var(--good); font-weight: 700; }
+.pulse-bad { color: var(--bad); font-weight: 700; }
+.pulse-email { font-size: 0.82rem; background: var(--pearl); padding: 2px 6px; border-radius: 6px; }
+.pulse-sync { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+@media (max-width: 640px) {
+  .pulse-facts { grid-template-columns: 1fr; gap: 2px; }
+  .pulse-facts dd { margin-bottom: 8px; }
+  .pulse-sync button { width: 100%; }
+}
 @media (max-width: 700px) {
   .ads-src { grid-template-columns: minmax(0, 1fr); }
   .ads-table th, .ads-table td { padding: 6px 5px; }
