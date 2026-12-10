@@ -23,7 +23,9 @@ import { runningNow } from "@/lib/adsNow";
 import { RunningNow } from "./RunningNow";
 import ACC from "@/data/adAccounts.json";
 import { chunks, every } from "../load";
-import { saveSources, saveSpend } from "./actions";
+import { saveSources, saveSpend, syncRevenueNow } from "./actions";
+import { PulseExport, type PulseStatus } from "./PulseExport";
+import { exportConfig } from "@/lib/revenueExport";
 import { IconTrophy } from "@/components/Icons";
 import { withoutMeds, type SvcLite } from "@/lib/meds";
 
@@ -32,11 +34,14 @@ const MGMT = ["OWNER", "FINANCE", "AUDITOR", "MANAGER"];
 const peso = (pesos: number) => `₱${pesos.toLocaleString("en-US")}`;
 
 /** Business › Ads (update-0096, CHRIS Nov 27): what Meta ads cost against what each branch sold, and where sales came from. */
-export default async function Ads({ searchParams }: { searchParams: Promise<{ p?: string; ok?: string; err?: string }> }) {
+export default async function Ads({ searchParams }: { searchParams: Promise<{ p?: string; ok?: string; err?: string; pok?: string; perr?: string }> }) {
   const { supabase, access, branches } = await requireAccess();
   if (!access.grants.some((g) => MGMT.includes(g.role))) redirect("/me");
   preloadTopBar(access); // speed: the menu loads alongside this page's data
   const ownerGm = can(access, ["OWNER"], null) || can(access, ["MANAGER"], null);
+  const owner = can(access, ["OWNER"], null);
+  // v1.15.0: owners see the Eustaril Pulse export card (status loads alongside the page's data).
+  const pulseP = owner ? startNow(Promise.resolve(supabase.rpc("revenue_export_status")).then(({ data, error }) => (error ? null : (data as PulseStatus)))) : null;
   const sp = await searchParams;
   const today = manilaToday();
   const thisMonth = today.slice(0, 7);
@@ -344,6 +349,10 @@ export default async function Ads({ searchParams }: { searchParams: Promise<{ p?
               <button type="submit">Save ad spend</button>
             </form>
           </AddPanel>
+        )}
+
+        {owner && pulseP && (
+          <PulseExport cfg={exportConfig()} status={await pulseP} period={period.key} ok={sp.pok} err={sp.perr} action={syncRevenueNow} />
         )}
 
         <p className="small muted ads-foot">* = amount spent with 12% VAT. Recommended budgets are before VAT. Full analysis: <a href="https://claude.ai/artifact/NBhJKh5fqUpE7SG6pVQsTD" target="_blank" rel="noreferrer">Meta ads ROAS check</a>.</p>
