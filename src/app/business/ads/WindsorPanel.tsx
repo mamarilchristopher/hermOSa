@@ -1,6 +1,7 @@
 // v1.16.0 (update-0128, CHRIS Dec 11 2026): ad spend comes only from live Windsor data. Owners and the GM see whether the
 // feed is live and when it last pulled; owners can Sync now, Rebuild from Windsor (Jan 2025 to today into a holding table),
 // check the app's monthly totals against Windsor's, and Replace.
+import { Fragment } from "react";
 import { IconRepeat } from "@/components/Icons";
 
 export type SyncRun = { id: string; kind: "SCHEDULED" | "MANUAL" | "REBUILD"; from: string; to: string; started_at: string; finished_at: string | null; ok: boolean | null; rows: number | null; note: string | null; replaced_at: string | null };
@@ -87,12 +88,19 @@ export function WindsorPanel({ status, compare, keyReady, owner, period, ok, err
                 {list.map(([m, t]) => {
                   const d = t.neu - t.old, off = Math.abs(d) >= 100;
                   return (
-                    <tr key={m} className={off ? "off" : ""}>
-                      <td>{monthLabel(m)}</td>
-                      <td>{vat(t.old)}</td>
-                      <td>{vat(t.neu)}</td>
-                      <td>{off ? <><b>{vatDiff(d)}</b><div className="small muted">{t.parts.filter((p) => Math.abs(p.neu - p.old) >= 100).map((p) => `${SHORT[p.branch] ?? p.branch} ${vatDiff(p.neu - p.old)}`).join(" · ")}</div></> : <span className="muted">same</span>}</td>
-                    </tr>
+                    <Fragment key={m}>
+                      <tr className={off ? "off" : ""}>
+                        <td>{monthLabel(m)}</td>
+                        <td>{vat(t.old)}</td>
+                        <td>{vat(t.neu)}</td>
+                        <td>{off ? <b>{vatDiff(d)}</b> : <span className="muted">same</span>}</td>
+                      </tr>
+                      {off && (
+                        <tr className="off parts">
+                          <td colSpan={4} className="small muted">{t.parts.filter((p) => Math.abs(p.neu - p.old) >= 100).map((p) => `${SHORT[p.branch] ?? p.branch} ${vatDiff(p.neu - p.old)}`).join(" · ")}</td>
+                        </tr>
+                      )}
+                    </Fragment>
                   );
                 })}
               </tbody>
@@ -117,7 +125,7 @@ export function WindsorPanel({ status, compare, keyReady, owner, period, ok, err
           )}
           <form action={rebuild}>
             <input type="hidden" name="period" value={period} />
-            <button type="submit" className={live ? "secondary" : ""} disabled={!keyReady}>Rebuild from Windsor</button>
+            <button type="submit" className={live || compare?.ok ? "secondary" : ""} disabled={!keyReady}>Rebuild from Windsor</button>
           </form>
           <span className="small muted">{!keyReady ? "Waiting for the Windsor key in Cloudflare." : live ? "Sync now pulls the last 10 days. Rebuild re-pulls Jan 2025 to today for a new check." : "Pulls Jan 2025 to today (about a minute). Nothing changes until you press Replace."}</span>
         </div>

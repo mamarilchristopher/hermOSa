@@ -2141,8 +2141,10 @@ a.hb-row-main:hover strong { text-decoration: underline; }
 .windsor-check { border-top: 1px solid var(--line); padding-top: 12px; margin-top: 4px; }
 .windsor-check h3 { margin: 0 0 4px; }
 .windsor-check h3 small { font-weight: 500; color: var(--muted); font-size: 0.78rem; }
+.windsor-table { width: auto; min-width: min(100%, 680px); }
 .windsor-table td:not(:first-child), .windsor-table th:not(:first-child) { text-align: right; white-space: nowrap; }
-.windsor-table td .small { white-space: normal; }
+.windsor-table tr.parts td { text-align: left; white-space: normal; padding-top: 0; border-top: 0; }
+.windsor-table tr.off:not(.parts) td { border-bottom: 0; }
 .windsor-table tr.off td { background: var(--warn-bg); }
 .windsor-check .pulse-sync { margin-top: 12px; }
 .windsor-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; border-top: 1px solid var(--line); padding-top: 12px; margin-top: 12px; }
