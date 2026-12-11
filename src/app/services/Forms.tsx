@@ -213,7 +213,10 @@ export function EntryForm({ branch, date, today, services, employees, noCommissi
     setSession("1"); setAmount("0");
   }
   // Lead with "Assisted by: None" is saved as Solo; the 60/40 split applies only once an assistant is chosen (CHRIS Nov 26).
-  const effType: CommissionType = person?.eligible === false ? "NONCOMMI" : partner ? "LEAD" : "SOLO";
+  // v1.17.1 (CHRIS Dec 11): someone not on commission can still be assisted. With an assistant it is saved as Lead +
+  // assist: the lead (not on commission) gets nothing and a commissioned assistant still gets the 40% assist share.
+  // Alone, it stays "no commission" (₱0) with Assisted by left empty.
+  const effType: CommissionType = partner ? "LEAD" : person?.eligible === false ? "NONCOMMI" : "SOLO";
   // CHRIS Dec 4 (update-0119): a down payment entry itself earns no commission (the client is only reserved).
   const svcDp = isDpService(svc?.name);
   // update-0123 (CHRIS Dec 7): the client's unused down payment(s) come off this bill, whatever service they have now.
@@ -278,7 +281,7 @@ export function EntryForm({ branch, date, today, services, employees, noCommissi
     : photos.count("WAIVER") < 2 ? "Add both pages of the signed waiver." : null;
   // update-0054: owners and the GM may save without photos; the lead and assist are then asked to add them.
   const missing = photosOptional ? null : missingPhotos;
-  const needsPartner = paid && !!person && person.eligible !== false;
+  const needsPartner = paid && !!person;
   // update-0097 (CHRIS Nov 27): staff rotate, so for today the lists follow where people timed in. Timed in here first;
   // not timed in yet next; timed in at another branch only for owners and the GM (staff can't pick them).
   const isToday = day === (today ?? date);
@@ -683,7 +686,7 @@ export function EntryForm({ branch, date, today, services, employees, noCommissi
       {!fullyPaid && <ProofGroup api={proofs} />}
       <div className="entry-grid">
         <label className={needsPartner ? "" : "span2"}>{!paid ? "Handled by" : "Done by"}
-          <select name="employee" required value={who} onChange={(e) => { setWho(e.target.value); if (e.target.value === partner || employees.find((x) => x.id === e.target.value)?.eligible === false) setPartner(""); }}>{people}</select>
+          <select name="employee" required value={who} onChange={(e) => { setWho(e.target.value); if (e.target.value === partner) setPartner(""); }}>{people}</select>
         </label>
         {needsPartner && (
           <label><span>Assisted by <span className="muted">(optional)</span></span>
@@ -705,11 +708,11 @@ export function EntryForm({ branch, date, today, services, employees, noCommissi
               {extraTotal > 0 && <span className="muted">{svc?.name ?? "service"} {centsToPhp(mainTotal)} + add-on{extraRows.length > 1 ? "s" : ""} {centsToPhp(extraTotal)}</span>}
               {effType === "SOLO" && <span className="muted">all to the performer (no assistant)</span>}
               {needsPartner && effType !== "SOLO" && shown.lead > 0 && shown.assist === 0 && <span className="muted">lead {centsToPhp(shown.lead)}</span>}
-              {needsPartner && effType !== "SOLO" && shown.lead === 0 && shown.assist > 0 && <span className="muted">assist {centsToPhp(shown.assist)}</span>}
+              {needsPartner && effType !== "SOLO" && shown.lead === 0 && shown.assist > 0 && <span className="muted">assist {centsToPhp(shown.assist)}{person?.eligible === false ? " (Done by is not on commission)" : ""}</span>}
               {needsPartner && effType !== "SOLO" && shown.lead > 0 && shown.assist > 0 && <span className="muted">lead {centsToPhp(p.lead)} · assist {centsToPhp(p.assist)}</span>}
             </>
           ) : (
-            <span className="muted">{backjob ? (cents > 0 ? `Backjob ${centsToPhp(cents)}: no commission` : "Backjob: no commission") : !paid ? "Unpaid visit: no commission" : svcDp ? "Down payment: no commission. When the client comes back it comes off their bill, and the service earns its full commission." : effType === "NONCOMMI" ? "" : cents > 0 ? "" : "Enter the amount paid to see the commission"}</span>
+            <span className="muted">{backjob ? (cents > 0 ? `Backjob ${centsToPhp(cents)}: no commission` : "Backjob: no commission") : !paid ? "Unpaid visit: no commission" : svcDp ? "Down payment: no commission. When the client comes back it comes off their bill, and the service earns its full commission." : person?.eligible === false ? "Commission ₱0: Done by is not on commission" : cents > 0 ? "" : "Enter the amount paid to see the commission"}</span>
           )}
         </div>
         <button type="submit" disabled={pending || photos.uploading || proofs.uploading || !!missing || dpBlocked} title={missing ?? undefined}>
