@@ -1,4 +1,6 @@
 import { sortBranchDays } from "@/lib/insights";
+// v1.19.1 (CHRIS Dec 12): short branch names on the overdue sign-off chips only, in branch order.
+const CHIP_LABEL: Record<string, string> = { QC_MAIN: "Main", FAIRVIEW: "FV", STA_MARIA: "SMB", MARIKINA: "MK" };
 import Link from "next/link";
 import { cache } from "react";
 import type { Access } from "@/lib/access";
@@ -128,7 +130,7 @@ export async function TopBar({ access, viewing }: { access: Access; viewing?: { 
           <strong>Commission sign-off overdue:</strong>
           {overdue.slice(0, 6).map((o) => (
             <Link key={`${o.code}-${o.date}`} href={`/services/overdue?date=${o.date}&branch=${o.code}`}>
-              {o.name.replace(/ \(.*\)$/, "")}, {o.date.slice(5).replace("-", "/")} ({o.pending})
+              {CHIP_LABEL[o.code] ?? o.name.replace(/ \(.*\)$/, "")}, {o.date.slice(5).replace("-", "/")} ({o.pending})
             </Link>
           ))}
           {overdue.length > 6 && <Link href="/services/overdue">+{overdue.length - 6} more days</Link>}
