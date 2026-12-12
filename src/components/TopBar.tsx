@@ -1,3 +1,4 @@
+import { sortBranchDays } from "@/lib/insights";
 import Link from "next/link";
 import { cache } from "react";
 import type { Access } from "@/lib/access";
@@ -68,7 +69,7 @@ export async function TopBar({ access, viewing }: { access: Access; viewing?: { 
   // CHRIS Nov 26: View as lists people by seniority (General Manager first, CSRs last), then by name.
   const viewList = byRankThenName(Array.isArray(viewPeople) ? (viewPeople as { id: string; name: string; position: string | null }[]) : [],
     (p) => staffRank([], p.position), (p) => p.name);
-  const overdue = (Array.isArray(overdueData) ? overdueData : []) as { code: string; name: string; date: string; pending: number }[];
+  const overdue = sortBranchDays((Array.isArray(overdueData) ? overdueData : []) as { code: string; name: string; date: string; pending: number }[]);
   // Menu (v0.48 hubs; moved to lib/hubs so View as can show someone else's menu, CHRIS Nov 26). Role checks use only
   // grants that are in effect (owner-level roles need 2-step sign-in), as before.
   const live = access.grants.filter((g) => can(access, [g.role], g.branch_id));
