@@ -13,7 +13,8 @@ let ana: string;
 const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Manila" }).format(new Date());
 type Part = { service_id: string; code: string; name: string; sessions: number; commission_cents: number; weeks: number[]; glow: string };
 const promos = async () => (await db.sql("SELECT id, title, price_cents::int AS price, sessions, parts, pay_service_id, state, pay_options FROM public.promos WHERE title LIKE 'Glow Up Year: %' ORDER BY title")).rows;
-const setup = async (apply: boolean) => (await db.sql("SELECT * FROM private.glow_up_setup_0130($1)", [apply])).rows;
+// The latest plan file (update-0133, Dec 13: free facials 4 / 6 / 12) is what the app's GLOW_PLANS match.
+const setup = async (apply: boolean) => (await db.sql("SELECT * FROM private.glow_up_setup_0133($1)", [apply])).rows;
 
 beforeAll(async () => {
   db = await TestDb.create();
@@ -48,7 +49,7 @@ describe("Glow Up Year plans (update-0130)", () => {
       expect(p.sessions).toBe(plan.parts.reduce((s, x) => s + x.sessions, 0));
     }
     // The "already run?" line at the top of the file says so now.
-    const check = /--\s+(SELECT CASE WHEN to_regprocedure\('private\.glow_up_setup_0130.*)$/m.exec(readFileSync("supabase/migrations/20261212000130_glow_up_year.sql", "utf8"))![1];
+    const check = /--\s+(SELECT CASE WHEN to_regprocedure\('private\.glow_up_setup_0133.*)$/m.exec(readFileSync("supabase/migrations/20261213000133_glow_up_year_plans.sql", "utf8"))![1];
     expect((await db.sql(check)).rows[0].result).toMatch(/^ALREADY RUN/);
   });
 
@@ -74,7 +75,20 @@ describe("Glow Up Year plans (update-0130)", () => {
     const rows = await setup(true);
     expect(rows.some((r) => /ADDED/.test(r.result))).toBe(false);
     expect((await db.sql("SELECT count(*)::int n FROM public.services")).rows[0].n).toBe(before);
-    await expect(db.as(staff, "aal1", "SELECT * FROM private.glow_up_setup_0130(true)")).rejects.toThrow();
+    await expect(db.as(staff, "aal1", "SELECT * FROM private.glow_up_setup_0133(true)")).rejects.toThrow();
+  });
+
+  it("live order: update-0130 ran first, then update-0133 changes the same 9 programs (Dec 13 free facials 4 / 6 / 12)", async () => {
+    await db.sql("SELECT * FROM private.glow_up_setup_0130(true)");
+    const before = await promos();
+    expect(before).toHaveLength(GLOW_PLANS.length);
+    await setup(true);
+    const after = await promos();
+    expect(after.map((x) => x.id).sort()).toEqual(before.map((x) => x.id).sort());
+    for (const plan of GLOW_PLANS) {
+      const p = after.find((x) => x.title === `Glow Up Year: ${plan.track} ${plan.tier}`)!;
+      expect(p.parts.find((x: Part) => x.code === "SIG").sessions).toBe(plan.parts.find((x) => x.code === "SIG")!.sessions);
+    }
   });
 
   it("the undo file (Library, not a migration) ends the plans and keeps the client's sessions", async () => {

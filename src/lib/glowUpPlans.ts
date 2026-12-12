@@ -71,19 +71,15 @@ export const GLOW_PLANS: GlowPlan[] = [
    {
     "code": "SIG",
     "name": "FREE Signature Facial",
-    "sessions": 8,
+    "sessions": 4,
     "commission": 3846,
     "unit": 0,
     "base": "Signature facial",
     "weeks": [
-     5,
-     13,
-     17,
-     29,
-     33,
-     37,
-     41,
-     51
+     8,
+     18,
+     34,
+     42
     ]
    },
    {
@@ -189,15 +185,15 @@ export const GLOW_PLANS: GlowPlan[] = [
    {
     "code": "SIG",
     "name": "FREE Signature Facial",
-    "sessions": 4,
+    "sessions": 6,
     "commission": 3846,
     "unit": 0,
     "base": "Signature facial",
     "weeks": [
      5,
-     13,
-     37,
-     41
+     14,
+     36,
+     40
     ]
    },
    {
@@ -303,15 +299,16 @@ export const GLOW_PLANS: GlowPlan[] = [
    {
     "code": "SIG",
     "name": "FREE Signature Facial",
-    "sessions": 4,
+    "sessions": 12,
     "commission": 3846,
     "unit": 0,
     "base": "Signature facial",
     "weeks": [
-     5,
-     13,
-     33,
-     37
+     4,
+     8,
+     12,
+     32,
+     36
     ]
    },
    {
@@ -386,23 +383,15 @@ export const GLOW_PLANS: GlowPlan[] = [
    {
     "code": "SIG",
     "name": "FREE Signature Facial",
-    "sessions": 12,
+    "sessions": 4,
     "commission": 3846,
     "unit": 0,
     "base": "Signature facial",
     "weeks": [
-     2,
      8,
-     11,
-     17,
      20,
-     26,
-     29,
      34,
-     37,
-     43,
-     46,
-     52
+     46
     ]
    },
    {
@@ -494,22 +483,17 @@ export const GLOW_PLANS: GlowPlan[] = [
    {
     "code": "SIG",
     "name": "FREE Signature Facial",
-    "sessions": 11,
+    "sessions": 6,
     "commission": 3846,
     "unit": 0,
     "base": "Signature facial",
     "weeks": [
-     1,
      5,
-     13,
-     17,
-     25,
-     29,
-     33,
-     37,
-     41,
-     45,
-     50
+     14,
+     24,
+     30,
+     40,
+     49
     ]
    },
    {
@@ -609,22 +593,23 @@ export const GLOW_PLANS: GlowPlan[] = [
    {
     "code": "SIG",
     "name": "FREE Signature Facial",
-    "sessions": 11,
+    "sessions": 12,
     "commission": 3846,
     "unit": 0,
     "base": "Signature facial",
     "weeks": [
-     1,
-     5,
-     13,
-     17,
-     25,
-     29,
-     33,
-     37,
-     41,
-     45,
-     50
+     2,
+     8,
+     12,
+     16,
+     24,
+     28,
+     32,
+     36,
+     40,
+     44,
+     48,
+     51
     ]
    },
    {
@@ -729,23 +714,15 @@ export const GLOW_PLANS: GlowPlan[] = [
    {
     "code": "SIG",
     "name": "FREE Signature Facial",
-    "sessions": 12,
+    "sessions": 4,
     "commission": 3846,
     "unit": 0,
     "base": "Signature facial",
     "weeks": [
-     2,
-     7,
-     11,
-     15,
+     8,
      20,
-     24,
-     28,
-     33,
-     37,
-     41,
-     46,
-     50
+     34,
+     46
     ]
    },
    {
@@ -865,23 +842,17 @@ export const GLOW_PLANS: GlowPlan[] = [
    {
     "code": "SIG",
     "name": "FREE Signature Facial",
-    "sessions": 12,
+    "sessions": 6,
     "commission": 3846,
     "unit": 0,
     "base": "Signature facial",
     "weeks": [
-     2,
-     7,
-     11,
-     15,
-     20,
-     24,
-     28,
-     33,
-     37,
-     41,
-     46,
-     50
+     5,
+     14,
+     23,
+     31,
+     40,
+     49
     ]
    },
    {
@@ -1024,18 +995,18 @@ export const GLOW_PLANS: GlowPlan[] = [
     "unit": 0,
     "base": "Signature facial",
     "weeks": [
-     2,
-     7,
-     11,
-     15,
+     3,
+     8,
+     12,
+     16,
      20,
-     24,
-     28,
-     33,
-     37,
-     41,
+     25,
+     29,
+     34,
+     38,
+     42,
      46,
-     50
+     51
     ]
    },
    {
