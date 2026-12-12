@@ -22,6 +22,8 @@ beforeAll(async () => {
   // update-0084 skips attendance before the in-app time clock started (live: 2026-11-25). These cases use
   // Sep/Oct 2026 days, so the test organization's clock "started" earlier, as it would for a new clinic.
   await db.sql(`UPDATE public.organizations SET payroll_rules = coalesce(payroll_rules, '{}'::jsonb) || '{"attendance_from": "2026-01-01"}'`);
+  // update-0132: payslips only count commissions from payroll_rules.commission_from (live: 2026-12-01); these fixtures use earlier dates.
+  await db.sql(`UPDATE public.organizations SET payroll_rules = coalesce(payroll_rules, '{}'::jsonb) || '{"commission_from": "2026-01-01"}'`);
 }, 60_000);
 afterAll(async () => db?.close());
 
