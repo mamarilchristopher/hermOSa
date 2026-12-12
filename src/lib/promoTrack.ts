@@ -3,8 +3,11 @@
  * and the promo's running profit. Pure functions, shared by the Service log, the tracker and the schedule pages.
  */
 import { promoSchedule, shortName, type PlanStep } from "./promoRules";
+import { glowSchedule, isGlowParts } from "./glowUp";
 
-export type PromoPart = { service_id: string; base_id: string; name: string; sessions: number; unit_cents: number; commission_cents: number };
+export type PromoPart = { service_id: string; base_id: string; name: string; sessions: number; unit_cents: number; commission_cents: number;
+  // v1.18.0 Glow Up Year: the plan key, the part's code and its fixed weeks (week 1 = first visit).
+  glow?: string; code?: string; weeks?: number[] };
 export type PromoOpt = { id: string; title: string; state: "APPROVED" | "ENDED" | "DRAFT"; months: number; price_cents: number; pay_service_id: string | null; parts: PromoPart[];
   // update-0091
   sessions?: number; pay_options?: "FULL" | "INSTALLMENT" | null; max_payments?: number | null };
@@ -35,7 +38,7 @@ export function promoItemLabel(serviceId: string, o: PromoOptions | null | undef
 }
 
 /** The plan for a new client starting today. */
-export const firstPlan = (p: PromoOpt, start: string): PlanStep[] =>
+export const firstPlan = (p: PromoOpt, start: string): PlanStep[] => isGlowParts(p.parts) ? glowSchedule(p.parts, start) :
   promoSchedule(p.parts.map((x) => ({ id: x.service_id, name: x.name, sessions: x.sessions })), start, p.months);
 
 /** Sessions done per item (service id → count). */

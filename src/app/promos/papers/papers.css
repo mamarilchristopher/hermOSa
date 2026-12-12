@@ -1,0 +1,82 @@
+/* Glow Up Year papers (v1.18.0): A4 / A5 sheets that print exactly as shown. Same look as the printed posters. */
+.gy-stage, .gy-stage * { box-sizing: border-box; }
+.gy-stage { display: grid; gap: 18px; justify-items: center; padding: 8px 0 40px; }
+.gy-sheet { background: #fff; color: #3f3027; position: relative; overflow: hidden; box-shadow: 0 6px 24px rgba(60, 40, 20, 0.14); font-family: var(--gy-sans), Montserrat, Arial, sans-serif; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.gy-a4 { width: 210mm; height: 297mm; padding: 11mm 12mm 9mm; display: flex; flex-direction: column; }
+.gy-a5 { width: 210mm; height: 148mm; padding: 8mm 9mm; display: flex; flex-direction: column; }
+.gy-sheet h1, .gy-sheet h2, .gy-sheet p { margin: 0; }
+.gy-bar { position: absolute; left: 0; right: 0; top: 0; height: 2.2mm; background: linear-gradient(90deg, #E6C77F, #C39A4E, #A97E36); }
+.gy-bar.gy-bottom { top: auto; bottom: 0; }
+.gy-hd { display: flex; justify-content: space-between; align-items: flex-start; gap: 6mm; }
+.gy-ey { font-size: 7.5pt; font-weight: 800; letter-spacing: 0.22em; text-transform: uppercase; color: #A97E36; }
+.gy-ey.gy-muted { color: #8C7A66; letter-spacing: 0.1em; }
+.gy-brand h1 { font-family: var(--gy-serif), "EB Garamond", Georgia, serif; font-size: 25pt; font-weight: 600; color: #5A3E2E; line-height: 1.05; margin-top: 1.5mm; }
+.gy-a5 h1 { font-size: 24pt; }
+.gy-brand h1 i { color: #B08A45; }
+.gy-sub { font-size: 9pt; font-weight: 600; color: #6b5848; margin-top: 1mm; }
+.gy-logo { height: 15mm; width: auto; }
+.gy-fields { display: grid; grid-template-columns: 1.4fr 1fr 1fr 1fr; gap: 1.5mm 5mm; margin: 4mm 0 3mm; }
+.gy-fields.gy-two { grid-template-columns: 1fr 1fr; gap: 2.4mm 7mm; margin-top: 5mm; }
+.gy-fields.gy-three { grid-template-columns: 1.5fr 1fr 1fr; gap: 2mm 6mm; margin-top: 3mm; }
+.gy-field { border-bottom: 0.3mm solid #b9a58a; min-height: 9mm; display: flex; flex-direction: column; justify-content: space-between; padding-bottom: 0.6mm; }
+.gy-field span { font-size: 7pt; font-weight: 700; color: #8C7A66; text-transform: uppercase; letter-spacing: 0.06em; }
+.gy-field b { font-size: 9pt; font-weight: 700; color: #3f3027; min-height: 4mm; }
+.gy-table { width: 100%; border-collapse: collapse; font-size: 8.2pt; }
+.gy-table th { background: #F5EBD7; color: #5A3E2E; font-size: 7pt; text-transform: uppercase; letter-spacing: 0.06em; text-align: left; padding: 1.4mm 1.6mm; border: 0.25mm solid #d8c39c; position: static; }
+.gy-table td { border: 0.25mm solid #e2d3b6; padding: 0 1.6mm; height: var(--rh); vertical-align: middle; background: #fff; color: #3f3027; }
+.gy-table td.gy-c { text-align: center; color: #6b5848; }
+.gy-table td.gy-n { text-align: center; font-weight: 700; color: #A97E36; }
+.gy-table tr.gy-m1 td { border-top: 0.5mm solid #C9A04F; }
+.gy-ft { margin-top: auto; padding-top: 2.5mm; font-size: 6.8pt; line-height: 1.45; color: #7c6b5c; display: grid; gap: 1mm; }
+.gy-ft b { color: #5A3E2E; }
+.gy-perk { margin-top: 5mm; border: 0.3mm solid #d8c39c; border-radius: 2.5mm; padding: 2mm 2.5mm; font-size: 7pt; font-weight: 600; color: #5A3E2E; }
+.gy-perk b { display: block; font-family: var(--gy-serif), Georgia, serif; font-size: 11pt; color: #A97E36; font-weight: 600; }
+.gy-slots { display: flex; gap: 1.6mm; margin-top: 1.5mm; }
+.gy-slots span { flex: 1; height: 8mm; border: 0.25mm dashed #c9b28a; border-radius: 1.5mm; font-size: 5.5pt; color: #a8957f; padding: 0.6mm 1mm; }
+.gy-includes { margin-top: 4mm; font-size: 8pt; line-height: 1.5; color: #5A3E2E; }
+.gy-includes b { color: #A97E36; letter-spacing: 0.12em; font-size: 7pt; }
+.gy-note { margin-top: auto; font-size: 6.6pt; line-height: 1.45; color: #7c6b5c; }
+.gy-back-hd { display: flex; justify-content: space-between; align-items: baseline; }
+.gy-line-row { display: flex; margin-top: 2.2mm; }
+.gy-group { width: calc(var(--n) * 10%); padding-right: 1.3mm; display: flex; flex-direction: column; }
+.gy-gt { flex: 1; font-size: 7pt; font-weight: 800; color: #5A3E2E; margin-bottom: 1mm; min-height: 5.6mm; line-height: 1.25; display: flex; align-items: flex-end; flex-wrap: wrap; gap: 0 0.8mm; }
+.gy-gt span { color: #A97E36; font-weight: 700; }
+.gy-boxes { display: grid; grid-template-columns: repeat(var(--cols, 10), 1fr); gap: 1.3mm; }
+.gy-boxes div { height: var(--bh); border: 0.3mm solid #d3bd93; border-radius: 1.5mm; position: relative; font-size: 5.4pt; color: #a8957f; padding: 0.7mm 1mm; line-height: 1.25; }
+.gy-boxes div b { position: absolute; right: 1mm; top: 0.6mm; font-size: 7pt; color: #A97E36; }
+.gy-boxes div em { display: block; font-style: normal; font-weight: 700; font-size: 6.4pt; color: #3f3027; }
+/* Safety checklist: plain black and white */
+.gy-bw { color: #000; font-family: Arial, Helvetica, sans-serif; font-size: 9pt; padding: 12mm 14mm; }
+.gy-bw-hd { display: flex; justify-content: space-between; align-items: center; border-bottom: 0.5mm solid #000; padding-bottom: 3mm; gap: 6mm; }
+.gy-bw h1 { font-size: 15pt; font-family: Arial, Helvetica, sans-serif; color: #000; }
+.gy-bw h2 { font-size: 10.5pt; margin: 4mm 0 1.5mm; text-transform: uppercase; letter-spacing: 0.04em; color: #000; }
+.gy-bw .gy-field { border-bottom-color: #000; }
+.gy-bw .gy-field span, .gy-bw .gy-field b { color: #000; }
+.gy-gray { filter: grayscale(1); }
+.gy-bw-table { width: 100%; border-collapse: collapse; }
+.gy-bw-table td, .gy-bw-table th { border: 0.3mm solid #000; padding: 1.3mm 1.8mm; vertical-align: top; text-align: left; color: #000; background: #fff; position: static; font-size: 8.6pt; text-transform: none; letter-spacing: 0; }
+.gy-bw-table th { background: #eee; font-size: 8pt; }
+.gy-c9 { text-align: center !important; width: 9mm; }
+.gy-cb { display: inline-block; width: 3.2mm; height: 3.2mm; border: 0.3mm solid #000; vertical-align: middle; }
+.gy-bw p { line-height: 1.4; margin-top: 1.5mm; }
+.gy-small { font-size: 7.5pt; }
+.gy-line { border-bottom: 0.3mm solid #000; height: 7mm; }
+.gy-sign { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm 10mm; margin-top: auto; padding-top: 5mm; font-size: 8pt; }
+.gy-sign div { border-top: 0.3mm solid #000; padding-top: 1mm; }
+/* Toolbar (screen only) */
+.gy-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 4px 0 6px; }
+.gy-tools .segmented { flex-wrap: wrap; }
+/* Phones and small windows: the sheet shrinks to fit; printing is always full size. */
+@media screen and (max-width: 860px) { .gy-sheet { zoom: 0.8; } }
+@media screen and (max-width: 700px) { .gy-sheet { zoom: 0.62; } }
+@media screen and (max-width: 560px) { .gy-sheet { zoom: 0.46; } }
+@media screen and (max-width: 400px) { .gy-sheet { zoom: 0.43; } }
+@media print {
+  .gy-stage { display: block; padding: 0; }
+  .gy-sheet { box-shadow: none; zoom: 1; break-after: page; page-break-after: always; margin: 0; }
+  /* a hair under the paper size, so rounding never spills a blank page */
+  .gy-a4 { height: 296mm; }
+  .gy-a5 { height: 147mm; }
+  .gy-sheet:last-child { break-after: auto; page-break-after: auto; }
+  .bell, .version-guard, .photo-viewer, .chat-dock { display: none !important; }
+}

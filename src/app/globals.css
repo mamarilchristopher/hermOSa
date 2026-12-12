@@ -3712,3 +3712,9 @@ details.card.sl-day > summary::after { content: none; display: none; }
   .sl-svc-filter > summary { width: 100%; justify-content: center; }
   .sl-svc-panel { position: static; width: 100%; margin-top: 8px; box-shadow: none; }
 }
+
+/* Glow Up Year (v1.18.0) */
+.gy-plans { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+.gy-plan { display: grid; gap: 4px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.gy-plan b { color: var(--brown-dark); }
+.gy-papers { display: flex; flex-wrap: wrap; gap: 8px; }
