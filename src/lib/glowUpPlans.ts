@@ -50,7 +50,7 @@ export const GLOW_PLANS: GlowPlan[] = [
     "code": "FAC",
     "name": "Glass Skin Hydrafacial",
     "sessions": 12,
-    "commission": 5769,
+    "commission": 6250,
     "unit": 115385,
     "base": "Glass Skin Hydrafacial",
     "weeks": [
@@ -72,7 +72,7 @@ export const GLOW_PLANS: GlowPlan[] = [
     "code": "SIG",
     "name": "FREE Signature Facial",
     "sessions": 4,
-    "commission": 3846,
+    "commission": 4166,
     "unit": 0,
     "base": "Signature facial",
     "weeks": [
@@ -86,7 +86,7 @@ export const GLOW_PLANS: GlowPlan[] = [
     "code": "BDAY",
     "name": "Birthday Glass Skin Hydrafacial",
     "sessions": 1,
-    "commission": 5769,
+    "commission": 6250,
     "unit": 115385,
     "base": "Glass Skin Hydrafacial",
     "weeks": []
@@ -151,7 +151,7 @@ export const GLOW_PLANS: GlowPlan[] = [
     "code": "VC",
     "name": "V-Contour",
     "sessions": 3,
-    "commission": 5769,
+    "commission": 6250,
     "unit": 115385,
     "base": "VContour",
     "weeks": [
@@ -164,7 +164,7 @@ export const GLOW_PLANS: GlowPlan[] = [
     "code": "FAC",
     "name": "Glass Skin Hydrafacial",
     "sessions": 12,
-    "commission": 5769,
+    "commission": 6250,
     "unit": 115385,
     "base": "Glass Skin Hydrafacial",
     "weeks": [
@@ -186,7 +186,7 @@ export const GLOW_PLANS: GlowPlan[] = [
     "code": "SIG",
     "name": "FREE Signature Facial",
     "sessions": 6,
-    "commission": 3846,
+    "commission": 4166,
     "unit": 0,
     "base": "Signature facial",
     "weeks": [
@@ -200,7 +200,7 @@ export const GLOW_PLANS: GlowPlan[] = [
     "code": "BDAY",
     "name": "Birthday Glass Skin Hydrafacial",
     "sessions": 1,
-    "commission": 5769,
+    "commission": 6250,
     "unit": 115385,
     "base": "Glass Skin Hydrafacial",
     "weeks": []
@@ -266,7 +266,7 @@ export const GLOW_PLANS: GlowPlan[] = [
     "code": "VC",
     "name": "V-Contour",
     "sessions": 2,
-    "commission": 5769,
+    "commission": 6250,
     "unit": 115385,
     "base": "VContour",
     "weeks": [
@@ -278,7 +278,7 @@ export const GLOW_PLANS: GlowPlan[] = [
     "code": "FAC",
     "name": "Glass Skin Hydrafacial",
     "sessions": 12,
-    "commission": 5769,
+    "commission": 6250,
     "unit": 115385,
     "base": "Glass Skin Hydrafacial",
     "weeks": [
@@ -300,7 +300,7 @@ export const GLOW_PLANS: GlowPlan[] = [
     "code": "SIG",
     "name": "FREE Signature Facial",
     "sessions": 12,
-    "commission": 3846,
+    "commission": 4166,
     "unit": 0,
     "base": "Signature facial",
     "weeks": [
@@ -315,7 +315,7 @@ export const GLOW_PLANS: GlowPlan[] = [
     "code": "BDAY",
     "name": "Birthday Glass Skin Hydrafacial",
     "sessions": 1,
-    "commission": 5769,
+    "commission": 6250,
     "unit": 115385,
     "base": "Glass Skin Hydrafacial",
     "weeks": []
@@ -334,7 +334,7 @@ export const GLOW_PLANS: GlowPlan[] = [
     "code": "FAC",
     "name": "Glass Skin Hydrafacial",
     "sessions": 6,
-    "commission": 5769,
+    "commission": 6250,
     "unit": 115385,
     "base": "Glass Skin Hydrafacial",
     "weeks": [
@@ -350,7 +350,7 @@ export const GLOW_PLANS: GlowPlan[] = [
     "code": "LQ",
     "name": "Lux Queen drip",
     "sessions": 24,
-    "commission": 8000,
+    "commission": 12000,
     "unit": 153846,
     "base": "Lux Queen Single Session",
     "weeks": [
@@ -384,7 +384,7 @@ export const GLOW_PLANS: GlowPlan[] = [
     "code": "SIG",
     "name": "FREE Signature Facial",
     "sessions": 4,
-    "commission": 3846,
+    "commission": 4166,
     "unit": 0,
     "base": "Signature facial",
     "weeks": [
@@ -398,7 +398,7 @@ export const GLOW_PLANS: GlowPlan[] = [
     "code": "BDAY",
     "name": "Birthday Glass Skin Hydrafacial",
     "sessions": 1,
-    "commission": 5769,
+    "commission": 6250,
     "unit": 115385,
     "base": "Glass Skin Hydrafacial",
     "weeks": []
@@ -428,7 +428,7 @@ export const GLOW_PLANS: GlowPlan[] = [
     "code": "FAC",
     "name": "Glass Skin Hydrafacial",
     "sessions": 12,
-    "commission": 5769,
+    "commission": 6250,
     "unit": 115385,
     "base": "Glass Skin Hydrafacial",
     "weeks": [
@@ -450,7 +450,7 @@ export const GLOW_PLANS: GlowPlan[] = [
     "code": "LQ",
     "name": "Lux Queen drip",
     "sessions": 24,
-    "commission": 8000,
+    "commission": 12000,
     "unit": 153846,
     "base": "Lux Queen Single Session",
     "weeks": [
@@ -484,7 +484,7 @@ export const GLOW_PLANS: GlowPlan[] = [
     "code": "SIG",
     "name": "FREE Signature Facial",
     "sessions": 6,
-    "commission": 3846,
+    "commission": 4166,
     "unit": 0,
     "base": "Signature facial",
     "weeks": [
@@ -500,7 +500,7 @@ export const GLOW_PLANS: GlowPlan[] = [
     "code": "BDAY",
     "name": "Birthday Glass Skin Hydrafacial",
     "sessions": 1,
-    "commission": 5769,
+    "commission": 6250,
     "unit": 115385,
     "base": "Glass Skin Hydrafacial",
     "weeks": []
@@ -530,7 +530,7 @@ export const GLOW_PLANS: GlowPlan[] = [
     "code": "FAC",
     "name": "Glass Skin Hydrafacial",
     "sessions": 12,
-    "commission": 5769,
+    "commission": 6250,
     "unit": 115385,
     "base": "Glass Skin Hydrafacial",
     "weeks": [
@@ -552,7 +552,7 @@ export const GLOW_PLANS: GlowPlan[] = [
     "code": "LQ",
     "name": "Lux Queen drip",
     "sessions": 32,
-    "commission": 8000,
+    "commission": 12000,
     "unit": 153846,
     "base": "Lux Queen Single Session",
     "weeks": [
@@ -594,7 +594,7 @@ export const GLOW_PLANS: GlowPlan[] = [
     "code": "SIG",
     "name": "FREE Signature Facial",
     "sessions": 12,
-    "commission": 3846,
+    "commission": 4166,
     "unit": 0,
     "base": "Signature facial",
     "weeks": [
@@ -616,7 +616,7 @@ export const GLOW_PLANS: GlowPlan[] = [
     "code": "BDAY",
     "name": "Birthday Glass Skin Hydrafacial",
     "sessions": 1,
-    "commission": 5769,
+    "commission": 6250,
     "unit": 115385,
     "base": "Glass Skin Hydrafacial",
     "weeks": []
@@ -683,7 +683,7 @@ export const GLOW_PLANS: GlowPlan[] = [
     "code": "MESO",
     "name": "Mesolipo Tummy",
     "sessions": 6,
-    "commission": 10000,
+    "commission": 11250,
     "unit": 200000,
     "base": "Mesolipo Arms/Tummy/Love Handle/ Backfat",
     "weeks": [
@@ -699,7 +699,7 @@ export const GLOW_PLANS: GlowPlan[] = [
     "code": "RFB",
     "name": "RF Body",
     "sessions": 6,
-    "commission": 5769,
+    "commission": 6250,
     "unit": 115385,
     "base": "RF Body Single Session",
     "weeks": [
@@ -715,7 +715,7 @@ export const GLOW_PLANS: GlowPlan[] = [
     "code": "SIG",
     "name": "FREE Signature Facial",
     "sessions": 4,
-    "commission": 3846,
+    "commission": 4166,
     "unit": 0,
     "base": "Signature facial",
     "weeks": [
@@ -729,7 +729,7 @@ export const GLOW_PLANS: GlowPlan[] = [
     "code": "BDAY",
     "name": "Birthday Glass Skin Hydrafacial",
     "sessions": 1,
-    "commission": 5769,
+    "commission": 6250,
     "unit": 115385,
     "base": "Glass Skin Hydrafacial",
     "weeks": []
@@ -807,7 +807,7 @@ export const GLOW_PLANS: GlowPlan[] = [
     "code": "MESO",
     "name": "Mesolipo Tummy",
     "sessions": 6,
-    "commission": 10000,
+    "commission": 11250,
     "unit": 200000,
     "base": "Mesolipo Arms/Tummy/Love Handle/ Backfat",
     "weeks": [
@@ -823,7 +823,7 @@ export const GLOW_PLANS: GlowPlan[] = [
     "code": "RFB",
     "name": "RF Body",
     "sessions": 10,
-    "commission": 5769,
+    "commission": 6250,
     "unit": 115385,
     "base": "RF Body Single Session",
     "weeks": [
@@ -843,7 +843,7 @@ export const GLOW_PLANS: GlowPlan[] = [
     "code": "SIG",
     "name": "FREE Signature Facial",
     "sessions": 6,
-    "commission": 3846,
+    "commission": 4166,
     "unit": 0,
     "base": "Signature facial",
     "weeks": [
@@ -859,7 +859,7 @@ export const GLOW_PLANS: GlowPlan[] = [
     "code": "BDAY",
     "name": "Birthday Glass Skin Hydrafacial",
     "sessions": 1,
-    "commission": 5769,
+    "commission": 6250,
     "unit": 115385,
     "base": "Glass Skin Hydrafacial",
     "weeks": []
@@ -938,7 +938,7 @@ export const GLOW_PLANS: GlowPlan[] = [
     "code": "MESO",
     "name": "Mesolipo Tummy",
     "sessions": 6,
-    "commission": 10000,
+    "commission": 11250,
     "unit": 200000,
     "base": "Mesolipo Arms/Tummy/Love Handle/ Backfat",
     "weeks": [
@@ -954,7 +954,7 @@ export const GLOW_PLANS: GlowPlan[] = [
     "code": "RFB",
     "name": "RF Body",
     "sessions": 12,
-    "commission": 5769,
+    "commission": 6250,
     "unit": 115385,
     "base": "RF Body Single Session",
     "weeks": [
@@ -991,7 +991,7 @@ export const GLOW_PLANS: GlowPlan[] = [
     "code": "SIG",
     "name": "FREE Signature Facial",
     "sessions": 12,
-    "commission": 3846,
+    "commission": 4166,
     "unit": 0,
     "base": "Signature facial",
     "weeks": [
@@ -1013,7 +1013,7 @@ export const GLOW_PLANS: GlowPlan[] = [
     "code": "BDAY",
     "name": "Birthday Glass Skin Hydrafacial",
     "sessions": 1,
-    "commission": 5769,
+    "commission": 6250,
     "unit": 115385,
     "base": "Glass Skin Hydrafacial",
     "weeks": []
