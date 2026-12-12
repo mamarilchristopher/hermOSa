@@ -144,7 +144,7 @@ describe("payroll", () => {
     expect(amt(b.earnings, "Special day worked")).toBeUndefined();
   });
 
-  it("13th month: a month's pay for the full year, prorated from a start date in the year, less unpaid absences; only CMAs (CSRs, the GM and others excluded)", async () => {
+  it("13th month: a month's pay for the full year, prorated from a start date in the year, less unpaid absences; CMAs, Senior CMAs and CSRs (update-0131; the GM and others excluded)", async () => {
     await db.sql("UPDATE public.employees SET hire_date = '2025-03-01' WHERE id = $1", [anaE]);
     await db.sql("UPDATE public.employees SET hire_date = '2026-07-01' WHERE id = $1", [beaE]);
     const list = await db.rpc(gm, "aal1", "thirteenth_month", [2026]);
@@ -160,9 +160,13 @@ describe("payroll", () => {
     expect(await db.rpc(gm, "aal1", "add_thirteenth_month", [dec.id])).toMatchObject({ ok: true, added: 0 });
     const s = (await db.sql("SELECT * FROM public.payslips WHERE run_id = $1 AND employee_id = $2", [dec.id, anaE])).rows[0];
     expect(amt(s.earnings, "13th month pay 2026")).toBe(a.amount);
-    await db.sql("UPDATE public.employees SET position = 'CSR' WHERE id = $1", [beaE]);
-    expect((await db.rpc(gm, "aal1", "thirteenth_month", [2026])).find((x: { employee_id: string }) => x.employee_id === beaE)).toBeUndefined();
-    for (const pos of ["General Manager", "Trainee", "Owner"]) {
+    // update-0131 (CHRIS Dec 12): CSRs get it too, same calculation on their own monthly rate.
+    for (const pos of ["CSR", "Senior CSR", "Customer Service Representative"]) {
+      await db.sql("UPDATE public.employees SET position = $2 WHERE id = $1", [beaE, pos]);
+      const c = (await db.rpc(gm, "aal1", "thirteenth_month", [2026])).find((x: { employee_id: string }) => x.employee_id === beaE);
+      expect(c).toMatchObject({ prorated: true, amount: b.amount });
+    }
+    for (const pos of ["General Manager", "Trainee", "Owner", "Front desk", "Branch Manager"]) {
       await db.sql("UPDATE public.employees SET position = $2 WHERE id = $1", [beaE, pos]);
       expect((await db.rpc(gm, "aal1", "thirteenth_month", [2026])).find((x: { employee_id: string }) => x.employee_id === beaE)).toBeUndefined();
     }
