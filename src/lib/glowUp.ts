@@ -47,6 +47,21 @@ export function glowReplan(plan: (PlanStep & { doneOn?: string | null })[], from
   return rest.map((s) => ({ s: s.s, n: s.n, d: addD(s.d, shift) })).filter((s) => s.d <= end);
 }
 
+/** Sessions with no date: parts without weeks (the birthday facial), and sessions a plan promises beyond its schedule
+ *  (CHRIS Dec 12: free Signature Facials that don't fit are any time, shareable with family and friends). */
+export function anyTime(parts: GlowPartLike[]): string[] {
+  const out: string[] = [];
+  for (const p of parts) {
+    const dated = Array.isArray(p.weeks) ? Math.min(p.weeks.length, p.sessions) : 0;
+    const extra = p.sessions - dated;
+    if (extra <= 0) continue;
+    const free = /signature facial/i.test(p.name);
+    const label = dated === 0 && extra === 1 ? p.name : `${extra} ${dated ? "more " : ""}× ${p.name}`;
+    out.push(free ? `${label} (you can share ${extra === 1 ? "it" : "these"} with family and friends)` : label);
+  }
+  return out;
+}
+
 /** Client-facing label of one session ("Barbie Arms round 2, dose 1 of 3"). */
 export function sessionLabel(p: GlowPartLike, n: number) {
   const dose = /^Barbie Arms (1st|2nd|3rd) dose$/i.exec(p.name);
@@ -115,12 +130,12 @@ export function cardGroups(parts: GlowPartLike[]): { title: string; boxes: strin
 export function glowText(p: { title: string; client: string; start: string; ends: string; parts: GlowPartLike[]; plan?: PlanStep[] | null }) {
   const day = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-PH", { weekday: "short", month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
   const rows = glowRows(p.parts, p.start, p.plan);
-  const undated = p.parts.filter((x) => !Array.isArray(x.weeks) || x.weeks.length === 0).map((x) => x.name);
+  const undated = anyTime(p.parts);
   return [
     `${p.title}`, `Client: ${p.client}`, `First session: ${day(p.start)} · use all sessions by ${day(p.ends)}`, "",
     "YOUR PLAN INCLUDES", ...inclusions(p.parts).map((x) => `• ${x}`), "",
     "YOUR SCHEDULE", ...rows.map((r) => `${r.no}. ${r.date ? day(r.date) : `Week ${r.week}`}: ${r.items.join(" + ")}`),
-    ...(undated.length ? ["", `Any time in the year (just tell us): ${undated.join(", ")}.`] : []), "",
+    ...(undated.length ? ["", `Any time in the year (just tell us): ${undated.join("; ")}.`] : []), "",
     "Message us a day before each visit to confirm your slot. A visit can move a few days; we keep the safe spacing between treatments.",
     "Paid in full; non-refundable. Valid 12 months from your first session.",
     "QC Main · Fairview · Sta. Maria, Bulacan · Marikina",

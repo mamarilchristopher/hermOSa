@@ -4,7 +4,7 @@
  * they are blank templates to fill in by hand. Same look as the printed A4 posters (CHRIS Dec 11).
  */
 import { GENERAL_CHECKS, treatmentChecks } from "@/lib/glowSafety";
-import { cardGroups, inclusions, type GlowPartLike, type GlowRow } from "@/lib/glowUp";
+import { anyTime, cardGroups, inclusions, type GlowPartLike, type GlowRow } from "@/lib/glowUp";
 
 export type PaperClient = { name: string; contact: string | null; branch: string; start: string; ends: string };
 export type PaperModel = {
@@ -27,7 +27,7 @@ export function ScheduleSheets({ m, kind }: { m: PaperModel; kind: "guide" | "cl
   const pages: GlowRow[][] = [];
   for (let i = 0; i < Math.max(1, m.rows.length); i += per) pages.push(m.rows.slice(i, i + per));
   const sessions = m.parts.reduce((s, p) => s + p.sessions, 0);
-  const undated = m.parts.filter((p) => !Array.isArray(p.weeks) || p.weeks.length === 0);
+  const undated = anyTime(m.parts);
   const c = m.client;
   return (
     <>
@@ -76,7 +76,7 @@ export function ScheduleSheets({ m, kind }: { m: PaperModel; kind: "guide" | "cl
             </table>
             {pi === pages.length - 1 && (
               <div className="gy-ft">
-                {undated.length > 0 && <p><b>Any time in the year:</b> {undated.map((p) => p.name).join(", ")} (tell us when you want it).</p>}
+                {undated.length > 0 && <p><b>Any time in the year:</b> {undated.join("; ")} (tell us when you want it).</p>}
                 <p>{c ? "Planned dates follow the safe spacing between treatments. " : "Write the dates after the FREE consultation. "}
                   Weeks count from the first session; a visit can move a few days, but never closer than the safe interval for that treatment.
                   Paid in full; non-refundable. Valid 12 months from the first session.</p>

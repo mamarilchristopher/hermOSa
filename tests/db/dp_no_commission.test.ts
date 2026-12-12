@@ -16,6 +16,8 @@ const svc = async (name: string, price: number | null, fixed: number | null) =>
 
 beforeAll(async () => {
   db = await TestDb.create();
+  // update-0132: payslips only count commissions from payroll_rules.commission_from (live: 2026-12-01); these fixtures use earlier dates.
+  await db.sql(`UPDATE public.organizations SET payroll_rules = coalesce(payroll_rules, '{}'::jsonb) || '{"commission_from": "2026-01-01"}'`);
   FV = db.branches.FAIRVIEW;
   owner = await db.person("Owner", [["OWNER", null]]);
   gm = await db.person("General Manager", [["MANAGER", null]]);

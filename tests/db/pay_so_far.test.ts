@@ -20,6 +20,8 @@ beforeAll(async () => {
   beaE = (await db.rpc(owner, "aal2", "save_employee", [null, FV, "DEMO Bea", "CMA", true, bea.appUserId, true])).id;
   svc = (await db.rpc(lead, "aal1", "add_service", ["DEMO Facial"])).id;
   await db.sql(`UPDATE public.organizations SET payroll_rules = coalesce(payroll_rules, '{}'::jsonb) || '{"attendance_from": "2026-01-01"}'`);
+  // update-0132: payslips only count commissions from payroll_rules.commission_from (live: 2026-12-01); these fixtures use earlier dates.
+  await db.sql(`UPDATE public.organizations SET payroll_rules = coalesce(payroll_rules, '{}'::jsonb) || '{"commission_from": "2026-01-01"}'`);
   expect((await db.rpc(owner, "aal2", "save_pay_settings", [anaE, "MONTHLY", 2_600_000, 50_000, true, true, false, null])).ok).toBe(true);
 }, 60_000);
 afterAll(async () => db?.close());
