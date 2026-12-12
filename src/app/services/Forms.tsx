@@ -119,8 +119,7 @@ type MoreRow = { service: string; amount: string; note: string };
 /** update-0091 (CHRIS Nov 27): the booking this sale is logged from (tapped on Bookings), so the visit isn't recorded twice. */
 export type FromBooking = { id: string; fbName: string; waiverName: string | null; serviceId: string | null };
 
-export function EntryForm({ branch, date, today, services, employees, noCommission = false, photosOptional = false, meds = [], addons = [], promos = null, booking = null, packages = [], downPayments = [] }: { branch: string; date: string; today?: string; services: Opt[]; employees: Opt[]; noCommission?: boolean; photosOptional?: boolean; meds?: MedsOpt[]; addons?: AddonOpt[]; promos?: PromoOptions | null; booking?: FromBooking | null; packages?: PackageLine[]; downPayments?: OpenDp[] }) {
-export function EntryForm({ branch, date, today, services, employees, noCommission = false, photosOptional = false, meds = [], addons = [], promos = null, booking = null, packages = [], waiting = [], branchName }: { branch: string; date: string; today?: string; services: Opt[]; employees: Opt[]; noCommission?: boolean; photosOptional?: boolean; meds?: MedsOpt[]; addons?: AddonOpt[]; promos?: PromoOptions | null; booking?: FromBooking | null; packages?: PackageLine[]; waiting?: FromBooking[]; branchName?: string }) {
+export function EntryForm({ branch, date, today, services, employees, noCommission = false, photosOptional = false, meds = [], addons = [], promos = null, booking = null, packages = [], downPayments = [], waiting = [], branchName }: { branch: string; date: string; today?: string; services: Opt[]; employees: Opt[]; noCommission?: boolean; photosOptional?: boolean; meds?: MedsOpt[]; addons?: AddonOpt[]; promos?: PromoOptions | null; booking?: FromBooking | null; packages?: PackageLine[]; downPayments?: OpenDp[]; waiting?: FromBooking[]; branchName?: string }) {
   // CHRIS Nov 26: owners and the GM pick the service date (default today) to batch-log older days; it stays set between saves.
   const [day, setDay] = useState(today ?? date);
   const [state, action, pending] = useActionState(logService, undefined);
@@ -256,6 +255,8 @@ export function EntryForm({ branch, date, today, services, employees, noCommissi
       setAmount("");
       return;
     }
+    // update-0123: a down payment has no set amount; staff type what the client paid.
+    if (isDpService(next?.name)) { setAmount(""); return; }
     // Fill in the list price (it can still be changed, e.g. for a discount).
     const pr = next?.price;
     if (pr != null) setAmount(pr > 0 ? String(pr / 100) : "");
@@ -288,9 +289,7 @@ export function EntryForm({ branch, date, today, services, employees, noCommissi
     const lead = f.leadId ? employees.find((e) => e.id === f.leadId) : undefined;
     if (lead) { setWho(lead.id); filled.push(LABEL.lead); }
     else if (ask.includes("lead")) { setWho(""); snap.lead = ""; }
-    // Only a commission-based lead has an "Assisted by".
-    if (lead?.eligible === false) ask = ask.filter((k) => k !== "assist");
-    else if (f.assistId !== null && !ask.includes("assist") && (f.assistId === "" || employees.some((e) => e.id === f.assistId))) {
+    if (f.assistId !== null && !ask.includes("assist") && (f.assistId === "" || employees.some((e) => e.id === f.assistId))) {
       setPartner(f.assistId); filled.push(f.assistId ? LABEL.assist : "Assisted by (none)");
     } else if (ask.includes("assist")) { setPartner(""); snap.assist = ""; }
     if (f.addons.length || ask.includes("addons")) {
@@ -525,33 +524,6 @@ export function EntryForm({ branch, date, today, services, employees, noCommissi
           </select>
         </label>
         )}
-        <label>Service
-          <select name="service" required value={service} onChange={(e) => {
-            setService(e.target.value);
-            const next = services.find((x) => x.id === e.target.value);
-            // A promo item: the client's promo decides the session and amount (update-0087).
-            setPromoClient("");
-            const nm = next ? promoOf(next.id, promos) : null;
-            if (nm) {
-              const list = (promos?.clients ?? []).filter((c) => c.promo_id === nm.promo.id);
-              if (list.length === 0 && nm.promo.state === "APPROVED") pickPromoClient("new", next);
-              else { setAmount(nm.pay ? "" : nm.part && next?.sessions?.length ? "" : "0"); }
-              return;
-            }
-            // A bundle: the client's next session if they already have a package record, else session 1.
-            // CHRIS Nov 27: the amount is left empty: staff type what this client paid (it varies by promo).
-            if (next?.sessions?.length) {
-              const rec = packageRecord(packages, client, next.id);
-              setSession(String(rec ? Math.min(next.sessions.length, rec.last + 1) : Number(session) <= next.sessions.length ? Number(session) : 1));
-              setAmount("");
-              return;
-            }
-            // update-0123: a down payment has no set amount; staff type what the client paid.
-            if (isDpService(next?.name)) { setAmount(""); return; }
-            // Fill in the list price (it can still be changed, e.g. for a discount).
-            const pr = next?.price;
-            if (pr != null) setAmount(pr > 0 ? String(pr / 100) : "");
-          }}>
         <label className={asked("service").trim() || undefined}>Service
           <select name="service" required value={service} onChange={(e) => chooseService(e.target.value)}>
             <option value="" disabled>Choose a service…</option>
@@ -581,10 +553,8 @@ export function EntryForm({ branch, date, today, services, employees, noCommissi
             {svc && amountTyped && cents === 0 && <span className="small backjob-name">Saved as <strong>{serviceLabel(svc.name, "BACKJOB", 0)}</strong></span>}
           </label>
         ) : paid && (
-          <label>{dpUse ? "Total bill (₱)" : svcDp ? "Down payment (₱)" : "Amount paid (₱)"}
+          <label className={asked("amount").trim() || undefined}>{dpUse ? "Total bill (₱)" : svcDp ? "Down payment (₱)" : "Amount paid (₱)"}
             <input name={dpUse ? "bill" : "amount"} inputMode="decimal" placeholder={svc?.sessions?.length && !pm ? "What the client paid (0 if none)" : dpUse ? "Full price of the service" : "e.g. 2500"} required value={amount} readOnly={!!pm?.part && !!pm.promo.pay_service_id} onChange={(e) => setAmount(e.target.value)} />
-          <label className={asked("amount").trim() || undefined}>Amount paid (₱)
-            <input name="amount" inputMode="decimal" placeholder={svc?.sessions?.length && !pm ? "What the client paid (0 if none)" : "e.g. 2500"} required value={amount} readOnly={!!pm?.part && !!pm.promo.pay_service_id} onChange={(e) => setAmount(e.target.value)} />
             {askTag("amount")}
           </label>
         )}
@@ -824,10 +794,8 @@ export function EntryForm({ branch, date, today, services, employees, noCommissi
       </>)}
       {!fullyPaid && <ProofGroup api={proofs} />}
       <div className="entry-grid">
-        <label className={needsPartner ? "" : "span2"}>{!paid ? "Handled by" : "Done by"}
-          <select name="employee" required value={who} onChange={(e) => { setWho(e.target.value); if (e.target.value === partner) setPartner(""); }}>{people}</select>
         <label className={`${needsPartner ? "" : "span2"}${asked("lead")}`.trim() || undefined}>{!paid ? "Handled by" : "Done by"}
-          <select name="employee" required value={who} onChange={(e) => { setWho(e.target.value); if (e.target.value === partner || employees.find((x) => x.id === e.target.value)?.eligible === false) setPartner(""); }}>{people}</select>
+          <select name="employee" required value={who} onChange={(e) => { setWho(e.target.value); if (e.target.value === partner) setPartner(""); }}>{people}</select>
           {askTag("lead")}
         </label>
         {needsPartner && (
@@ -858,8 +826,7 @@ export function EntryForm({ branch, date, today, services, employees, noCommissi
             <span className="muted">{backjob ? (cents > 0 ? `Backjob ${centsToPhp(cents)}: no commission` : "Backjob: no commission") : !paid ? "Unpaid visit: no commission" : svcDp ? "Down payment: no commission. When the client comes back it comes off their bill, and the service earns its full commission." : person?.eligible === false ? "Commission ₱0: Done by is not on commission" : cents > 0 ? "" : "Enter the amount paid to see the commission"}</span>
           )}
         </div>
-        <button type="submit" disabled={pending || photos.uploading || proofs.uploading || !!missing || dpBlocked} title={missing ?? undefined}>
-        <button type="submit" disabled={pending || photos.uploading || proofs.uploading || !!missing || asks.length > 0} title={asks.length ? "Confirm the fields marked in gold first." : missing ?? undefined}>
+        <button type="submit" disabled={pending || photos.uploading || proofs.uploading || !!missing || dpBlocked || asks.length > 0} title={asks.length ? "Confirm the fields marked in gold first." : missing ?? undefined}>
           {pending ? "Saving…" : photos.uploading || proofs.uploading ? "Uploading photos…" : today && day !== today ? `Add to the ${new Date(`${day}T00:00:00Z`).toLocaleDateString("en-PH", { month: "short", day: "numeric", timeZone: "UTC" })} log` : "Add to today's log"}
         </button>
       </div>

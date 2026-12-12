@@ -3679,6 +3679,7 @@ details.card.sl-day > summary::after { content: none; display: none; }
 .scan-veil span { background: var(--surface); border: 1px solid var(--gold-line); border-radius: 999px; padding: 8px 16px; font-weight: 600; font-size: 0.9rem; box-shadow: var(--shadow-sm); }
 .photo-add.scan { border-style: solid; border-color: var(--gold); font-family: inherit; min-height: 96px; box-shadow: none; }
 .photo-add.scan .ic { color: var(--gold); width: 26px; height: 26px; }
+@media (max-width: 640px) {
   .scan-back { padding: 0; place-items: stretch; }
   .scan-modal { width: 100%; max-height: 100dvh; min-height: 100dvh; border-radius: 0; align-content: start; }
   .scan-frame img { max-height: min(58vh, 58dvh); }
