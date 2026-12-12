@@ -10,6 +10,7 @@ import { isTestService } from "@/lib/serviceOrder";
 import { isDpService } from "@/lib/commission";
 import { testResult } from "@/lib/serviceTest";
 import { firstPlan, promoOf, type PromoOptions } from "@/lib/promoTrack";
+import { glowKeyOf } from "@/lib/glowUp";
 import { PAID_TO_VALUES, paidToLabel } from "@/lib/paidTo";
 import { dpFor, dpNote, type OpenDp } from "@/lib/downPayments";
 
@@ -133,6 +134,12 @@ export async function logService(_prev: ActionState, fd: FormData): Promise<Acti
   if (pm && !p.data.promo_client) return { error: `Pick the client's promo for ${pm.promo.title}, or "New client" if they're buying it today.` };
   if (pm && dps.length) return { error: "A down payment can't come off a promo session. Untick the down payment." };
   if (pm && !paid) return { error: "Promo sessions are logged as Paid (₱0 when the client already paid). For a backjob or check-up, pick the usual service." };
+  // v1.18.0 (CHRIS): Glow Up Year plans are paid in full, once, before the first session.
+  if (pm?.pay && glowKeyOf(pm.promo.parts)) {
+    const pcRow = p.data.promo_client && p.data.promo_client !== "new" ? (promoData as PromoOptions).clients.find((c) => c.id === p.data.promo_client) : null;
+    const due = pcRow ? Math.max(0, pcRow.price_cents - pcRow.paid_cents) : pm.promo.price_cents;
+    if (cents !== due) return { error: `${pm.promo.title} is paid in full only: ${centsToPhp(due)}.` };
+  }
   // CHRIS Nov 26: "already logged?" checks the same client and service today (not staff and amount).
   if (fd.get("confirm") !== "1") {
     const like = p.data.client.trim().replace(/[\\%_]/g, (c) => "\\" + c);
@@ -278,7 +285,7 @@ export async function logService(_prev: ActionState, fd: FormData): Promise<Acti
     return { ok: testResult({ kind: p.data.kind, cents, type: !paid ? "NONCOMMI" : p.data.type === "LEAD" && !p.data.partner ? "SOLO" : p.data.type, eligible: emp?.commission_eligible ?? null, photos, photosDue: !!data.photos_due }), at: Date.now() };
   }
   if (pm) {
-    medsNote = (data.payment ? ` Payment for ${pm.promo.title}.` : ` ${pm.promo.title}: session ${data.session} of ${data.of}.`) + (data.new ? " Their promo has started: send them the schedule below." : "") + medsNote;
+    medsNote = (data.payment ? ` Payment for ${pm.promo.title}.` : ` ${pm.promo.title}: session ${data.session} of ${data.of}.`) + (data.new ? (glowKeyOf(pm.promo.parts) ? " Their Glow Up Year has started: open it below to print their schedule, clinic copy, session card and safety checklist, or copy the plan for their chat." : " Their promo has started: send them the schedule below.") : "") + medsNote;
     revalidatePath("/promos");
   }
   const link = pm && data.promo_client ? `/promos/client/${data.promo_client}` : undefined;

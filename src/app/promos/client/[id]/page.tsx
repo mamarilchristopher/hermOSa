@@ -8,6 +8,8 @@ import { manilaToday } from "@/lib/dates";
 import { peso, shortName, type PlanStep } from "@/lib/promoRules";
 import { doneCount, nextDue, planStatus, type Log, type PromoPart } from "@/lib/promoTrack";
 import { ScheduleView } from "./ScheduleView";
+import { GlowCard } from "./GlowCard";
+import { isGlowParts } from "@/lib/glowUp";
 
 const serif = Playfair_Display({ subsets: ["latin"], weight: ["600", "700"], display: "swap" });
 
@@ -78,6 +80,7 @@ export default async function PromoClient({ params }: { params: Promise<{ id: st
             <div className="note">of {peso(Number(c.client.price_cents))}{paid < Number(c.client.price_cents) ? `, ${peso(Number(c.client.price_cents) - paid)} left to pay` : ", fully paid"}</div>
           </div>
         </div>
+        {isGlowParts(parts) && <GlowCard id={c.client.id} title={c.promo.title} client={c.client.name} start={c.client.start_on} ends={c.client.ends_on} parts={parts} plan={c.client.schedule} />}
         <ScheduleView
           id={c.client.id} title={c.promo.title} client={c.client.name} ends={c.client.ends_on} start={c.client.start_on} today={today}
           plan={plan} names={names} totals={totals} parts={parts} logs={logs} manage={!!c.manage} active={c.client.state === "ACTIVE"}

@@ -59,6 +59,8 @@ export function menuFor(grants: MenuGrant[], c: MenuCounts = {}): Hub[] {
     ] },
     { key: "clinic", label: "Clinic", short: "Clinic", icon: "clipboard", tabs: [
       ...(logger ? [{ href: "/services", label: "Service log", badge: n(c.overdue) }] : []),
+      // v1.18.0 (CHRIS Dec 12): Glow Up Year clients and blank papers to print.
+      ...(logger ? [{ href: "/promos/glow-up", label: "Glow Up Year" }] : []),
       ...((booker || archiver) && !ownBookings ? [{ href: "/bookings", label: "Bookings" }] : []),
       ...(owner || gm ? [{ href: "/services/prices", label: "Price list" }] : []),
       // update-0088 (CHRIS Nov 27): backjobs per staff, client and service. v1.13.0 (CHRIS Dec 9): "Backjob log".

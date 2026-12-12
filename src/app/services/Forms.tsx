@@ -10,6 +10,7 @@ import { PhotoGroup, usePhotoSlots } from "./PhotoSlots";
 import { ProofGroup, useProofSlots } from "./PaymentProof";
 import { PAID_TO, PAID_TO_WARNING } from "@/lib/paidTo";
 import { promoItemLabel, promoOf, promoServiceIds, type PromoOptions } from "@/lib/promoTrack";
+import { glowKeyOf } from "@/lib/glowUp";
 import { payStatus, planDues, sessionsUnlocked } from "@/lib/promoPay";
 import { packageRecord, type PackageLine } from "@/lib/packages";
 import { dpDay, dpFor, type OpenDp } from "@/lib/downPayments";
@@ -184,6 +185,8 @@ export function EntryForm({ branch, date, today, services, employees, noCommissi
   // Fully paid package: only package sessions (bundles and promo sessions), never a promo's payment line.
   const isPackage = (s: Opt) => !!s.sessions?.length || !!promoOf(s.id, promos)?.part;
   const svcList = fullyPaid ? services.filter(isPackage) : services;
+  // v1.18.0: a Glow Up Year plan (fixed schedule, papers to print, paid in full).
+  const glowKey = pm ? glowKeyOf(pm.promo.parts) : null;
   const pmClients = pm ? (promos?.clients ?? []).filter((c) => c.promo_id === pm.promo.id) : [];
   const pc = pmClients.find((c) => c.id === promoClient) ?? null;
   const pmUsed = pc && svc ? pc.used[svc.id] ?? 0 : 0;
@@ -435,11 +438,17 @@ export function EntryForm({ branch, date, today, services, employees, noCommissi
           }}>
             <option value="" disabled>Choose a service…</option>
             {svcList.filter((s) => !promoIds.has(s.id)).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-            {svcList.some((s) => promoIds.has(s.id)) && (
-              <optgroup label="Promos">
-                {svcList.filter((s) => promoIds.has(s.id)).map((s) => <option key={s.id} value={s.id}>{promoItemLabel(s.id, promos) ?? s.name}</option>)}
-              </optgroup>
-            )}
+            {/* v1.18.0: one group per promo (the Glow Up Year plans add many items), payment line first. */}
+            {(promos?.promos ?? []).map((pr) => {
+              const ids = [pr.pay_service_id, ...pr.parts.map((x) => x.service_id)].filter((x): x is string => !!x);
+              const items = ids.map((id) => svcList.find((s) => s.id === id)).filter((s): s is Opt => !!s);
+              if (!items.length) return null;
+              return (
+                <optgroup key={pr.id} label={pr.title}>
+                  {items.map((s) => <option key={s.id} value={s.id}>{promoItemLabel(s.id, promos) ?? s.name}</option>)}
+                </optgroup>
+              );
+            })}
           </select>
         </label>
         {fullyPaid ? (
@@ -567,6 +576,13 @@ export function EntryForm({ branch, date, today, services, employees, noCommissi
                   </label>
                 )}
                 {pmGated && !pm.pay && <span className="small" style={{ color: "var(--bad)" }}>Log their payment first: pick &quot;{pm.promo.title}: payment&quot; and choose New client there. Sessions open as they pay.</span>}
+                {glowKey && pm.pay && (
+                  <span className="small">
+                    <strong>Glow Up Year: paid in full only.</strong> Before taking payment, go through the safety checklist with the client:{" "}
+                    <a href={`/promos/papers?${new URLSearchParams({ plan: glowKey, doc: "checklist", ...(client.trim() ? { name: client.trim() } : {}) }).toString()}`} target="_blank" rel="noreferrer">print it for {client.trim() || "this client"}</a>.
+                    {" "}After saving, their schedule, clinic copy and session card are ready to print.
+                  </span>
+                )}
                 <span className="small muted">
                   Starts {pm.promo.title} for {client.trim() || "this client"} today: {pm.promo.parts.map((x) => `${x.sessions} ${x.name.replace(/\s*single session$/i, "")}`).join(", ")}, {centsToPhp(pm.promo.price_cents)}, valid {pm.promo.months} month{pm.promo.months === 1 ? "" : "s"}.
                   {" "}After saving you get their recommended schedule to send them.

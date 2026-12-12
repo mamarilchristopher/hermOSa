@@ -3,6 +3,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { planVisits, scheduleText, tinyName, type PlanStep } from "@/lib/promoRules";
 import { replan, type Log, type PromoPart } from "@/lib/promoTrack";
+import { glowReplan, isGlowParts } from "@/lib/glowUp";
 import { drawSchedule } from "@/lib/promoImage";
 import { COPY_FAIL, copyCanvas, fontsOf, saveCanvas } from "@/lib/canvasShare";
 import { updatePromoClient } from "../../actions";
@@ -34,7 +35,9 @@ export function ScheduleView(p: {
   function rebuild() {
     // Done sessions keep the day they were done; the rest are spread again from the chosen day at the usual pace.
     const kept = p.plan.filter((s) => s.doneOn).map((s) => ({ d: s.doneOn!, s: s.s, n: s.n }));
-    const rest = replan(p.parts, p.logs, from, p.ends);
+    // v1.18.0 Glow Up Year: the checked plan keeps its spacing and moves as one; other promos are spread again.
+    const glow = isGlowParts(p.parts);
+    const rest = glow ? glowReplan(p.plan, from, p.ends) : replan(p.parts, p.logs, from, p.ends);
     if (!rest.length) { setNote({ ok: "Every session is already done." }); return; }
     run(() => updatePromoClient(p.id, "SCHEDULE", { schedule: [...kept, ...rest] }));
   }
@@ -97,10 +100,10 @@ export function ScheduleView(p: {
             <label>Plan the rest from
               <input type="date" value={from} min={p.start} max={p.ends} onChange={(e) => setFrom(e.target.value)} />
             </label>
-            <button type="button" className="secondary" disabled={pending} onClick={rebuild}>Plan the rest at the usual pace</button>
+            <button type="button" className="secondary" disabled={pending} onClick={rebuild}>{isGlowParts(p.parts) ? "Move the rest, same spacing" : "Plan the rest at the usual pace"}</button>
           </div>
         )}
-        <p className="small muted">The plan follows each service&apos;s usual pace (drips weekly, facials monthly, face HIFU about every 6 months), never closer than each service's safe gap. Sessions count when they are logged in the Service log for this client, whatever the day.</p>
+        <p className="small muted">{isGlowParts(p.parts) ? "The Glow Up Year plan is checked for safe spacing between treatments. Moving the rest keeps that spacing. Sessions count when they are logged in the Service log for this client, whatever the day." : <>The plan follows each service&apos;s usual pace (drips weekly, facials monthly, face HIFU about every 6 months), never closer than each service's safe gap. Sessions count when they are logged in the Service log for this client, whatever the day.</>}</p>
       </div>
 
       {p.manage && (
