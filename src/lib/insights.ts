@@ -18,6 +18,11 @@ export function sortBranches<T extends { code: string; name: string }>(list: T[]
   const rank = (c: string) => (BRANCH_ORDER.includes(c) ? BRANCH_ORDER.indexOf(c) : BRANCH_ORDER.length);
   return [...list].sort((a, b) => rank(a.code) - rank(b.code) || a.name.localeCompare(b.name));
 }
+/** v1.19.1 (CHRIS Dec 12: "Main, FV, SMB, MK"): branch-and-day lists (e.g. overdue sign-off chips) go in branch order, then oldest day first. */
+export function sortBranchDays<T extends { code?: string | null; name: string; date: string }>(list: T[]): T[] {
+  const rank = (c?: string | null) => (c && BRANCH_ORDER.includes(c) ? BRANCH_ORDER.indexOf(c) : BRANCH_ORDER.length);
+  return [...list].sort((a, b) => rank(a.code) - rank(b.code) || a.name.localeCompare(b.name) || a.date.localeCompare(b.date));
+}
 const toMs = (d: string) => Date.parse(`${d}T00:00:00Z`);
 const fromMs = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 export const addDays = (d: string, n: number) => fromMs(toMs(d) + n * DAY);

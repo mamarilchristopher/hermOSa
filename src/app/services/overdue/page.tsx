@@ -1,3 +1,4 @@
+import { sortBranchDays } from "@/lib/insights";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { branchesFor, requireAccess } from "@/lib/access";
@@ -12,7 +13,7 @@ export default async function OverdueSignoffs({ searchParams }: { searchParams: 
   const sp = await searchParams;
   if (branchesFor(access, branches, ["OWNER", "MANAGER"]).length === 0) redirect("/services");
   const { data: od } = await supabase.rpc("overdue_commission_days");
-  const allDays = (Array.isArray(od) ? od : []) as Day[];
+  const allDays = sortBranchDays((Array.isArray(od) ? od : []) as Day[]);
   // A chip names one branch and day: show only that. With no chip (or "+N more days"), every overdue day.
   const picked = !!(sp.date && sp.branch);
   const one = allDays.filter((d) => d.date === sp.date && d.code === sp.branch);
@@ -32,7 +33,7 @@ export default async function OverdueSignoffs({ searchParams }: { searchParams: 
         <p className="muted small">
           {picked ? `${pickedName} · ${sp.date && /^\d{4}-\d{2}-\d{2}$/.test(sp.date) ? dayText(sp.date) : ""} · ${count === 0 ? "all signed off" : `${count} ${count === 1 ? "entry" : "entries"} waiting`}`
             : count === 0 ? "Nothing overdue."
-            : `${count} ${count === 1 ? "entry" : "entries"} waiting, oldest first`}
+            : `${count} ${count === 1 ? "entry" : "entries"} waiting, by branch (Main, Fairview, Sta. Maria, Marikina), oldest first`}
         </p>
         {count === 0 && (
           <p className="overdue-done">
