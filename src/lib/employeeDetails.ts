@@ -39,8 +39,8 @@ export const SECTIONS: Section[] = [
     title: "Personal details",
     fields: [
       { key: "last_name", label: "Last name", type: "text", required: true, max: 60, half: true },
-      { key: "first_name", label: "First name", type: "text", required: true, max: 60, half: true },
-      { key: "middle_name", label: "Middle name", type: "text", max: 60, hint: "Leave blank if none", half: true },
+      { key: "first_name", label: "First name", type: "text", required: true, max: 60, hint: "Include second names, e.g. Maria Jane", half: true },
+      { key: "middle_name", label: "Middle name", type: "text", max: 60, hint: "Mother's maiden surname; leave blank if none", half: true },
       { key: "suffix", label: "Suffix", type: "text", max: 10, hint: "Jr., III, etc.", half: true },
       { key: "nickname", label: "Nickname (what clients call you)", type: "text", required: true, max: 40, half: true },
       { key: "birth_date", label: "Birth date", type: "date", required: true, half: true },

@@ -119,7 +119,7 @@ type MoreRow = { service: string; amount: string; note: string };
 /** update-0091 (CHRIS Nov 27): the booking this sale is logged from (tapped on Bookings), so the visit isn't recorded twice. */
 export type FromBooking = { id: string; fbName: string; waiverName: string | null; serviceId: string | null };
 
-export function EntryForm({ branch, date, today, services, employees, noCommission = false, photosOptional = false, meds = [], addons = [], promos = null, booking = null, packages = [], waiting = [], branchName, downPayments = [] }: { branch: string; date: string; today?: string; services: Opt[]; employees: Opt[]; noCommission?: boolean; photosOptional?: boolean; meds?: MedsOpt[]; addons?: AddonOpt[]; promos?: PromoOptions | null; booking?: FromBooking | null; packages?: PackageLine[]; waiting?: FromBooking[]; branchName?: string; downPayments?: OpenDp[] }) {
+export function EntryForm({ branch, date, today, services, employees, noCommission = false, photosOptional = false, meds = [], addons = [], promos = null, booking = null, packages = [], downPayments = [], waiting = [], branchName }: { branch: string; date: string; today?: string; services: Opt[]; employees: Opt[]; noCommission?: boolean; photosOptional?: boolean; meds?: MedsOpt[]; addons?: AddonOpt[]; promos?: PromoOptions | null; booking?: FromBooking | null; packages?: PackageLine[]; downPayments?: OpenDp[]; waiting?: FromBooking[]; branchName?: string }) {
   // CHRIS Nov 26: owners and the GM pick the service date (default today) to batch-log older days; it stays set between saves.
   const [day, setDay] = useState(today ?? date);
   const [state, action, pending] = useActionState(logService, undefined);
@@ -289,7 +289,6 @@ export function EntryForm({ branch, date, today, services, employees, noCommissi
     const lead = f.leadId ? employees.find((e) => e.id === f.leadId) : undefined;
     if (lead) { setWho(lead.id); filled.push(LABEL.lead); }
     else if (ask.includes("lead")) { setWho(""); snap.lead = ""; }
-    // v1.17.1: everyone has an "Assisted by", including a Done by not on commission.
     if (f.assistId !== null && !ask.includes("assist") && (f.assistId === "" || employees.some((e) => e.id === f.assistId))) {
       setPartner(f.assistId); filled.push(f.assistId ? LABEL.assist : "Assisted by (none)");
     } else if (ask.includes("assist")) { setPartner(""); snap.assist = ""; }
@@ -827,7 +826,7 @@ export function EntryForm({ branch, date, today, services, employees, noCommissi
             <span className="muted">{backjob ? (cents > 0 ? `Backjob ${centsToPhp(cents)}: no commission` : "Backjob: no commission") : !paid ? "Unpaid visit: no commission" : svcDp ? "Down payment: no commission. When the client comes back it comes off their bill, and the service earns its full commission." : person?.eligible === false ? "Commission ₱0: Done by is not on commission" : cents > 0 ? "" : "Enter the amount paid to see the commission"}</span>
           )}
         </div>
-        <button type="submit" disabled={pending || photos.uploading || proofs.uploading || !!missing || asks.length > 0 || dpBlocked} title={asks.length ? "Confirm the fields marked in gold first." : missing ?? undefined}>
+        <button type="submit" disabled={pending || photos.uploading || proofs.uploading || !!missing || dpBlocked || asks.length > 0} title={asks.length ? "Confirm the fields marked in gold first." : missing ?? undefined}>
           {pending ? "Saving…" : photos.uploading || proofs.uploading ? "Uploading photos…" : today && day !== today ? `Add to the ${new Date(`${day}T00:00:00Z`).toLocaleDateString("en-PH", { month: "short", day: "numeric", timeZone: "UTC" })} log` : "Add to today's log"}
         </button>
       </div>
