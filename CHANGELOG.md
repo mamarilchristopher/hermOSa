@@ -8,6 +8,7 @@ Before launch the numbering was **v0.NN.P**: NN = the latest database update (`u
 
 | Version | Date (Manila) | Needs SQL | What changed |
 | --- | --- | --- | --- |
+| 1.20.1 | Dec 13, 2026 | Yes (update-0135) | Service log: Barbie Arms Trio logged as Session 2 or 3 now pays ₱50 (₱30 / ₱20 with an assistant), whatever was paid (₱2,000 or ₱0); session 1 stays ₱300; past entries re-worked except final payslips |
 | 1.20.0 | Dec 13, 2026 | Yes (update-0134) | Service log: new NovoForm single sessions: Phase 1 ₱5,500, Phase 2 ₱6,500, Phase 3 ₱8,500, Phase 4 ₱10,500, each paying 5% commission (₱275 / ₱325 / ₱425 / ₱525), listed next to the NovoForm packages |
 | 1.19.2 | Dec 13, 2026 | Yes (update-0133) | Glow Up Year: free Signature Facials are now 4 / 6 / 12 for the ₱39,990 / ₱49,990 / ₱59,990 plans; free facials that don't fit a plan's schedule show as "any time" on the client's papers and chat text, shareable with family and friends; the plans' scheduled weeks follow the updated plan pages; Glow Up Year sessions pay the higher package rate (the 5+1 / 3+1 rate, e.g. Mesolipo ₱112.50, V-Contour, Glass Skin Hydrafacial and RF Body ₱62.50, Lux Queen ₱120, free Signature Facial ₱41.66) |
 | 1.19.1 | Dec 12, 2026 | No | Commission sign-off overdue bar: branches show as Main, FV, SMB and MK, in that order (then oldest day first) |

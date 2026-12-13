@@ -4,6 +4,7 @@ import { BACKJOB_REASONS } from "@/lib/backjobs";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { changePaidTo, addService, approveMany, changeBranch, changeDate, fixPackageSession, renameClient, voidEntry, renumberMonth, decideLog, logService, settleDp, toggleAfterDp, mergeEntry, separateEntry, type ActionState } from "./actions";
 import { isDpService, previewCommission, type CommissionType } from "@/lib/commission";
+import { barbieDoseFor } from "@/lib/barbieDoses";
 import { serviceLabel } from "@/lib/visit";
 import { centsToPhp } from "@/lib/csv";
 import { PhotoGroup, usePhotoSlots } from "./PhotoSlots";
@@ -342,10 +343,13 @@ export function EntryForm({ branch, date, today, services, employees, noCommissi
   const dpBlocked = dpUse && cents > 0 && payToday <= 0;
   const dpChoices = services.filter((s) => !isDpService(s.name) && !promoIds.has(s.id));
   // CHRIS Nov 27 (update-0085): a balance paid after a DP earns 5% of the whole package (list) price.
-  const dpPossible = paid && !dpUse && !svc?.sessions?.length && !!svc?.price && svc.price > 0 && cents > 0 && cents < svc.price;
+  // v1.20.1 (CHRIS Dec 13): Barbie Arms Trio session 2 / 3 is saved as the 2nd / 3rd dose item (₱50), so preview that.
+  const doseId = svc ? barbieDoseFor(svc.name, Number(session), services) : null;
+  const paySvc = (doseId && services.find((x) => x.id === doseId)) || svc;
+  const dpPossible = paid && !dpUse && !paySvc?.sessions?.length && !!paySvc?.price && paySvc.price > 0 && cents > 0 && cents < paySvc.price;
   const dpOn = afterDp && dpPossible;
   const raw = dpOn ? previewCommission(svc!.price!, effType, null, null)
-    : previewCommission(paid ? cents : 0, paid ? effType : "NONCOMMI", svc?.commission, svc?.price, svcDp);
+    : previewCommission(paid ? cents : 0, paid ? effType : "NONCOMMI", paySvc?.commission, paySvc?.price, svcDp);
   // Only commission-based people get a share; someone not on commission is never mentioned (CHRIS Nov 26).
   const leadEmp = person, assistEmp = partnerEmp;
   const shown = {
