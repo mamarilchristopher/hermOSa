@@ -21,6 +21,9 @@ const ORDER = [
   "Brilliant Single Session", "Brilliant 10+3", "Brilliant 5+1", "L-Carnitine",
   "Diode Upper Lip (Male)", "Diode Upper Lip (Female)", "Diode Lower Lip (Male)", "Diode Lower Lip (Female)", "Diode Full Face",
   "Diode Underarms", "Diode Arms", "Diode Half Leg", "Diode Full Legs", "Diode Bikini Line", "Diode Beard (Male)", "Diode Upper Neck (Male)",
+  // update-0134 (CHRIS Dec 13): NovoForm single sessions next to the NovoForm packages.
+  "NovoForm Phase 1 Single Session", "NovoForm Phase 1 (4+1)", "NovoForm Phase 2 Single Session", "NovoForm Phase 2 (4+1)",
+  "NovoForm Phase 3 Single Session", "NovoForm Phase 3 (4+1)", "NovoForm Phase 4 Single Session", "NovoForm Phase 4 (4+1)",
 ];
 import { isDpService } from "./commission";
 const key = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "");
