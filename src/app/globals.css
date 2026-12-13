@@ -950,6 +950,13 @@ tr.total td { font-weight: 800; border-top: 2px solid var(--line); }
 .payslip-table td, .payslip-table th { padding: 7px 4px; border-bottom: 1px solid var(--line); text-align: left; }
 .payslip-table td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .payslip-table tr.sec th { padding-top: 16px; text-transform: uppercase; font-size: 0.78rem; letter-spacing: 0.06em; color: var(--muted, #6f665b); }
+/* v1.21.0: payslip notes (cash advance balance, SSS loan on hold) and the Cash advance page. */
+.payslip-notes { background: var(--gold-soft); border: 1px solid var(--gold-line); border-radius: var(--radius-sm, 8px); padding: 10px 12px; }
+.payslip-notes ul { margin: 6px 0 0; padding-left: 18px; display: grid; gap: 4px; }
+.ca-confirm { border: 2px solid var(--gold-line); background: var(--gold-soft); }
+.ca-confirm h2 { margin-top: 0; }
+.ca-item + .ca-item { margin-top: 14px; padding-top: 14px; border-top: 1px dashed var(--line); }
+.ca-item .kv { max-width: 420px; }
 .payslip-table tr.net td { font-weight: 800; font-size: 1.1rem; background: #f8ecbf; color: #2b2620; }
 button.link { background: none; border: 0; padding: 0; color: var(--bad); text-decoration: underline; cursor: pointer; font: inherit; }
 .faces-section + .faces-section { margin-top: 14px; }

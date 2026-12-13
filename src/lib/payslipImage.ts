@@ -1,4 +1,5 @@
 import { peso, periodLabel, shortDate, longDate, maskId, ROLE_TEXT, type Payslip, type PayLine } from "./payroll";
+import { noteText } from "./cashAdvance";
 
 /**
  * Draws a payslip as A4 pages (1240 x 1754 px each), browser only. Used for "Save as photo", "Copy as photo" and the PDF.
@@ -166,6 +167,19 @@ export async function drawPayslipPages(p: Payslip, logoSrc: string, font: string
   g.fillStyle = INK; g.font = F(800, 28); g.fillText("NET SALARY", M + 24, y + 54);
   g.font = F(800, 38); g.textAlign = "right"; g.fillText(peso(p.net_cents), W - M - 24, y + 56); g.textAlign = "left";
   y += 84;
+
+  // update-0136: notes (cash advance total, deduction and balance; SSS loan not deducted yet), above the signatures.
+  const notes = (p.notes ?? []).map(noteText);
+  if (notes.length) {
+    g.font = F(400, 19);
+    const lines = notes.flatMap((t) => wrap(g, `•  ${t}`, TW - 40));
+    const boxH = 58 + lines.length * 27;
+    const top = Math.min(y + 24, H - 330 - boxH);
+    g.fillStyle = SOFT; g.fillRect(M, top, TW, boxH);
+    g.font = F(800, 19); g.fillStyle = INK; g.fillText("NOTES", M + 20, top + 34);
+    g.font = F(400, 19); g.fillStyle = "#333";
+    lines.forEach((ln, i) => g.fillText(ln, M + 20, top + 64 + i * 27));
+  }
 
   // Signatures and the paper slip's note, kept above the footer.
   const sigY = H - 300;

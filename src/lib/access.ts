@@ -157,5 +157,15 @@ export const ERROR_TEXT: Record<string, string> = {
   HAS_VISITS: "The client already came back for this one, so the tag stays. Close the case instead.",
   RESOLUTION_REQUIRED: "Write what was done before closing the case.",
   BAD_DATE: "Pick the day the client came back (today or earlier).",
+  // update-0136: cash advances.
+  CA_DEDUCT_ON: "Choose when it is deducted: the 15th, the end of the month, or both.",
+  CA_PER_CUTOFF: "The deduction per payslip must be above zero and not more than the cash advance.",
+  CA_ALREADY_ASKED: "You already have a cash advance request waiting. Wait for the answer, or withdraw it first.",
+  CA_NOTHING_TO_SKIP: "You have no cash advance being paid back, so there is nothing to skip.",
+  CA_SKIP_ASKED: "You already asked to skip that payslip.",
+  CA_METHOD: "Choose cash or transfer.",
+  CA_FIRST_PERIOD: "Pick a first deduction payslip that is not final yet and not before the day it was given.",
+  CA_OVER_BALANCE: "That is more than the balance left.",
+  CA_BAD_DATE: "Check the date: it can't be in the future, a hand-over can be up to 60 days back, and a skip is for this payslip or the next.",
 };
 export const errorText = (code: string | undefined) => (code && ERROR_TEXT[code]) || "Something went wrong.";

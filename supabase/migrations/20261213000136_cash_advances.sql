@@ -247,7 +247,7 @@ BEGIN
   IF v_emp IS NULL THEN RETURN jsonb_build_object('ok', false, 'error', 'NO_EMPLOYEE_RECORD'); END IF;
   v_now := (private.cutoff_of(v_today)).c_start;
   v_next := (private.cutoff_of((private.cutoff_of(v_today)).c_end + 1)).c_start;
-  IF p_period_start IS NULL OR p_period_start NOT IN (v_now, v_next) THEN RETURN jsonb_build_object('ok', false, 'error', 'BAD_DATE'); END IF;
+  IF p_period_start IS NULL OR p_period_start NOT IN (v_now, v_next) THEN RETURN jsonb_build_object('ok', false, 'error', 'CA_BAD_DATE'); END IF;
   IF EXISTS (SELECT 1 FROM public.payroll_runs WHERE organization_id = v_org AND period_start = p_period_start AND state = 'FINAL') THEN
     RETURN jsonb_build_object('ok', false, 'error', 'PAYROLL_IS_FINAL'); END IF;
   IF length(btrim(coalesce(p_reason, ''))) < 3 THEN RETURN jsonb_build_object('ok', false, 'error', 'NOTE_REQUIRED'); END IF;
@@ -367,7 +367,7 @@ BEGIN
   IF c.state NOT IN ('APPROVED','DISPUTED','GIVEN') THEN RETURN jsonb_build_object('ok', false, 'error', 'ALREADY_DECIDED'); END IF;
   IF c.employee_id = private.my_employee_id() THEN RETURN jsonb_build_object('ok', false, 'error', 'SELF_APPROVAL_DENIED'); END IF;
   IF coalesce(p_amount_cents, 0) <= 0 OR p_amount_cents > 100000000 THEN RETURN jsonb_build_object('ok', false, 'error', 'INVALID_AMOUNT'); END IF;
-  IF p_given_on IS NULL OR p_given_on > v_today OR p_given_on < v_today - 60 THEN RETURN jsonb_build_object('ok', false, 'error', 'BAD_DATE'); END IF;
+  IF p_given_on IS NULL OR p_given_on > v_today OR p_given_on < v_today - 60 THEN RETURN jsonb_build_object('ok', false, 'error', 'CA_BAD_DATE'); END IF;
   IF coalesce(p_method, '') NOT IN ('CASH','TRANSFER') THEN RETURN jsonb_build_object('ok', false, 'error', 'CA_METHOD'); END IF;
   v_start := coalesce(p_first_period, private.ca_first_period(p_given_on, c.deduct_on));
   IF extract(day FROM v_start) NOT IN (1, 16) OR v_start < (private.cutoff_of(p_given_on)).c_start
@@ -423,7 +423,7 @@ BEGIN
   IF c.state <> 'ACTIVE' THEN RETURN jsonb_build_object('ok', false, 'error', 'ALREADY_DECIDED'); END IF;
   v_bal := private.ca_balance(p_id);
   IF coalesce(p_amount_cents, 0) <= 0 OR p_amount_cents > v_bal THEN RETURN jsonb_build_object('ok', false, 'error', 'CA_OVER_BALANCE'); END IF;
-  IF p_paid_on IS NULL OR p_paid_on > (now() AT TIME ZONE 'Asia/Manila')::date THEN RETURN jsonb_build_object('ok', false, 'error', 'BAD_DATE'); END IF;
+  IF p_paid_on IS NULL OR p_paid_on > (now() AT TIME ZONE 'Asia/Manila')::date THEN RETURN jsonb_build_object('ok', false, 'error', 'CA_BAD_DATE'); END IF;
   INSERT INTO public.cash_advance_payments (organization_id, cash_advance_id, kind, amount_cents, paid_on, note, created_by)
   VALUES (c.organization_id, p_id, 'CASH', p_amount_cents, p_paid_on, nullif(left(btrim(coalesce(p_note, '')), 300), ''), private.current_user_id())
   RETURNING id INTO v_pid;
@@ -468,7 +468,7 @@ BEGIN
   IF NOT private.can_payroll() THEN RETURN private.deny(NULL, 'cash_advance'); END IF;
   IF NOT EXISTS (SELECT 1 FROM public.employees WHERE id = p_employee AND organization_id = v_org) THEN RETURN jsonb_build_object('ok', false, 'error', 'UNKNOWN_EMPLOYEE'); END IF;
   IF p_employee = private.my_employee_id() THEN RETURN jsonb_build_object('ok', false, 'error', 'SELF_APPROVAL_DENIED'); END IF;
-  IF p_period_start IS NULL OR extract(day FROM p_period_start) NOT IN (1, 16) THEN RETURN jsonb_build_object('ok', false, 'error', 'BAD_DATE'); END IF;
+  IF p_period_start IS NULL OR extract(day FROM p_period_start) NOT IN (1, 16) THEN RETURN jsonb_build_object('ok', false, 'error', 'CA_BAD_DATE'); END IF;
   IF EXISTS (SELECT 1 FROM public.payroll_runs WHERE organization_id = v_org AND period_start = p_period_start AND state = 'FINAL') THEN
     RETURN jsonb_build_object('ok', false, 'error', 'PAYROLL_IS_FINAL'); END IF;
   INSERT INTO public.cash_advance_skips (organization_id, employee_id, period_start, state, reason, requested_by, decided_by, decided_at, decision_note)

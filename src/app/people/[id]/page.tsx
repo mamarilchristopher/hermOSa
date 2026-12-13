@@ -14,6 +14,10 @@ import { Reveal } from "@/components/Reveal";
 import { DetailsView } from "@/components/DetailsView";
 import type { Details } from "@/lib/employeeDetails";
 import { Uid } from "@/components/Uid";
+import { LiveRefresh } from "@/app/business/expenses/all/Live";
+import { CaItem } from "@/app/cash-advance/CaItem";
+import { CA_COLS, caBalance, shapeCa, type CaPayment, type CaSkip } from "@/lib/cashAdvance";
+import { peso } from "@/lib/payroll";
 
 
 export default async function Employee({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ month?: string }> }) {
@@ -46,6 +50,19 @@ export default async function Employee({ params, searchParams }: { params: Promi
   // Commission is confidential: only the person and management may open this page.
   if (!isMe && !can(access, ["OWNER", "FINANCE", "HR", "AUDITOR", "MANAGER"], e.branch_id)) notFound();
   const prev = addMonths(start, -1).slice(0, 7), next = addMonths(start, 1).slice(0, 7);
+  // v1.21.0 (update-0136): their cash advances, live. RLS shows them to the person, the owners and the GM only.
+  const [{ data: caData }, { data: caSkips }, { data: sss }] = await Promise.all([
+    supabase.from("cash_advances").select(CA_COLS).eq("employee_id", id).order("requested_at", { ascending: false }),
+    supabase.from("cash_advance_skips").select("id, employee_id, period_start, state, reason, decision_note, requested_at").eq("employee_id", id),
+    supabase.from("sss_loans").select("id").eq("employee_id", id).eq("active", true),
+  ]);
+  const cas = (caData ?? []).map((r) => shapeCa(r as Record<string, unknown>));
+  const { data: caPayData } = cas.length
+    ? await supabase.from("cash_advance_payments").select("id, cash_advance_id, kind, amount_cents, paid_on, payslip_id, note").in("cash_advance_id", cas.map((c) => c.id)).order("paid_on")
+    : { data: [] };
+  const caPays = ((caPayData ?? []) as CaPayment[]).map((p) => ({ ...p, amount_cents: Number(p.amount_cents) }));
+  const caOwed = cas.filter((c) => ["GIVEN", "DISPUTED", "ACTIVE"].includes(c.state)).reduce((t, c) => t + caBalance(c, caPays), 0);
+  const asOf = new Date().toLocaleString("en-PH", { timeZone: "Asia/Manila", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 
   return (
     <>
@@ -86,6 +103,16 @@ export default async function Employee({ params, searchParams }: { params: Promi
 
         <h2>Commission lines</h2>
         <CommissionLines lines={lines} branchName={branchName} empty={`No commission in ${monthLabel(ym)}.`} />
+
+        {(cas.length > 0 || (sss ?? []).length > 0) && (
+          <div className="card">
+            <h2>Cash advances</h2>
+            <LiveRefresh asOf={asOf} />
+            <p className="small" style={{ marginTop: 0 }}>Still owes <strong>{peso(caOwed)}</strong> · <Link href="/cash-advance">Open Cash advance ›</Link></p>
+            {(sss ?? []).length > 0 && <p className="small muted">SSS loan: not deducted yet, waiting for Accounting to confirm the amount.</p>}
+            {cas.map((c) => <CaItem key={c.id} c={c} pays={caPays} today={manilaToday()} own={isMe} skips={(caSkips ?? []) as CaSkip[]} />)}
+          </div>
+        )}
 
         {isOwner && (
           <details className="card">

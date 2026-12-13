@@ -60,7 +60,7 @@ export function AdjustmentForm({ run, employee }: { run: string; employee: strin
       <label className="field half">Type
         <select name="kind" defaultValue="EARNING">
           <option value="EARNING">Add to pay (overtime, holiday, bonus)</option>
-          <option value="DEDUCTION">Deduct (cash advance, loan)</option>
+          <option value="DEDUCTION">Deduct (loan, other)</option>
         </select>
       </label>
       <label className="field half">Amount (₱)<input name="amount" inputMode="decimal" placeholder="e.g. 500" required /></label>
