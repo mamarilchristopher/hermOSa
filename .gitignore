@@ -9,3 +9,4 @@ next-env.d.ts
 .open-next/
 .wrangler/
 .dev.vars
+/public/visit-preview.html
