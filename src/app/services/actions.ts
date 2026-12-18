@@ -13,6 +13,7 @@ import { firstPlan, promoOf, type PromoOptions } from "@/lib/promoTrack";
 import { glowKeyOf } from "@/lib/glowUp";
 import { PAID_TO_VALUES, paidToLabel } from "@/lib/paidTo";
 import { dpFor, dpNote, type OpenDp } from "@/lib/downPayments";
+import { barbieDoseFor, isBarbieTrio } from "@/lib/barbieDoses";
 
 export type ActionState = { error?: string; ok?: string; at?: number; duplicate?: string; link?: string } | undefined;
 
@@ -57,6 +58,15 @@ export async function logService(_prev: ActionState, fd: FormData): Promise<Acti
   if (p.data.partner && p.data.partner === p.data.employee) return { error: "The lead and the assistant must be different people." };
   const paid = p.data.kind === "PAID";
   const supabase = await createClient();
+  // v1.20.1 (CHRIS Dec 13): Barbie Arms Trio session 2 / 3 goes in as the 2nd / 3rd dose item (₱50, update-0129).
+  if (p.data.session === 2 || p.data.session === 3) {
+    const { data: picked } = await supabase.from("services").select("name").eq("id", p.data.service).maybeSingle();
+    if (picked && isBarbieTrio(picked.name as string)) {
+      const { data: doses } = await supabase.from("services").select("id, name, active").ilike("name", "%barbie%");
+      const dose = barbieDoseFor(picked.name as string, p.data.session, (doses ?? []) as { id: string; name: string; active: boolean }[]);
+      if (dose) p.data.service = dose;
+    }
+  }
   // "*": session_prices only exists after update-0068.
   const { data: svcRow } = await supabase.from("services").select("*").eq("id", p.data.service).maybeSingle();
   const sessions = Array.isArray(svcRow?.session_prices) ? (svcRow.session_prices as (number | string)[]).map(Number) : null;

@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { errorText } from "@/lib/access";
 import { isIsoDate } from "@/lib/dates";
 
-export type BookingState = { ok?: string; error?: string; n?: number } | undefined;
+export type BookingState = { ok?: string; error?: string; n?: number; marked?: string } | undefined;
 
 const missing = (code?: string) => code === "PGRST202" || code === "42P01";
 const NEEDS_SQL = "The owner needs to run update-0040 and update-0042 in Supabase first.";
@@ -54,7 +54,26 @@ export async function setStatus(_prev: BookingState, fd: FormData): Promise<Book
   if (!data?.ok) return { error: data?.error === "BAD_REQUEST" && (status === "ARRIVING" || status === "NO_SHOW") ? NEEDS_0091
     : data?.error === "BAD_REQUEST" && status === "CANCEL_REASON" ? "Adding a reason needs database update-0094. Ask the owner to run it." : errorText(data?.error) };
   revalidatePath("/bookings"); revalidatePath("/me");
-  return { ok: "Saved." };
+  return { ok: "Saved.", marked: status };
+}
+
+export async function undoVisit(fd: FormData): Promise<BookingState> {
+  const input = z.object({
+    id: z.uuid(), branch: z.uuid(), date: z.iso.date(), updated: z.iso.datetime({ offset: true }),
+    event: z.string().regex(/^[1-9][0-9]{0,18}$/),
+  }).safeParse(Object.fromEntries(fd));
+  if (!input.success) return { error: "Refresh the booking and try again." };
+  const { id, branch, date, updated, event } = input.data;
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("undo_visit_update", {
+    p_id: id, p_branch: branch, p_date: date, p_updated: updated, p_event: event,
+  });
+  if (error) return { error: "Could not verify this update. Refresh the booking before trying again." };
+  revalidatePath("/bookings");
+  revalidatePath("/me");
+  if (!data?.ok) return { error: data?.error === "FORBIDDEN" ? "You don’t have permission to restore this status."
+    : "Visit changed. Undo was not applied. Review the latest status." };
+  return { ok: data.status };
 }
 
 /** update-0081: log one follow-up of an Unresponsive booking, with its outcome. CSRs, owners and the GM.

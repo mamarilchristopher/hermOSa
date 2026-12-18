@@ -9,6 +9,7 @@ import { peso, periodLabel, shortDate, longDate, ROLE_TEXT } from "@/lib/payroll
 import { PayslipTools } from "./PayslipTools";
 import { AdjustmentForm } from "@/app/payroll/Forms";
 import { removeAdjustment } from "@/app/payroll/actions";
+import { noteText } from "@/lib/cashAdvance";
 
 /** One payslip, laid out like the paper slip, with the commission breakdown. */
 export default async function PayslipPage({ params }: { params: Promise<{ id: string }> }) {
@@ -64,10 +65,17 @@ export default async function PayslipPage({ params }: { params: Promise<{ id: st
               <tr className="net"><td>Net salary</td><td className="num">{peso(p.net_cents)}</td></tr>
             </tbody>
           </table>
+          {(p.notes?.length ?? 0) > 0 && (
+            <div className="payslip-notes">
+              <strong className="small">Notes</strong>
+              <ul>{p.notes!.map((n, i) => <li key={i} className="small">{noteText(n)}</li>)}</ul>
+            </div>
+          )}
           <p className="small muted">
             Days worked {a.worked ?? 0} · paid leave {a.paid_leave ?? 0} · unpaid leave {a.unpaid_leave ?? 0} · absent {a.absent ?? 0} · late {a.late_min ?? 0} min after grace
             {a.daily_rate ? ` · a day's pay ${peso(a.daily_rate)}` : ""}
           </p>
+          {(p.notes ?? []).some((n) => n.kind === "CA") && <p className="small no-print" style={{ margin: "0 0 8px" }}><Link href="/cash-advance">Cash advance details ›</Link></p>}
           <PayslipTools p={p} />
           <p className="small muted no-print">The photo and PDF have the details on page 1{p.commissions.length > 0 ? " and every commission on the next page(s). Copy as photo copies page 1" : ""}.</p>
         </div>
@@ -90,8 +98,8 @@ export default async function PayslipPage({ params }: { params: Promise<{ id: st
         )}
 
         {editable && (
-          <AddPanel title="Add a line" hint="Overtime, bonus, cash advance, loan">
-            <p className="muted small" style={{ marginTop: 0 }}>Overtime, holiday pay not on the schedule, bonuses, cash advances, SSS or Pag-IBIG loans, personal loans. Write the installment in the label, like &quot;(2nd deduction)&quot;.</p>
+          <AddPanel title="Add a line" hint="Overtime, bonus, loan">
+            <p className="muted small" style={{ marginTop: 0 }}>Overtime, holiday pay not on the schedule, bonuses, Pag-IBIG or personal loans. Write the installment in the label, like &quot;(2nd deduction)&quot;. Cash advances come off by themselves from the <Link href="/cash-advance">Cash advance</Link> page; don&apos;t add them here.</p>
             <AdjustmentForm run={p.run_id} employee={p.employee_id} />
           </AddPanel>
         )}

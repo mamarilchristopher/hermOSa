@@ -80,6 +80,8 @@ export function menuFor(grants: MenuGrant[], c: MenuCounts = {}): Hub[] {
     { key: "pay", label: "Pay", short: "Pay", icon: "coins", tabs: [
       ...(owner || gm ? [{ href: "/payroll", label: "Payroll" }] : []),
       { href: "/payslips", label: "My payslips" },
+      // v1.21.0 (update-0136, CHRIS Dec 13): ask for, track and pay back cash advances. Everyone; owners and the GM manage.
+      { href: "/cash-advance", label: "Cash advance" },
     ] },
     { key: "people", label: "People", short: "People", icon: "people", tabs: [
       ...(people ? [{ href: "/people", label: "Employees" }] : []),

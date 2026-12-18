@@ -43,6 +43,12 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
     .select("id, employee_id, old_cents, new_cents, created_at, employees(full_name, uid), app_users!cola_requests_requested_by_fkey(display_name)")
     .eq("state", "PENDING").order("created_at");
   const colaWaiting = (colaData ?? []) as unknown as ColaReq[];
+  // v1.21.0 (update-0136): cash advances still to approve, hand over or confirm don't come off payslips yet.
+  const [{ count: caOpen }, { count: skipOpen }] = await Promise.all([
+    supabase.from("cash_advances").select("id", { count: "exact", head: true }).in("state", ["PENDING", "APPROVED", "GIVEN", "DISPUTED"]),
+    supabase.from("cash_advance_skips").select("id", { count: "exact", head: true }).eq("state", "PENDING"),
+  ]);
+  const caTodo = (caOpen ?? 0) + (skipOpen ?? 0);
   const waitingFor = new Map(colaWaiting.map((c) => [c.employee_id, Number(c.new_cents)]));
   const rules = ((org as { payroll_rules?: { statutory_cutoff?: string; special_worked_premium?: boolean } } | null)?.payroll_rules) ?? {};
   const runs = (runsData ?? []) as Run[];
@@ -71,6 +77,7 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
         <HelpLine more={<>Pay is worked out from the schedule, time clock, leave,
           irregular days and signed-off commissions. Check each payslip, add overtime, cash advances or loans, then finalize to send payslips to staff.
           Have your accountant check the first one.</>}>Twice a month: the 1st to the 15th, and the 16th to the month&apos;s end.</HelpLine>
+        {caTodo > 0 && <div className="notice warn">{caTodo} cash advance item{caTodo > 1 ? "s" : ""} to approve, hand over or confirm. They come off payslips only once handed over and confirmed. <Link href="/cash-advance">Open Cash advance ›</Link></div>}
         {runsErr && <div className="notice info">{runsErr.code === "42P01" ? "The owner needs to run update-0046 in Supabase first." : "Could not load. Try again."}</div>}
 
         <div className="card pay-tools">

@@ -15,7 +15,7 @@ export const manilaToday = () => new Intl.DateTimeFormat("en-CA", { timeZone: "A
 
 export const shortDate = (d: string) => `${MO[Number(d.slice(5, 7)) - 1]} ${Number(d.slice(8, 10))}`;
 
-export type PayLine = { label: string; amount: number; adjustment?: string };
+export type PayLine = { label: string; amount: number; adjustment?: string; cash_advance?: string; balance_after?: number; total?: number };
 export type CommissionItem = { id: string; date: string; service: string; role: string; paid: number; amount: number };
 export type Payslip = {
   id: string; slip_no: string; basis: "MONTHLY" | "DAILY"; rate_cents: number;
@@ -26,6 +26,8 @@ export type Payslip = {
   /** Employment details printed on page 1 (optional: shown as "—" when unknown). */
   hire_date?: string | null; branch?: string | null;
   gov?: { tin?: string | null; sss?: string | null; philhealth?: string | null; pagibig?: string | null };
+  /** update-0136: cash advance summary and the SSS loan note (see lib/cashAdvance.ts). */
+  notes?: import("./cashAdvance").PayslipNote[];
 };
 
 /** "Mar 4, 2024" */

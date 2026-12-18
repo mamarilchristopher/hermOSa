@@ -1,3 +1,4 @@
+import "./manager-sales.css";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { centsToPhp } from "@/lib/csv";
@@ -60,37 +61,55 @@ export function ManagerHome({ g, view, duty, faces = {}, branches, me, bookings,
   // CHRIS (Nov 26): "Not entered yet" boxes show only during clinic hours to 11:59 PM, never 12:00 AM to 9:59 AM.
   const open = hm >= "10:00";
   const shown = view.branches.filter((b) => !view.isToday || open || b.cell.kind !== "empty" || b.pending > 0);
+  const peak = Math.max(1, ...shown.map(b => b.cell.kind === "sales" ? b.cell.cents : 0));
+  const pendingBranches = shown.filter(b => b.pending > 0);
+  const missing = view.branches.reduce((total, b) => total + (counts?.[b.id]?.notLogged ?? 0), 0);
   return (
     <>
       {/* CHRIS (Nov 25): today's sales logged so far is the top view for management.
           CHRIS (Nov 28): ‹ › switch the day; a finished day says how it went. */}
-      <div className="card glance-today">
+      <div className="card glance-today manager-sales">
         <div className="card-head glance-head">
-          <h2>{view.isToday ? "Today so far" : view.date === addDays(view.today, -1) ? "Yesterday" : "Sales"}, {dayLabel(view.date)}</h2>
+          <h2>{view.isToday ? "Today" : view.date === addDays(view.today, -1) ? "Yesterday" : "Sales"}, {dayLabel(view.date)}</h2>
           <div className="glance-nav">
             {view.prev ? <Link className="button secondary small" href={`/me?day=${view.prev}`} scroll={false} aria-label="Previous day">‹</Link>
               : <span className="button secondary small is-off" aria-hidden>‹</span>}
             {view.next ? <Link className="button secondary small" href={view.next === view.today ? "/me" : `/me?day=${view.next}`} scroll={false} aria-label="Next day">›</Link>
               : <span className="button secondary small is-off" aria-hidden>›</span>}
             {!view.isToday && <Link className="button secondary small" href="/me" scroll={false}>Today</Link>}
-            <Link className="small" href={`/sales/daily?month=${view.date.slice(0, 7)}`}>Daily Sales →</Link>
+
           </div>
         </div>
-        <div className="glance-total"><strong>{php(view.total)}</strong>
+        <div className="sales-total">
+          <div><h2>Approved sales</h2><strong>{php(view.total)}</strong></div>
+          {canLogSale && <Link className="button secondary" href={`/services?date=${view.date}&add=1#add`}><span aria-hidden>+</span> Log a sale</Link>}
+        </div>
+        <div className="sales-context">
           {view.isToday
             ? <span className="muted small">{open ? `${view.withSales} of ${view.branches.length} branches with sales so far` : "Clinics open at 10 AM"}</span>
             : <span className="glance-verdict">{verdict(view) && <span className={`chg ${verdict(view)!.tone}`}>{verdict(view)!.text}</span>}
                 <Delta v={view.vsAvg} title="vs this month's daily average" />{view.vsAvg !== null && <span className="muted small">vs month avg</span>}
                 {view.branches.filter((b) => b.cell.kind === "empty").length > 0 && <span className="chg warn">{view.branches.filter((b) => b.cell.kind === "empty").length} not entered</span>}</span>}
-          {/* CHRIS Nov 28 (v0.103.1): Owners and the GM log a sale straight from Home (opens the Service log's Add a service form for this day). */}
-          {canLogSale && <Link className="button glance-log-btn" href={`/services?date=${view.date}&add=1#add`}><span aria-hidden>+</span> Log a sale</Link>}
+          <span className="small muted">Pending sales excluded</span>
         </div>
-        {/* v0.107.1 (CHRIS Nov 30): the note opens only the entries waiting for sign-off for this day. */}
-        {view.pending > 0 && <p className="small muted glance-pending"><Link className="chg warn glance-pending-link" href={`/services/waiting?date=${view.date}`}>+{php(view.pending)} waiting sign-off ›</Link></p>}
-        {shown.length > 0 && <div className="glance-branches">
+        {(view.pending > 0 || missing > 0) && <div className="sales-tasks">
+          {view.pending > 0 && <Link href={`/services/waiting?date=${view.date}`} className="sales-signoff">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg>
+            <span><b>{php(view.pending)} pending</b><small>{pendingBranches.length === 1 ? pendingBranches[0].name + " · " : ""}Review sign-off</small></span>
+          </Link>}
+          {missing > 0 && <a href="#arrival-check" className="sales-links">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7 .1l3-3a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7-.1l-3 3a5 5 0 0 0 7 7l2-2"/></svg>
+            <span><b>{missing} {missing === 1 ? "arrival" : "arrivals"} to link</b><small>Review service matches</small></span>
+          </a>}
+        </div>}
+        <div className="card-head sales-list-title"><h2>By branch</h2>
+          <Link className="small" href={`/sales/daily?month=${view.date.slice(0, 7)}`}>Daily sales →</Link>
+        </div>
+        {shown.length > 0 && <div className="sales-branches">
           {shown.map((b) => {
             const inner = (<>
-              <span className="small muted">{b.name}</span>
+              <span className="sales-name">{b.name}</span>
+              <span aria-hidden="true" className="sales-gauge">{b.cell.kind === "sales" && <i style={{ width: Math.max(0, 100 * b.cell.cents / peak) + "%" }} />}</span>
               <strong>{b.cell.kind === "empty" ? <span className="muted">{b.pending > 0 ? "Waiting for sign-off" : view.isToday ? "Nothing logged yet" : "Not entered"}</span> : <Cell c={b.cell} />}</strong>
               {!view.isToday && <Delta v={b.vsAvg} title="vs this branch's daily average this month" />}
               {b.pending > 0 && <span className="small muted">+{php(b.pending)} waiting sign-off</span>}
@@ -100,11 +119,11 @@ export function ManagerHome({ g, view, duty, faces = {}, branches, me, bookings,
             // v0.107.1: a branch with nothing approved yet but entries waiting opens just its waiting entries.
             const to = b.cell.kind === "empty" ? `/services/waiting?date=${view.date}&branch=${code}` : `/services?date=${view.date}&branch=${code}`;
             return (b.cell.kind !== "empty" || b.pending > 0) && code
-              ? <Link key={b.id} href={to} className="glance-branch glance-link">{inner}</Link>
-              : <div key={b.id} className={`glance-branch ${b.cell.kind === "empty" && !b.pending ? "missing" : ""}`}>{inner}</div>;
+              ? <Link key={b.id} href={to} className="sales-row">{inner}</Link>
+              : <div key={b.id} className="sales-row">{inner}</div>;
           })}
         </div>}
-        {counts && <ArrivalCheck date={view.date} when={view.isToday ? `Today, ${dayLabel(view.date)}` : dayLabel(view.date)} rows={view.branches.map((b) => ({ id: b.id, name: b.name, code: branches.find((x) => x.id === b.id)?.code, c: counts[b.id] ?? NONE }))} />}
+        {counts && <div id="arrival-check" tabIndex={-1}><ArrivalCheck date={view.date} when={view.isToday ? `Today, ${dayLabel(view.date)}` : dayLabel(view.date)} rows={view.branches.map((b) => ({ id: b.id, name: b.name, code: branches.find((x) => x.id === b.id)?.code, c: counts[b.id] ?? NONE }))} /></div>}
       </div>
 
       {/* CHRIS Nov 26: Today so far > live Bookings > On duty today > Yesterday > month so far > Tardiness tracker. */}

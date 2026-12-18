@@ -1,3 +1,4 @@
+import { VisitTimeline } from "./VisitTimeline";
 import { isTestService, sortServices } from "@/lib/serviceOrder";
 import Link from "next/link";
 import { can, requireAccess } from "@/lib/access";
@@ -13,7 +14,12 @@ import { AddPanel, ControlBar, DayPicker, Stat, Stats, Tabs } from "@/components
 import { IconWarning } from "@/components/Icons";
 import { HelpLine } from "@/components/HelpLine";
 
+type VisitReview = {
+  updated: string; status: string; event: string | null; target: string | null; reason: string | null;
+  history: { actor: string; at: string; undo: boolean; from: string; to: string }[];
+};
 type Booking = {
+  updated_at: string;
   id: string; booked_on: string; csr_employee_id: string | null; client_name: string; contact: string | null; platform: string; services: string;
   expected_cents: number | null; appointment_date: string; appointment_time: string | null; branch_id: string; deposit_cents: number | null; follow_up: boolean; note: string | null;
   status: string; waiver_name?: string | null; resched_count: number; rescheduled_from: string | null; status_note: string | null; status_by: string | null; status_at: string | null;
@@ -45,7 +51,7 @@ export default async function BookingsPage({ searchParams }: { searchParams: Pro
   const allowedP = booker ? Promise.resolve(null) : bookingBranches(supabase); // runs alongside the reads below
 
   // Bookings FOR this day (the visit date), plus any that were moved away from it (CHRIS Nov 26).
-  const cols = "id, booked_on, csr_employee_id, client_name, contact, platform, services, appointment_date, appointment_time, branch_id, deposit_cents, expected_cents, follow_up, note, status, resched_count, rescheduled_from, status_note, status_by, status_at, waiver_name";
+  const cols = "id, booked_on, csr_employee_id, client_name, contact, platform, services, appointment_date, appointment_time, branch_id, deposit_cents, expected_cents, follow_up, note, status, resched_count, rescheduled_from, status_note, status_by, status_at, waiver_name, updated_at";
   const forDay = (withMoves: boolean) => supabase.from("bookings").select(cols)
     .or(`appointment_date.eq.${day},rescheduled_from.eq.${day}${withMoves ? `,moved_from.cs.{${day}}` : ""}`)
     .order("appointment_time", { ascending: true, nullsFirst: false }).order("created_at").limit(500);
@@ -75,13 +81,24 @@ export default async function BookingsPage({ searchParams }: { searchParams: Pro
   const shown = only ? [only] : clinics;
   const rows = (data ?? []) as Booking[];
   // update-0091: bookings whose sale is already in the Service log (so nobody logs it twice).
-  const { data: linked } = rows.length ? await supabase.from("service_logs").select("booking_id, log_no, merged_into").in("booking_id", rows.map((r) => r.id)).neq("state", "REJECTED") : { data: [] };
+  // Use only the displayed branches for these follow-up reads. Matching loose sales still depends on linked sales.
+  const visibleIds = new Set(shown.map(b => b.id));
+  const visible = rows.filter(r => visibleIds.has(r.branch_id));
+  const ids = visible.map(r => r.id);
+  const cancelledIds = visible.filter(r => r.status === "CANCELLED").map(r => r.id);
+  const visitIds = visible.filter(r => r.appointment_date === day && r.status_at).map(r => r.id);
+  const [{ data: linked }, { data: reasonRows, error: reasonErr }, { data: adRows }, { data: reviews }] = await Promise.all([
+    ids.length ? supabase.from("service_logs").select("booking_id, log_no, merged_into").in("booking_id", ids).neq("state", "REJECTED") : { data: [] },
+    cancelledIds.length ? supabase.from("bookings").select("id, cancel_reason").in("id", cancelledIds) : { data: [], error: null },
+    booker && ids.length ? supabase.from("bookings").select("id, ad_title, ad_id").in("id", ids).not("ad_id", "is", null) : { data: [] },
+    visitIds.length ? supabase.rpc("visit_updates", { p_ids: visitIds }) : { data: {} },
+  ]);
   const soldNo = new Map<string, string>();
   for (const x of (linked ?? []) as { booking_id: string; log_no: string | null; merged_into: string | null }[]) if (!soldNo.has(x.booking_id) || !x.merged_into) soldNo.set(x.booking_id, x.log_no ?? "");
   const sold = new Set(soldNo.keys());
   // v0.106.6 (CHRIS Nov 28): the day's entries not tied to a booking, so an arrived booking can be linked to the sale
   // someone logged on its own ("Already logged? Link it"). Best name match first.
-  const { data: looseRows } = rows.some((r) => (r.status === "ARRIVED" || r.status === "ARRIVING" || r.status === "DONE") && !sold.has(r.id))
+  const { data: looseRows } = visible.some((r) => (r.status === "ARRIVED" || r.status === "ARRIVING" || r.status === "DONE") && !sold.has(r.id))
     ? await supabase.from("service_logs").select("id, branch_id, log_no, client_name, booking_id, merged_into, services(name)").eq("service_date", day).neq("state", "REJECTED").is("booking_id", null).is("merged_into", null).limit(500)
     : { data: [] };
   const loose = (looseRows ?? []) as unknown as { id: string; branch_id: string; log_no: string | null; client_name: string | null; services: { name: string } | null }[];
@@ -89,12 +106,9 @@ export default async function BookingsPage({ searchParams }: { searchParams: Pro
     .map((l) => ({ id: l.id, label: `${l.client_name ?? "No name"} · ${l.services?.name ?? "Service"}${l.log_no ? ` · ${l.log_no}` : ""}`, score: Math.max(nameScore(r.client_name, l.client_name), nameScore(r.waiver_name, l.client_name)) }))
     .sort((a, b) => b.score - a.score || a.label.localeCompare(b.label));
   // update-0094: the client's reason on Cancelled bookings (CHRIS Nov 27). Before the update runs this finds nothing.
-  const cancelledIds = rows.filter((r) => r.status === "CANCELLED").map((r) => r.id);
-  const { data: reasonRows, error: reasonErr } = cancelledIds.length ? await supabase.from("bookings").select("id, cancel_reason").in("id", cancelledIds) : { data: [], error: null };
   const reasonOf = new Map(((reasonRows ?? []) as { id: string; cancel_reason: string | null }[]).map((x) => [x.id, x.cancel_reason]));
   const reasonsLive = !reasonErr;
   // update-0118 (CHRIS Dec 4): the Facebook ad a booking came from (matched automatically). Before the update, nothing.
-  const { data: adRows } = booker && rows.length ? await supabase.from("bookings").select("id, ad_title, ad_id").in("id", rows.map((r) => r.id)).not("ad_id", "is", null) : { data: [] };
   const adOf = new Map(((adRows ?? []) as { id: string; ad_title: string | null; ad_id: string }[]).map((x) => [x.id, x.ad_title || `ad ${x.ad_id}`]));
   const codeOf = new Map(clinics.map((b) => [b.id, b.code]));
   const canLog = (branchId: string) => can(access, [...LOG_ROLES], branchId);
@@ -110,7 +124,7 @@ export default async function BookingsPage({ searchParams }: { searchParams: Pro
   }
   const moved = (r: Booking) => r.appointment_date !== day;
   const byBranch = shown.map((b) => ({ b, list: rows.filter((r) => r.branch_id === b.id) }));
-  const live = rows.filter((r) => !moved(r) && shown.some((b) => b.id === r.branch_id));
+  const live = visible.filter((r) => !moved(r));
   const count = (s: string) => live.filter((r) => r.status === s).length;
   // Expected value (CHRIS): owners and managers see what the day's bookings are worth, and how much of it showed up.
   const seesValue = can(access, ["OWNER", "MANAGER"], null) || clinics.some((b) => can(access, ["MANAGER"], b.id));
@@ -170,7 +184,7 @@ export default async function BookingsPage({ searchParams }: { searchParams: Pro
             note={seesValue && live.length > 0 ? <>{peso(worth(came(live)))} so far</> : undefined} />
           <Stat label="Still to come" value={toClose.length} note={`${count("ARRIVING")} on the way`} tone={closingTime && toClose.length > 0 ? "bad" : undefined} />
           <Stat label="Did not arrive" value={count("NO_SHOW") + count("UNRESPONSIVE")} note={`${count("UNRESPONSIVE")} unresponsive`} tone={count("NO_SHOW") + count("UNRESPONSIVE") > 0 ? "warn" : undefined} />
-          <Stat label="Cancelled" value={count("CANCELLED")} note={`${rows.filter(moved).length} re-scheduled`} />
+          <Stat label="Cancelled" value={count("CANCELLED")} note={`${visible.filter(moved).length} re-scheduled`} />
         </Stats>
 
         {toClose.length > 0 && day <= today && (
@@ -199,44 +213,75 @@ export default async function BookingsPage({ searchParams }: { searchParams: Pro
           <div className="card" key={b.id}>
             <h2>{b.name} ({list.filter((r) => !moved(r)).length}){seesValue && worth(open(list)) > 0 && <span className="small muted" style={{ fontWeight: 500 }}> · expected {peso(worth(open(list)))}</span>}</h2>
             {list.length === 0 && <p className="muted small" style={{ margin: 0 }}>No bookings.</p>}
-            {list.map((r) => (
-              <div key={r.id} id={`bk-${r.id}`} className={`booking-row${sp.focus === r.id ? " focused" : ""}${closingTime && !moved(r) && WAITING.includes(r.status) ? " closeout" : ""}`}>
-                <p style={{ margin: "0 0 2px" }}>
-                  {/* CHRIS Nov 28: an arrived client's name logs their sale, tied to this booking. */}
-                  {!moved(r) && !sold.has(r.id) && canLog(r.branch_id) && (r.status === "ARRIVING" || r.status === "ARRIVED" || r.status === "DONE")
-                    ? <Link className="booking-client" href={`/services?branch=${codeOf.get(r.branch_id) ?? ""}&booking=${r.id}#add`} title="Log the sale for this client"><strong>{r.waiver_name ?? r.client_name}</strong> ›</Link>
-                    : <strong>{r.waiver_name ?? r.client_name}</strong>}{" "}
-                  {r.waiver_name && <span className="small muted">(FB: {r.client_name}) </span>}
-                  {/* UX-14 (Nov 30): a real tap target, not a thin text link. */}
-                  {r.contact ? <a className="call-chip" href={`tel:${r.contact.replace(/\s/g, "")}`}>Call / text {r.contact}</a> : <span className="small muted">no number</span>}{" "}
-                  {moved(r) ? <span className="pill REVERSED">Re-sched to {fmt(r.appointment_date)}</span> : <span className={`pill ${STATUS[r.status]?.[1] ?? ""}`}>{STATUS[r.status]?.[0] ?? r.status}</span>}
-                </p>
-                <p className="small" style={{ margin: "0 0 2px" }}>
-                  {r.services}
-                  {seesValue && r.expected_cents ? ` · ${peso(r.expected_cents)}` : ""}
-                  {r.appointment_time && ` · ${time12(r.appointment_time)}`}
-                  {r.deposit_cents ? ` · DP ${peso(r.deposit_cents)}` : ""}
-                  {r.follow_up && " · Follow-up session"}
-                  {r.resched_count > 0 && !moved(r) && ` · moved ${r.resched_count}x${r.rescheduled_from ? ` (was ${fmt(r.rescheduled_from)})` : ""}`}
-                </p>
-                <p className="small muted" style={{ margin: "0 0 6px" }}>
-                  {r.note && <>“{r.note}” · </>}
-                  {r.status_note && <>{r.status_note} · </>}
-                  {r.status_by && r.status_at && r.status !== "BOOKED" && !moved(r) && <>{STATUS[r.status]?.[0] ?? r.status} by {firstName(who.get(r.status_by)) || "staff"}, {at(r.status_at)} · </>}
-                  Logged {fmt(r.booked_on)}{r.csr_employee_id && name.get(r.csr_employee_id) ? ` by ${name.get(r.csr_employee_id)}` : r.csr_employee_id ? "" : " by owner / GM"}
-                  {r.platform !== "FACEBOOK" && ` · ${r.platform.replace("_", "-").toLowerCase()}`}
-                  {adOf.get(r.id) && <> · From ad: {adOf.get(r.id)}</>}
-                </p>
-                {r.status === "CANCELLED" && !moved(r) && reasonOf.get(r.id) && <p className="small" style={{ margin: "0 0 6px" }}><strong>Client reason:</strong> {reasonOf.get(r.id)}</p>}
-                {r.status === "CANCELLED" && !moved(r) && reasonsLive && !reasonOf.get(r.id) && booker && <CancelReasonForm id={r.id} />}
-                {sold.has(r.id) && <p className="small" style={{ margin: "0 0 6px", color: "var(--good)" }}>✓ Sale logged in the Service log{soldNo.get(r.id) ? ` · ${soldNo.get(r.id)}` : ""}{canLog(r.branch_id) && <> · <Link href={`/services?branch=${codeOf.get(r.branch_id) ?? ""}&booking=${r.id}#add`}>Add another service</Link></>}</p>}
-                {/* v0.106.6 (CHRIS Nov 28): an arrived client's sale is logged FROM the booking, so the two stay tied. */}
-                {!moved(r) && !sold.has(r.id) && (r.status === "ARRIVING" || r.status === "ARRIVED" || r.status === "DONE") && (canLog(r.branch_id)
-                  ? <div style={{ margin: "0 0 8px" }}><LogSale booking={r.id} href={`/services?branch=${codeOf.get(r.branch_id) ?? ""}&booking=${r.id}#add`} entries={linkChoices(r)} /></div>
-                  : (r.status === "ARRIVED" || r.status === "DONE") && <p className="small rcv-wait" style={{ margin: "0 0 6px" }}>Sale not logged yet</p>)}
-                {!moved(r) && canMark(r.branch_id) && <><StatusForm id={r.id} status={r.status} booker={booker} today={today} /> <NoteForm id={r.id} note={r.status_note} /></>}
-              </div>
-            ))}
+            {list.map((r) => {
+              const reference = moved(r);
+              const client = r.waiver_name ?? r.client_name;
+              const bookedBy = r.csr_employee_id ? name.get(r.csr_employee_id) : "Owner / GM";
+              const href = `/services?branch=${codeOf.get(r.branch_id) ?? ""}&booking=${r.id}#add`;
+              const logged = sold.has(r.id);
+              const ready = !reference && !logged && canLog(r.branch_id) && ["ARRIVING", "ARRIVED", "DONE"].includes(r.status);
+              const label = reference ? "Re-sched to " + fmt(r.appointment_date) : STATUS[r.status]?.[0] ?? r.status;
+              const mark = !reference && canMark(r.branch_id);
+              const snapshot = (reviews as Record<string, VisitReview> | null)?.[r.id];
+              const review = !reference && snapshot?.status === r.status && snapshot.updated === r.updated_at ? snapshot : undefined;
+              const undo = mark && !logged && review?.event && review.target ? {
+                event: review.event, updated: review.updated, date: day, branch: r.branch_id,
+                target: STATUS[review.target][0],
+              } : undefined;
+              const updated = !reference && r.status_at && r.status_by ? {
+                actor: firstName(who.get(r.status_by)) || "Staff",
+                day: new Date(r.status_at).toLocaleDateString("en-PH", { timeZone: "Asia/Manila", weekday: "short", month: "short", day: "numeric", year: "numeric" }),
+                time: at(r.status_at),
+              } : undefined;
+              return (
+                <div key={r.id} id={`bk-${r.id}`} className={`booking-row visit-card${sp.focus === r.id ? " focused" : ""}${closingTime && !reference && WAITING.includes(r.status) ? " closeout" : ""}`}>
+                  <VisitTimeline key={r.id} id={r.id} client={client} status={reference ? "MOVED" : r.status}
+                    undo={undo} blocked={review?.reason} deposit={r.deposit_cents ? peso(r.deposit_cents) : undefined}
+                    history={review?.history.map(h => {
+                      const stamp = new Date(h.at).toLocaleDateString("en-PH", { timeZone: "Asia/Manila", month: "short", day: "numeric" });
+                      return (h.undo ? "Undo · " : "") + (STATUS[h.from]?.[0] ?? h.from) + " → " + (STATUS[h.to]?.[0] ?? h.to)
+                        + " · " + (firstName(who.get(h.actor)) || "Staff") + " · " + stamp + ", " + at(h.at);
+                    })}
+                    canMark={mark} sold={logged} label={label} bookingDate={fmt(r.booked_on)} bookedBy={bookedBy} update={updated}
+                    title={<div className="visit-name">
+                      {ready ? <Link className="booking-client" href={href} title="Log the sale for this client"><strong>{client}</strong> ›</Link> : <strong>{client}</strong>}
+                      {r.appointment_time && <time>{time12(r.appointment_time)}</time>}
+                      {r.waiver_name && <span className="small muted">(FB: {r.client_name})</span>}
+                    </div>}
+                    service={<>
+                      <p className="visit-service">{r.services}
+                        {seesValue && r.expected_cents ? " · " + peso(r.expected_cents) : ""}
+                        {r.deposit_cents ? " · DP " + peso(r.deposit_cents) : ""}
+                        {r.follow_up && " · Follow-up session"}
+                        {r.resched_count > 0 && !reference && ` · moved ${r.resched_count}x${r.rescheduled_from ? " (was " + fmt(r.rescheduled_from) + ")" : ""}`}
+                      </p>
+                      {(r.note || r.status_note) && <div className="small muted">{[r.note, r.status_note].filter(Boolean).join(" · ")}</div>}
+                    </>}>
+                    {ready && <LogSale booking={r.id} href={href} entries={linkChoices(r)} />}
+                  </VisitTimeline>
+                  {r.status === "CANCELLED" && !reference && reasonOf.get(r.id) && <p className="small"><strong>Client reason:</strong> {reasonOf.get(r.id)}</p>}
+                  {r.status === "CANCELLED" && !reference && reasonsLive && !reasonOf.get(r.id) && booker && <CancelReasonForm id={r.id} />}
+                  {!reference && !logged && !canLog(r.branch_id) && ["ARRIVED","DONE"].includes(r.status) && <p className="small rcv-wait">Sale not logged yet</p>}
+                  <div className="visit-foot">
+                    <details>
+                      <summary>Details &amp; actions</summary>
+                      <p className="small muted">
+                        Logged {fmt(r.booked_on)}{bookedBy && " by " + bookedBy}
+                        {r.platform !== "FACEBOOK" && " · " + r.platform.replace("_", "-").toLowerCase()}
+                        {adOf.get(r.id) && " · From ad: " + adOf.get(r.id)}
+                      </p>
+                      {updated && <p>Updated by {updated.actor} · {updated.day} · {updated.time} Manila</p>}
+                      {mark && <><StatusForm id={r.id} status={r.status} booker={booker} today={today} /><NoteForm id={r.id} note={r.status_note} /></>}
+                    </details>
+                    {logged && <span style={{color:"var(--good)"}}>
+                      {(!["DONE","ARRIVED","ARRIVING","BOOKED","CONFIRMED"].includes(r.status) || reference) && "✓ Sale logged "}
+                      {soldNo.get(r.id)} {canLog(r.branch_id) && <Link href={href}>＋ Add another service</Link>}
+                    </span>}
+                    {r.contact ? <a className="call-chip" href={`tel:${r.contact.replace(/\s/g, "")}`}>Call / text {r.contact}</a> : <span className="small muted">No number</span>}
+                  </div>
+                </div>
+              );
+            })}
           </div>
         ))}
 

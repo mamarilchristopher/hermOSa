@@ -1,0 +1,63 @@
+.booking-row.visit-card{container-type:inline-size;padding-block:16px;overflow-wrap:anywhere;--track:#a67524;--accent:#775016;--halo:#fff0cc;--ok:#20674d}
+[data-mode=dark] .booking-row.visit-card{--track:#dfb661;--accent:#ffdb93;--halo:#45321b;--ok:#91e3ba}
+.visit-heading,.visit-name,.visit-foot,.visit-caption{display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap}
+.visit-heading,.visit-foot{justify-content:space-between}
+.visit-name strong{font-size:1.06rem}
+.visit-name time{font-size:.84rem;font-weight:600;color:var(--muted)}
+.visit-service{margin:3px 0;font-size:.91rem}
+.visit-exception{display:block;padding:6px 0;color:var(--bad)}
+.visit-card button.visit-update,.visit-card .visit-progress button,.visit-dialog button.visit-close{
+  background:transparent!important;border:0;box-shadow:none;color:var(--muted);font:inherit;text-transform:none;
+  padding:0;min-height:0;transform:none;letter-spacing:0;white-space:normal;border-radius:8px;cursor:pointer
+}
+.visit-card button.visit-update{display:flex;align-items:center;gap:5px;font-size:.8rem;min-height:30px}
+.visit-update svg{width:15px;height:15px}
+.visit-card button.visit-update:hover,.visit-progress button:hover>span:last-child{text-decoration:underline;text-underline-offset:3px}
+.visit-progress ol{display:flex;list-style:none;padding:0;margin:15px 0 6px;isolation:isolate}
+.visit-progress li{position:relative;flex:1;margin:0;padding:0;min-width:0}
+.visit-progress li+li:before{content:"";position:absolute;top:20px;right:50%;width:100%;border-top:2px solid var(--track);z-index:-1}
+.visit-progress li.next:before,.visit-progress li.later:before{border-top:2px dashed var(--muted)}
+.visit-card .visit-progress button{display:flex;flex-direction:column;justify-content:start;align-items:center;gap:7px;width:100%;font-size:.83rem;line-height:1.3;color:var(--accent);min-height:72px;text-align:center;font-weight:650}
+.visit-card .visit-progress button:disabled{cursor:wait;opacity:.6}
+.visit-icon{display:grid;place-items:center;width:40px;height:40px;border:1.5px solid var(--track);background:var(--surface);border-radius:50%;box-shadow:0 0 0 3px var(--surface)}
+.visit-progress .next .visit-icon{border:2px solid currentColor}
+.visit-progress .current .visit-icon,.visit-caption .visit-icon{background:#ffd47a;color:#563606;border:2px solid #9a6717;box-shadow:0 0 0 4px var(--halo)}
+.visit-card .success button{color:var(--ok)}
+.visit-progress .success .visit-icon{color:white;background:#20674d;border-color:#20674d}
+.visit-card .later button{color:var(--muted);font-weight:450}
+.visit-progress .later .visit-icon{border-color:var(--muted)}
+.visit-progress button:hover .visit-icon{box-shadow:0 0 0 5px var(--halo)}
+.visit-card button:focus-visible,.visit-card summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.visit-foot{margin:5px 0;font-size:.84rem}
+.visit-foot summary{padding:9px 0;cursor:pointer;font-weight:600}
+.visit-foot details[open]{width:100%}
+.visit-dialog{box-sizing:border-box;width:min(420px,calc(100vw - 22px));max-height:90dvh;margin:auto;padding:22px;background:var(--surface);color:var(--ink);border:none;border-radius:18px;overflow:auto;box-shadow:0 20px 75px #0003}
+.visit-dialog::backdrop{background:#182630a8}
+.visit-dialog button.visit-close{position:absolute;top:7px;right:7px;width:44px;height:44px;font-size:24px}
+.visit-caption{flex-wrap:nowrap;gap:15px;margin-right:28px;font-size:1.05rem}
+.visit-caption h2{font-size:1.55rem;margin:0 0 2px}
+.visit-caption .visit-icon{flex:none}
+.visit-dialog dl{display:grid;grid-template-columns:41% 59%;margin:18px 0 0;border-top:1px solid var(--line);padding-top:15px}
+.visit-dialog dl>div+div{border-left:1px solid var(--line);padding-left:15px}
+.visit-dialog dt,.visit-dialog small{font-size:.85rem;color:var(--muted);font-weight:500}
+.visit-dialog dd{font-size:1.2rem;margin:3px 0 0;font-weight:700}
+.visit-dialog .rcv-log{margin-top:18px}
+.visit-dialog .rcv-link select{min-width:0;max-width:100%}
+.visit-dialog button.visit-undo,.visit-options button:first-child{color:var(--accent);background:var(--surface)!important;border:1px solid var(--track);box-shadow:none}
+.visit-dialog button.visit-undo,.visit-options button{min-height:48px;border-radius:11px;font-size:.93rem;white-space:normal;padding:9px 11px}
+.visit-dialog button.visit-undo{width:100%;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-top:18px;gap:5px 9px}
+.visit-undo span,.visit-options,.visit-flash{display:flex;align-items:center;gap:8px}
+.visit-undo small{font-size:.8rem}
+.visit-restore{text-align:center;margin:18px 0;padding:15px 6px;border-radius:12px;background:var(--halo);color:var(--accent)}
+.visit-options{flex-wrap:wrap;margin-top:16px}
+.visit-options button{flex:1 1 130px}
+.visit-flash{justify-content:space-between;background:#203a32;color:white;border-radius:12px;padding:3px 12px;font-size:.9rem}
+.visit-card .visit-flash button{background:transparent!important;box-shadow:none;color:white;min-height:44px;text-decoration:underline;border:0}
+.visit-history{font-size:.84rem;color:var(--muted)}
+.visit-history summary{cursor:pointer;padding:11px 0;width:fit-content}
+.visit-history ol{margin:0;padding-left:20px}
+.visit-history li{margin-bottom:6px}
+@media(max-width:390px){.visit-dialog{padding:18px 15px}.visit-caption h2{font-size:1.36rem}.visit-dialog button.visit-undo{font-size:.86rem}.visit-undo small{font-size:.76rem}}
+@media(max-width:355px){.visit-dialog button.visit-undo{justify-content:center}.visit-dialog dd small{display:block}}
+.visit-dialog .rcv-log .rcv-log-btn{background:var(--surface)!important;color:var(--accent);border:1px solid currentColor}
+@container(max-width:370px){.visit-long{display:none}.visit-card .visit-progress button{font-size:.75rem}.visit-icon{height:34px;width:34px}.visit-progress li+li:before{top:17px}.visit-progress li:last-child{flex:1.15}.visit-progress li:last-child:before{width:94%}}
