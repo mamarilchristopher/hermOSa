@@ -1,0 +1,40 @@
+.card.manager-sales {
+  container-type: inline-size;
+  --bar: #b47c2e;
+  background: linear-gradient(120deg, var(--cream), var(--surface) 47%);
+}
+.manager-sales .glance-head h2 {color:var(--muted);font-size:.9rem}
+.sales-total,.sales-context,.sales-tasks {display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.sales-total {justify-content:space-between;margin-top:12px}
+.sales-total h2 {font-size:.95rem;margin:0;color:var(--muted)}
+.sales-total strong {display:block;font-size:clamp(2rem,7cqw,2.65rem);letter-spacing:-.04em;line-height:1.25;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.sales-total .button.secondary {border:1px solid var(--brown-dark);color:var(--brown-dark);padding:10px 13px;gap:5px}
+.sales-context {gap:2px 12px;margin:3px 0 16px}
+.sales-tasks a {display:flex;align-items:center;gap:10px;flex:1 1 210px;padding:13px 12px;border-radius:13px;text-decoration:none;line-height:1.35;overflow-wrap:anywhere}
+.sales-tasks a:hover {outline:1px solid currentColor}
+.sales-tasks svg {width:23px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.sales-tasks small {display:block;font-size:.81rem;margin-top:2px;font-weight:500}
+.sales-tasks b {font-size:1rem}
+.sales-tasks a::after {content:"›";margin-left:auto;font-size:1.3rem}
+.sales-tasks .sales-signoff {background:#fff3d5;color:#795210}
+.sales-tasks .sales-links {background:#e8f1fa;color:#214e74}
+[data-mode=dark] .sales-tasks .sales-signoff {background:#42351c;color:#ffe2a2}
+[data-mode=dark] .sales-tasks .sales-links {background:#203648;color:#bcddff}
+[data-mode=dark] .manager-sales {--bar:#e5b567}
+.manager-sales .sales-list-title {margin:20px 0 7px}
+.sales-row {display:grid;grid-template-columns:minmax(76px,1fr) minmax(30px,2fr) minmax(80px,1fr) 10px;align-items:center;gap:4px 12px;font-size:.9rem;min-height:43px;padding:6px 0;text-decoration:none;color:var(--ink);overflow-wrap:anywhere}
+.sales-name {font-weight:600}
+.sales-row strong {font-size:.98rem;font-variant-numeric:tabular-nums;text-align:right}
+.sales-gauge {height:8px;background:var(--line);border-radius:6px;overflow:hidden}
+.sales-gauge i {display:block;background:var(--bar);height:100%;border-radius:6px}
+a.sales-row::after {content:"›";grid-column:4;grid-row:1;font-size:1.2rem;color:var(--muted)}
+a.sales-row:hover {background:var(--cream)}
+.sales-row>.delta,.sales-row>.small {grid-column:1 / 4;justify-self:end}
+.sales-row .glance-log,.sales-row .glance-typed {display:block;font-size:.75rem}
+#arrival-check {scroll-margin-top:95px}
+@container(max-width:430px){
+  .sales-row {column-gap:6px;grid-template-columns:1fr minmax(18px,.8fr) 1fr 9px}
+  .sales-total .button.secondary {font-size:.84rem;padding:9px}
+  .sales-tasks {gap:7px}
+  .sales-tasks a {padding:10px}
+}
