@@ -8,6 +8,8 @@ Before launch the numbering was **v0.NN.P**: NN = the latest database update (`u
 
 | Version | Date (Manila) | Needs SQL | What changed |
 | --- | --- | --- | --- |
+| 1.24.1 | Dec 19, 2026 | No additional SQL | Protected previews without a database now demonstrate visit corrections on a sample booking. |
+| 1.24.0 | Dec 19, 2026 | Yes (update-0138) | Bookings · Undo the latest eligible Arriving or Arrived update from the timeline. Review the previous status before confirming. Visit history records corrections. Linked sales, reschedules, permissions, deposits and notes stay protected. |
 | 1.23.0 | Dec 19, 2026 | No | H04 · Manager Home groups approved sales, pending sign-offs, arrival checks and branch comparisons for the selected day. |
 | 1.22.2 | Dec 19, 2026 | No | H03 · The reschedule count follows the selected branches and retains references on the original day. |
 | 1.22.1 | Dec 19, 2026 | No | H02 · Load independent booking details together while keeping sale matching conditional and respecting branch access. |

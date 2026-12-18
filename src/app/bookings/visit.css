@@ -43,5 +43,21 @@
 .visit-dialog dd{font-size:1.2rem;margin:3px 0 0;font-weight:700}
 .visit-dialog .rcv-log{margin-top:18px}
 .visit-dialog .rcv-link select{min-width:0;max-width:100%}
+.visit-dialog button.visit-undo,.visit-options button:first-child{color:var(--accent);background:var(--surface)!important;border:1px solid var(--track);box-shadow:none}
+.visit-dialog button.visit-undo,.visit-options button{min-height:48px;border-radius:11px;font-size:.93rem;white-space:normal;padding:9px 11px}
+.visit-dialog button.visit-undo{width:100%;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-top:18px;gap:5px 9px}
+.visit-undo span,.visit-options,.visit-flash{display:flex;align-items:center;gap:8px}
+.visit-undo small{font-size:.8rem}
+.visit-restore{text-align:center;margin:18px 0;padding:15px 6px;border-radius:12px;background:var(--halo);color:var(--accent)}
+.visit-options{flex-wrap:wrap;margin-top:16px}
+.visit-options button{flex:1 1 130px}
+.visit-flash{justify-content:space-between;background:#203a32;color:white;border-radius:12px;padding:3px 12px;font-size:.9rem}
+.visit-card .visit-flash button{background:transparent!important;box-shadow:none;color:white;min-height:44px;text-decoration:underline;border:0}
+.visit-history{font-size:.84rem;color:var(--muted)}
+.visit-history summary{cursor:pointer;padding:11px 0;width:fit-content}
+.visit-history ol{margin:0;padding-left:20px}
+.visit-history li{margin-bottom:6px}
+@media(max-width:390px){.visit-dialog{padding:18px 15px}.visit-caption h2{font-size:1.36rem}.visit-dialog button.visit-undo{font-size:.86rem}.visit-undo small{font-size:.76rem}}
+@media(max-width:355px){.visit-dialog button.visit-undo{justify-content:center}.visit-dialog dd small{display:block}}
 .visit-dialog .rcv-log .rcv-log-btn{background:var(--surface)!important;color:var(--accent);border:1px solid currentColor}
 @container(max-width:370px){.visit-long{display:none}.visit-card .visit-progress button{font-size:.75rem}.visit-icon{height:34px;width:34px}.visit-progress li+li:before{top:17px}.visit-progress li:last-child{flex:1.15}.visit-progress li:last-child:before{width:94%}}

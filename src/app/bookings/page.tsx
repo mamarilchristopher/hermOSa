@@ -14,7 +14,12 @@ import { AddPanel, ControlBar, DayPicker, Stat, Stats, Tabs } from "@/components
 import { IconWarning } from "@/components/Icons";
 import { HelpLine } from "@/components/HelpLine";
 
+type VisitReview = {
+  updated: string; status: string; event: string | null; target: string | null; reason: string | null;
+  history: { actor: string; at: string; undo: boolean; from: string; to: string }[];
+};
 type Booking = {
+  updated_at: string;
   id: string; booked_on: string; csr_employee_id: string | null; client_name: string; contact: string | null; platform: string; services: string;
   expected_cents: number | null; appointment_date: string; appointment_time: string | null; branch_id: string; deposit_cents: number | null; follow_up: boolean; note: string | null;
   status: string; waiver_name?: string | null; resched_count: number; rescheduled_from: string | null; status_note: string | null; status_by: string | null; status_at: string | null;
@@ -46,7 +51,7 @@ export default async function BookingsPage({ searchParams }: { searchParams: Pro
   const allowedP = booker ? Promise.resolve(null) : bookingBranches(supabase); // runs alongside the reads below
 
   // Bookings FOR this day (the visit date), plus any that were moved away from it (CHRIS Nov 26).
-  const cols = "id, booked_on, csr_employee_id, client_name, contact, platform, services, appointment_date, appointment_time, branch_id, deposit_cents, expected_cents, follow_up, note, status, resched_count, rescheduled_from, status_note, status_by, status_at, waiver_name";
+  const cols = "id, booked_on, csr_employee_id, client_name, contact, platform, services, appointment_date, appointment_time, branch_id, deposit_cents, expected_cents, follow_up, note, status, resched_count, rescheduled_from, status_note, status_by, status_at, waiver_name, updated_at";
   const forDay = (withMoves: boolean) => supabase.from("bookings").select(cols)
     .or(`appointment_date.eq.${day},rescheduled_from.eq.${day}${withMoves ? `,moved_from.cs.{${day}}` : ""}`)
     .order("appointment_time", { ascending: true, nullsFirst: false }).order("created_at").limit(500);
@@ -81,10 +86,12 @@ export default async function BookingsPage({ searchParams }: { searchParams: Pro
   const visible = rows.filter(r => visibleIds.has(r.branch_id));
   const ids = visible.map(r => r.id);
   const cancelledIds = visible.filter(r => r.status === "CANCELLED").map(r => r.id);
-  const [{ data: linked }, { data: reasonRows, error: reasonErr }, { data: adRows }] = await Promise.all([
+  const visitIds = visible.filter(r => r.appointment_date === day && r.status_at).map(r => r.id);
+  const [{ data: linked }, { data: reasonRows, error: reasonErr }, { data: adRows }, { data: reviews }] = await Promise.all([
     ids.length ? supabase.from("service_logs").select("booking_id, log_no, merged_into").in("booking_id", ids).neq("state", "REJECTED") : { data: [] },
     cancelledIds.length ? supabase.from("bookings").select("id, cancel_reason").in("id", cancelledIds) : { data: [], error: null },
     booker && ids.length ? supabase.from("bookings").select("id, ad_title, ad_id").in("id", ids).not("ad_id", "is", null) : { data: [] },
+    visitIds.length ? supabase.rpc("visit_updates", { p_ids: visitIds }) : { data: {} },
   ]);
   const soldNo = new Map<string, string>();
   for (const x of (linked ?? []) as { booking_id: string; log_no: string | null; merged_into: string | null }[]) if (!soldNo.has(x.booking_id) || !x.merged_into) soldNo.set(x.booking_id, x.log_no ?? "");
@@ -215,6 +222,12 @@ export default async function BookingsPage({ searchParams }: { searchParams: Pro
               const ready = !reference && !logged && canLog(r.branch_id) && ["ARRIVING", "ARRIVED", "DONE"].includes(r.status);
               const label = reference ? "Re-sched to " + fmt(r.appointment_date) : STATUS[r.status]?.[0] ?? r.status;
               const mark = !reference && canMark(r.branch_id);
+              const snapshot = (reviews as Record<string, VisitReview> | null)?.[r.id];
+              const review = !reference && snapshot?.status === r.status && snapshot.updated === r.updated_at ? snapshot : undefined;
+              const undo = mark && !logged && review?.event && review.target ? {
+                event: review.event, updated: review.updated, date: day, branch: r.branch_id,
+                target: STATUS[review.target][0],
+              } : undefined;
               const updated = !reference && r.status_at && r.status_by ? {
                 actor: firstName(who.get(r.status_by)) || "Staff",
                 day: new Date(r.status_at).toLocaleDateString("en-PH", { timeZone: "Asia/Manila", weekday: "short", month: "short", day: "numeric", year: "numeric" }),
@@ -222,7 +235,13 @@ export default async function BookingsPage({ searchParams }: { searchParams: Pro
               } : undefined;
               return (
                 <div key={r.id} id={`bk-${r.id}`} className={`booking-row visit-card${sp.focus === r.id ? " focused" : ""}${closingTime && !reference && WAITING.includes(r.status) ? " closeout" : ""}`}>
-                  <VisitTimeline key={r.status + String(logged) + String(reference)} id={r.id} client={client} status={reference ? "MOVED" : r.status}
+                  <VisitTimeline key={r.id} id={r.id} client={client} status={reference ? "MOVED" : r.status}
+                    undo={undo} blocked={review?.reason} deposit={r.deposit_cents ? peso(r.deposit_cents) : undefined}
+                    history={review?.history.map(h => {
+                      const stamp = new Date(h.at).toLocaleDateString("en-PH", { timeZone: "Asia/Manila", month: "short", day: "numeric" });
+                      return (h.undo ? "Undo · " : "") + (STATUS[h.from]?.[0] ?? h.from) + " → " + (STATUS[h.to]?.[0] ?? h.to)
+                        + " · " + (firstName(who.get(h.actor)) || "Staff") + " · " + stamp + ", " + at(h.at);
+                    })}
                     canMark={mark} sold={logged} label={label} bookingDate={fmt(r.booked_on)} bookedBy={bookedBy} update={updated}
                     title={<div className="visit-name">
                       {ready ? <Link className="booking-client" href={href} title="Log the sale for this client"><strong>{client}</strong> ›</Link> : <strong>{client}</strong>}
