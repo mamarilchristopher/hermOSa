@@ -136,7 +136,11 @@ describe("bookings → Service log", () => {
     const log = await db.rpc(staff, "aal1", "log_client_visit", [db.branches.FAIRVIEW, today(), arms, 300000, "SOLO", ana, null, null, "PAID", true, "DEMO Real Name", null, folder, list, false]);
     expect(log.ok).toBe(true);
     expect(await db.rpc(csr, "aal1", "link_booking_log", [b.id, log.id])).toMatchObject({ ok: false, error: "NOT_FOUND" }); // not their entry
+    await db.rpc(csr, "aal1", "set_booking_status", [b.id, "ARRIVED", null, null]);
+    const review = (await db.rpc(csr, "aal1", "visit_updates", [[b.id]]))[b.id];
+    expect(review.target).toBe("ARRIVING");
     expect(await db.rpc(staff, "aal1", "link_booking_log", [b.id, log.id])).toMatchObject({ ok: true });
+    expect((await db.rpc(csr, "aal1", "undo_visit_update", [b.id, review.event, review.updated, today(), db.branches.FAIRVIEW])).ok).toBe(false);
     expect((await db.sql("SELECT status, waiver_name FROM public.bookings WHERE id = $1", [b.id])).rows[0]).toEqual({ status: "DONE", waiver_name: "DEMO Real Name" });
     // Changing the waiver name later updates the linked entry; the same name as Facebook clears it.
     await db.rpc(staff, "aal1", "set_booking_waiver", [b.id, "DEMO Fixed Name"]);
