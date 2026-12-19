@@ -1,3 +1,4 @@
+import { visitActor } from "@/lib/visitNames";
 import Link from "next/link";
 import { LiveBookings } from "../bookings/LiveBookings";
 import { LogSale, QuickStatus } from "../bookings/Receive";
@@ -15,7 +16,7 @@ export async function loadHomeBookings(supabase: Db, today: string, booker: bool
     booker ? Promise.resolve(null) : bookingBranches(supabase), // v1.3.0 (update-0116): only today's time-in branch for clinic staff
   ]);
   if (!bk) return null; // bookings not set up (before update-0040) or not readable
-  const who = Object.fromEntries(((Array.isArray(ppl) ? ppl : []) as { id: string; name: string }[]).map((x) => [x.id, x.name]));
+  const who = ppl;
   // v0.106.6: which bookings already have their sale in the Service log (linked entry), with its SL number.
   const ids = (bk as { id: string }[]).map((r) => r.id);
   const { data: linked } = ids.length ? await supabase.from("service_logs").select("booking_id, log_no, merged_into").in("booking_id", ids).neq("state", "REJECTED") : { data: [] };
@@ -37,7 +38,6 @@ const STATUS: Record<string, [string, string]> = {
 const time12 = (t: string) => { const [h, m] = t.split(":").map(Number); return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`; };
 const at = (ts: string) => new Date(ts).toLocaleTimeString("en-PH", { timeZone: "Asia/Manila", hour: "numeric", minute: "2-digit" });
 const toCome = (l: HomeBooking[]) => l.filter((r) => r.status === "BOOKED" || r.status === "CONFIRMED" || r.status === "ARRIVING").length;
-const first = (n?: string) => (n ?? "").replace(/^ma\.?\s+/i, "").split(" ")[0];
 
 /** CHRIS Nov 26: the live Bookings board sits on Home right after Today so far. It updates by itself (update-0081). */
 export function HomeBookings({ rows: loaded, branches: listed, who, toFollow, sold = {}, markable = [], loggable = [], mine, allowed = null }: {
@@ -116,7 +116,7 @@ export function HomeBookings({ rows: loaded, branches: listed, who, toFollow, so
                         <span className="hb-name"><strong>{r.waiver_name ?? r.client_name}</strong>{r.appointment_time && <span className="small muted"> {time12(r.appointment_time)}</span>}</span>
                         <span className="small muted hb-svc">{r.services}</span>
                         <span className="small"><span className={`pill ${sl ? "PUBLISHED" : STATUS[r.status]?.[1] ?? ""}`}>{sl ? "Done" : STATUS[r.status]?.[0] ?? r.status}</span>
-                          {r.status !== "BOOKED" && r.status_by && r.status_at && <span className="muted"> by {first(who[r.status_by]) || "staff"}, {at(r.status_at)}</span>}</span>
+                          {r.status !== "BOOKED" && r.status_by && r.status_at && <span className="muted"> by {visitActor(who[r.status_by])}, {at(r.status_at)}</span>}</span>
                       </Link>
                       {sl ? <span className="rcv-done small">✓ Sale logged{sl !== "logged" ? ` · ${sl}` : ""}</span>
                         : arrived ? (logHref

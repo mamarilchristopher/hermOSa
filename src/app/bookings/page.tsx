@@ -1,3 +1,4 @@
+import { visitNames, visitActor } from "@/lib/visitNames";
 import { VisitTimeline } from "./VisitTimeline";
 import { isTestService, sortServices } from "@/lib/serviceOrder";
 import Link from "next/link";
@@ -66,9 +67,8 @@ export default async function BookingsPage({ searchParams }: { searchParams: Pro
     booker ? supabase.from("bookings").select("client_name, contact, services, appointment_date, branch_id")
       .in("status", ["UNRESPONSIVE", "NO_SHOW"]).order("appointment_date", { ascending: false }).limit(500) : Promise.resolve({ data: [] }),
   ]);
-  const who = new Map(((Array.isArray(ppl) ? ppl : []) as { id: string; name: string }[]).map((x) => [x.id, x.name]));
+  const who = visitNames(ppl, access);
   const at = (ts: string) => new Date(ts).toLocaleTimeString("en-PH", { timeZone: "Asia/Manila", hour: "numeric", minute: "2-digit" });
-  const firstName = (n?: string) => (n ?? "").replace(/^ma\.?\s+/i, "").split(" ")[0];
   // moved_from comes with update-0071; until it runs, fall back to the last move only.
   const { data, error } = first.error?.code === "42703" ? await forDay(false) : first;
   // v1.3.0 (CHRIS Dec 3, update-0116): CMAs and other clinic staff see only the branch they timed in at today.
@@ -229,7 +229,7 @@ export default async function BookingsPage({ searchParams }: { searchParams: Pro
                 target: STATUS[review.target][0],
               } : undefined;
               const updated = !reference && r.status_at && r.status_by ? {
-                actor: firstName(who.get(r.status_by)) || "Staff",
+                actor: visitActor(who[r.status_by]),
                 day: new Date(r.status_at).toLocaleDateString("en-PH", { timeZone: "Asia/Manila", weekday: "short", month: "short", day: "numeric", year: "numeric" }),
                 time: at(r.status_at),
               } : undefined;
@@ -240,7 +240,7 @@ export default async function BookingsPage({ searchParams }: { searchParams: Pro
                     history={review?.history.map(h => {
                       const stamp = new Date(h.at).toLocaleDateString("en-PH", { timeZone: "Asia/Manila", month: "short", day: "numeric" });
                       return (h.undo ? "Undo · " : "") + (STATUS[h.from]?.[0] ?? h.from) + " → " + (STATUS[h.to]?.[0] ?? h.to)
-                        + " · " + (firstName(who.get(h.actor)) || "Staff") + " · " + stamp + ", " + at(h.at);
+                        + " · " + (visitActor(who[h.actor])) + " · " + stamp + ", " + at(h.at);
                     })}
                     canMark={mark} sold={logged} label={label} bookingDate={fmt(r.booked_on)} bookedBy={bookedBy} update={updated}
                     title={<div className="visit-name">
