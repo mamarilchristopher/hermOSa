@@ -1,4 +1,5 @@
-import { visitNames, visitActor } from "@/lib/visitNames";
+import { visitDetails, STATUS, type VisitReview } from "@/lib/visitDetails";
+import { visitNames } from "@/lib/visitNames";
 import { VisitTimeline } from "./VisitTimeline";
 import { isTestService, sortServices } from "@/lib/serviceOrder";
 import Link from "next/link";
@@ -15,10 +16,6 @@ import { AddPanel, ControlBar, DayPicker, Stat, Stats, Tabs } from "@/components
 import { IconWarning } from "@/components/Icons";
 import { HelpLine } from "@/components/HelpLine";
 
-type VisitReview = {
-  updated: string; status: string; event: string | null; target: string | null; reason: string | null;
-  history: { actor: string; at: string; undo: boolean; from: string; to: string }[];
-};
 type Booking = {
   updated_at: string;
   id: string; booked_on: string; csr_employee_id: string | null; client_name: string; contact: string | null; platform: string; services: string;
@@ -26,10 +23,6 @@ type Booking = {
   status: string; waiver_name?: string | null; resched_count: number; rescheduled_from: string | null; status_note: string | null; status_by: string | null; status_at: string | null;
 };
 
-const STATUS: Record<string, [string, string]> = {
-  BOOKED: ["Booked", "STAGED"], CONFIRMED: ["Confirmed", "STAGED"], ARRIVING: ["Arriving", "ARRIVING"], ARRIVED: ["Arrived", "PUBLISHED"], DONE: ["Done", "PUBLISHED"],
-  NO_SHOW: ["Did not arrive", "REVERSED"], UNRESPONSIVE: ["Unresponsive", "REVERSED"], CANCELLED: ["Cancelled", "REVERSED"],
-};
 /** update-0091 (CHRIS Nov 27): still to be closed out today (Arrived or Did not arrive, within clinic hours). */
 const WAITING = ["BOOKED", "CONFIRMED", "ARRIVING"];
 const LOG_ROLES = ["OWNER", "FINANCE", "MANAGER", "CASHIER", "CLINICIAN"] as const;
@@ -68,7 +61,6 @@ export default async function BookingsPage({ searchParams }: { searchParams: Pro
       .in("status", ["UNRESPONSIVE", "NO_SHOW"]).order("appointment_date", { ascending: false }).limit(500) : Promise.resolve({ data: [] }),
   ]);
   const who = visitNames(ppl, access);
-  const at = (ts: string) => new Date(ts).toLocaleTimeString("en-PH", { timeZone: "Asia/Manila", hour: "numeric", minute: "2-digit" });
   // moved_from comes with update-0071; until it runs, fall back to the last move only.
   const { data, error } = first.error?.code === "42703" ? await forDay(false) : first;
   // v1.3.0 (CHRIS Dec 3, update-0116): CMAs and other clinic staff see only the branch they timed in at today.
@@ -222,27 +214,13 @@ export default async function BookingsPage({ searchParams }: { searchParams: Pro
               const ready = !reference && !logged && canLog(r.branch_id) && ["ARRIVING", "ARRIVED", "DONE"].includes(r.status);
               const label = reference ? "Re-sched to " + fmt(r.appointment_date) : STATUS[r.status]?.[0] ?? r.status;
               const mark = !reference && canMark(r.branch_id);
-              const snapshot = (reviews as Record<string, VisitReview> | null)?.[r.id];
-              const review = !reference && snapshot?.status === r.status && snapshot.updated === r.updated_at ? snapshot : undefined;
-              const undo = mark && !logged && review?.event && review.target ? {
-                event: review.event, updated: review.updated, date: day, branch: r.branch_id,
-                target: STATUS[review.target][0],
-              } : undefined;
-              const updated = !reference && r.status_at && r.status_by ? {
-                actor: visitActor(who[r.status_by]),
-                day: new Date(r.status_at).toLocaleDateString("en-PH", { timeZone: "Asia/Manila", weekday: "short", month: "short", day: "numeric", year: "numeric" }),
-                time: at(r.status_at),
-              } : undefined;
+              const details = visitDetails(r, reviews as Record<string, VisitReview> | null, who, mark, logged, reference);
+              const updated = details.update;
               return (
                 <div key={r.id} id={`bk-${r.id}`} className={`booking-row visit-card${sp.focus === r.id ? " focused" : ""}${closingTime && !reference && WAITING.includes(r.status) ? " closeout" : ""}`}>
                   <VisitTimeline key={r.id} id={r.id} client={client} status={reference ? "MOVED" : r.status}
-                    undo={undo} blocked={review?.reason} deposit={r.deposit_cents ? peso(r.deposit_cents) : undefined}
-                    history={review?.history.map(h => {
-                      const stamp = new Date(h.at).toLocaleDateString("en-PH", { timeZone: "Asia/Manila", month: "short", day: "numeric" });
-                      return (h.undo ? "Undo · " : "") + (STATUS[h.from]?.[0] ?? h.from) + " → " + (STATUS[h.to]?.[0] ?? h.to)
-                        + " · " + (visitActor(who[h.actor])) + " · " + stamp + ", " + at(h.at);
-                    })}
-                    canMark={mark} sold={logged} label={label} bookingDate={fmt(r.booked_on)} bookedBy={bookedBy} update={updated}
+                    {...details} deposit={r.deposit_cents ? peso(r.deposit_cents) : undefined}
+                    canMark={mark} sold={logged} label={label} bookingDate={fmt(r.booked_on)} bookedBy={bookedBy}
                     title={<div className="visit-name">
                       {ready ? <Link className="booking-client" href={href} title="Log the sale for this client"><strong>{client}</strong> ›</Link> : <strong>{client}</strong>}
                       {r.appointment_time && <time>{time12(r.appointment_time)}</time>}

@@ -116,7 +116,7 @@ export default async function ViewAsPage({ searchParams }: { searchParams: Promi
             )}
           </details>
         )}
-        {bookings && <HomeBookings rows={bookings.rows} who={visitNames(bookings.who, access)} toFollow={0} allowed={viewedBranches}
+        {bookings && <HomeBookings rows={bookings.rows} names={bookings.names} sold={bookings.sold} who={visitNames(bookings.who, access)} toFollow={0} allowed={viewedBranches}
           branches={sortBranches(branches.filter((b) => b.kind === "CLINIC")).map((b) => ({ id: b.id, name: branchShort(b.name), code: b.code }))} />}
         {v.employee?.commission_eligible && (
           <div className="grid">

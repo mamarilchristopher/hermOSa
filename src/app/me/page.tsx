@@ -237,10 +237,10 @@ export default async function Me({ searchParams }: { searchParams: Promise<{ day
             <a className="button secondary small" href="/chat">Open Chat</a>
           </div>
         )}
-        {staffBookings && <HomeBookings rows={staffBookings.rows} who={visitNames(staffBookings.who, access)} toFollow={staffBookings.toFollow} sold={staffBookings.sold} markable={markable} loggable={loggable} mine={emp?.branch_id ?? null} allowed={staffBookings.allowed}
+        {staffBookings && <HomeBookings rows={staffBookings.rows} names={staffBookings.names} reviews={staffBookings.reviews} who={visitNames(staffBookings.who, access)} toFollow={staffBookings.toFollow} sold={staffBookings.sold} markable={markable} loggable={loggable} mine={emp?.branch_id ?? null} allowed={staffBookings.allowed}
           branches={sortBranches(branches.filter((b) => b.kind === "CLINIC")).map((b) => ({ id: b.id, name: branchShort(b.name), code: b.code }))} />}
         {home && <ManagerHome me={access.user_id} canLogSale={ownerLevel} counts={home.counts} g={home.g} view={home.view} duty={home.duty} faces={home.faces} branches={homeBranches}
-          bookings={home.bookings && <HomeBookings rows={home.bookings.rows} who={visitNames(home.bookings.who, access)} toFollow={home.bookings.toFollow} sold={home.bookings.sold} markable={markable} loggable={loggable} branches={home.g.branches.map((x) => homeBranches.find((b) => b.id === x.id) ?? { id: x.id, name: x.name })} />}
+          bookings={home.bookings && <HomeBookings rows={home.bookings.rows} names={home.bookings.names} reviews={home.bookings.reviews} who={visitNames(home.bookings.who, access)} toFollow={home.bookings.toFollow} sold={home.bookings.sold} markable={markable} loggable={loggable} branches={home.g.branches.map((x) => homeBranches.find((b) => b.id === x.id) ?? { id: x.id, name: x.name })} />}
           tardiness={ownerLevel && trackData != null && <HomeTardiness month={monthLabel(today.slice(0, 7))} ntes={(trackData as NteList).ntes} people={tardy} />} />}
         {emp?.commission_eligible && (
           <>

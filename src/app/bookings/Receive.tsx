@@ -3,21 +3,14 @@ import Link from "next/link";
 import { useActionState, useState } from "react";
 import { pick } from "@/lib/decision";
 import { linkEntry, setStatus } from "./actions";
-import { IconArrowRight, IconCheckCircle, IconPlus, IconXCircle } from "@/components/Icons";
+import { IconCheckCircle, IconPlus, IconXCircle } from "@/components/Icons";
 
-// v0.106.6 (CHRIS Nov 28): client receiving runs from the booking. Each booking shows only its next step:
-// Arriving / Arrived / Did not arrive, then "Log the sale" (the entry is linked to the booking, which becomes Done).
-
-/** The next status taps for a booking still to come. */
-export function QuickStatus({ id, status }: { id: string; status: string }) {
+export function NoShow({ id }: { id: string }) {
   const [s, action, pending] = useActionState(setStatus, undefined);
-  const next = status === "ARRIVING" ? [["ARRIVED", "Arrived"], ["NO_SHOW", "Did not arrive"]] : [["ARRIVING", "Arriving"], ["ARRIVED", "Arrived"], ["NO_SHOW", "Did not arrive"]];
   return (
     <form action={action} className="rcv-status">
       <input type="hidden" name="id" value={id} />
-      {next.map(([v, label]) => (
-        <button key={v} className={`small ${v === "ARRIVED" ? "" : "secondary"}`} onClick={pick(v)} disabled={pending}>{v === "ARRIVED" ? <IconCheckCircle /> : v === "NO_SHOW" ? <IconXCircle /> : <IconArrowRight />}{label}</button>
-      ))}
+      <button className="small secondary" onClick={pick("NO_SHOW")} disabled={pending}><IconXCircle />Did not arrive</button>
       {s?.error && <span className="small" style={{ color: "var(--bad)" }}>{s.error}</span>}
     </form>
   );
