@@ -8,6 +8,8 @@ Before launch the numbering was **v0.NN.P**: NN = the latest database update (`u
 
 | Version | Date (Manila) | Needs SQL | What changed |
 | --- | --- | --- | --- |
+| 1.24.3 | Dec 19, 2026 | No | Staff and manager Home now use the Bookings timeline with eligible corrections, history and sale handoff. View as keeps its read-only controls. Covered by visitDetails tests and the protected Home sample. |
+| 1.24.2 | Dec 19, 2026 | No | Bookings and Home include the signed-in operator in visit attribution. Unknown names still show Staff. Covered by visitNames.test.ts. |
 | 1.24.1 | Dec 19, 2026 | No additional SQL | Protected previews without a database now demonstrate visit corrections on a sample booking. |
 | 1.24.0 | Dec 19, 2026 | Yes (update-0138) | Bookings · Undo the latest eligible Arriving or Arrived update from the timeline. Review the previous status before confirming. Visit history records corrections. Linked sales, reschedules, permissions, deposits and notes stay protected. |
 | 1.23.0 | Dec 19, 2026 | No | H04 · Manager Home groups approved sales, pending sign-offs, arrival checks and branch comparisons for the selected day. |

@@ -9,9 +9,12 @@ if (env.VERCEL_ENV === "preview" && !env.NEXT_PUBLIC_SUPABASE_URL && !env.NEXT_P
     jsx: "automatic", outdir: "out", metafile: true,
     define: { "process.env.NODE_ENV": '"production"', BUILD_SHA: JSON.stringify((env.VERCEL_GIT_COMMIT_SHA || "local").slice(0,7)) },
     plugins: [{ name: "synthetic-actions", setup(b) {
+      b.onResolve({filter: /^next\/link$/}, () => ({path:"link",namespace:"sample-link"}));
+      b.onLoad({filter: /.*/,namespace:"sample-link"}, () => ({loader:"jsx",resolveDir:process.cwd(),contents:
+        'export default function Link({children}) {return <span>{children}</span>}' }));
       b.onResolve({filter: /^\.\/actions$/}, () => ({path:"sample",namespace:"fixture"}));
       b.onLoad({filter: /.*/,namespace:"fixture"}, () => ({contents:
-        "export const setStatus=(_,fd)=>window.sampleVisit.mark(fd), undoVisit=fd=>window.sampleVisit.undo(fd)"}));
+        "export const linkEntry=()=>({error:\"Sample only\"}), setStatus=(_,fd)=>window.sampleVisit.mark(fd), undoVisit=fd=>window.sampleVisit.undo(fd)"}));
     }}],
   });
   if (Object.keys(result.metafile.inputs).some(p => p.includes("supabase") || p.endsWith("actions.ts"))) {
